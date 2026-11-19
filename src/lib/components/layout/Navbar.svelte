@@ -80,7 +80,7 @@
 			>
 				<button
 					id="sidebar-toggle-button"
-					class="cursor-pointer px-2 py-2 flex rounded-xl hover:bg-black/5 dark:hover:bg-white/5 transition"
+					class="cursor-pointer px-2 py-2 flex rounded-xl hover:bg-tint transition"
 					on:click={() => {
 						showSidebar.set(!$showSidebar);
 					}}
@@ -116,7 +116,7 @@
 						}}
 					>
 						<button
-							class="flex cursor-pointer px-2 py-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/5 transition"
+							class="flex cursor-pointer px-2 py-2 rounded-xl hover:bg-tint transition"
 							id="chat-context-menu-button"
 						>
 							<div class=" m-auto self-center">
@@ -141,7 +141,7 @@
 
 				<Tooltip content={artifactsPanelOpen ? $i18n.t('Hide artifacts') : $i18n.t('Show artifacts')}>
 					<button
-						class="btn-ghost {artifactsPanelOpen ? 'bg-black/5 dark:bg-white/5' : ''}"
+						class="btn-ghost {artifactsPanelOpen ? 'bg-tint' : ''}"
 						on:click={toggleArtifactsPanel}
 						aria-label={$i18n.t('Artifacts')}
 						aria-pressed={artifactsPanelOpen}
@@ -159,7 +159,7 @@
 						id="new-chat-button"
 						class=" flex {$showSidebar
 							? 'md:hidden'
-							: ''} cursor-pointer px-2 py-2 rounded-xl text-gray-600 dark:text-gray-400 hover:bg-black/5 dark:hover:bg-white/5 transition"
+							: ''} cursor-pointer px-2 py-2 rounded-xl text-gray-600 dark:text-gray-400 hover:bg-tint transition"
 						on:click={() => {
 							initNewChat();
 						}}
@@ -182,7 +182,7 @@
 						}}
 					>
 						<button
-							class="select-none flex rounded-xl p-1.5 w-full hover:bg-black/5 dark:hover:bg-white/5 transition"
+							class="select-none flex rounded-xl p-1.5 w-full hover:bg-tint transition"
 							aria-label={$i18n.t('User Menu')}
 						>
 							<div class=" self-center">

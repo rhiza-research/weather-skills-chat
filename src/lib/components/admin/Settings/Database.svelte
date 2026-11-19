@@ -63,7 +63,7 @@
 
 			<button
 				type="button"
-				class=" flex rounded-xl py-2 px-3 w-full hover:bg-black/5 dark:hover:bg-white/5 transition"
+				class=" flex rounded-xl py-2 px-3 w-full hover:bg-tint transition"
 				on:click={async () => {
 					document.getElementById('config-json-input').click();
 				}}
@@ -90,7 +90,7 @@
 
 			<button
 				type="button"
-				class=" flex rounded-xl py-2 px-3 w-full hover:bg-black/5 dark:hover:bg-white/5 transition"
+				class=" flex rounded-xl py-2 px-3 w-full hover:bg-tint transition"
 				on:click={async () => {
 					const config = await exportConfig(localStorage.token);
 					const blob = new Blob([JSON.stringify(config)], {
@@ -126,7 +126,7 @@
 					<!-- <div class=" self-center text-xs font-medium">{$i18n.t('Allow Chat Deletion')}</div> -->
 
 					<button
-						class=" flex rounded-xl py-1.5 px-3 w-full hover:bg-black/5 dark:hover:bg-white/5 transition"
+						class=" flex rounded-xl py-1.5 px-3 w-full hover:bg-tint transition"
 						type="button"
 						on:click={() => {
 							// exportAllUserChats();
@@ -156,7 +156,7 @@
 				</div>
 
 				<button
-					class=" flex rounded-xl py-2 px-3 w-full hover:bg-black/5 dark:hover:bg-white/5 transition"
+					class=" flex rounded-xl py-2 px-3 w-full hover:bg-tint transition"
 					on:click={() => {
 						exportAllUserChats();
 					}}
