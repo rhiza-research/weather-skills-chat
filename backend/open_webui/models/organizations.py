@@ -533,6 +533,13 @@ class OrganizationTable:
                 {"updated_at": int(time.time())}
             )
             db.commit()
+        if organization_id == PLATFORM_ORG_ID:
+            # A stored admin role would add them back on their next request.
+            from open_webui.models.users import Users
+
+            user = Users.get_user_by_id(user_id)
+            if user and user.role == "admin":
+                Users.update_user_role_by_id(user_id, "user")
         return True
 
     def delete_organization(self, organization_id: str) -> bool:
