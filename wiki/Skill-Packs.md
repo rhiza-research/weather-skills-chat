@@ -6,7 +6,7 @@ Admins manage skill packs on the Skills page of the admin settings or the Worksp
 
 ## What a pack contains
 
-Each skill is a folder with a `SKILL.md` file and a `scripts` folder of Python scripts. `SKILL.md` gives the skill's name, description, and version, and a Usage section that explains how to call it. The model sees the description and usage when it decides which skill to run. Folders without scripts are not skills, and a repository with no skills cannot be installed.
+Each skill is a folder with a `SKILL.md` file and a `scripts` folder of Python scripts. `SKILL.md` gives the skill's name, description, and version, and a Usage section that explains how to call it. The model sees the description and usage when it decides which skill to run. Folders without scripts are not skills, and a repository with no skills cannot be installed. A skill's name and version may use only letters, digits, spaces, and `.`, `_`, `@`, `+`, `-`, and a repository that contains symbolic links cannot be installed.
 
 ## Installing a pack
 

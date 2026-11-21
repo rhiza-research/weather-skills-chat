@@ -329,7 +329,13 @@ async def update_tools_by_id(
             detail=ERROR_MESSAGES.NOT_FOUND,
         )
 
-    if not _can_write(user, tools):
+    # Replacing a tool's code needs the same right as creating one.
+    if not _can_write(user, tools) or (
+        user.role != "admin"
+        and not has_permission(
+            user.id, "workspace.tools", request.app.state.config.USER_PERMISSIONS
+        )
+    ):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail=ERROR_MESSAGES.UNAUTHORIZED,

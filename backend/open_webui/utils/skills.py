@@ -229,8 +229,6 @@ def _skipped_rel(rel: Path) -> bool:
 
 
 def _file_digest(path: Path) -> str:
-    if path.is_symlink():
-        return f"symlink:{path.readlink().as_posix()}"
     digest = hashlib.sha256()
     with path.open("rb") as handle:
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
@@ -246,6 +244,11 @@ def _staging_manifest(staging: Path) -> dict[str, str]:
         rel = path.relative_to(staging)
         if _skipped_rel(rel):
             continue
+        # A link would be read from, and later run against, the server's own files.
+        if path.is_symlink():
+            raise SkillInstallError(
+                f"Skill packs cannot contain symbolic links: {rel.as_posix()}"
+            )
         files[rel.as_posix()] = _file_digest(path)
     return files
 
@@ -301,15 +304,6 @@ def _run_parallel(label: str, items: list, fn) -> None:
             future.result()
 
 
-def _remove_path(dest: Path) -> None:
-    try:
-        dest.unlink()
-    except FileNotFoundError:
-        return
-    except IsADirectoryError:
-        shutil.rmtree(dest)
-
-
 def _copy_regular_file(src: Path, dest: Path) -> None:
     """Truncate-or-create dest without following a dest-side symlink.
 
@@ -331,10 +325,6 @@ def _copy_regular_file(src: Path, dest: Path) -> None:
 
 def _copy_file(src: Path, dest: Path) -> None:
     """Overwrite dest with src. ``dest.parent`` must already exist."""
-    if src.is_symlink():
-        _remove_path(dest)
-        dest.symlink_to(src.readlink())
-        return
     try:
         _copy_regular_file(src, dest)
     except IsADirectoryError:
@@ -535,6 +525,18 @@ def discover_skills(root: Path) -> list[DiscoveredSkill]:
     return found
 
 
+# Name and version are written into the generated tool's source header.
+_HEADER_VALUE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._@ +-]{0,79}")
+
+
+def _header_value(kind: str, value: str) -> str:
+    if not _HEADER_VALUE.fullmatch(value):
+        raise SkillInstallError(
+            f"Skill {kind} {value[:80]!r} must be letters, digits, spaces and . _ @ + - only"
+        )
+    return value
+
+
 def _escape_triple_quotes(text: str) -> str:
     return (text or "").replace('"""', "'''")
 
@@ -606,8 +608,8 @@ __DOC__
 '''
     doc_indented = textwrap.indent(doc, "        ")
     return (
-        template.replace("__SKILL_NAME__", skill_name)
-        .replace("__VERSION__", version or "0")
+        template.replace("__SKILL_NAME__", _header_value("name", skill_name))
+        .replace("__VERSION__", _header_value("version", version or "0"))
         .replace("__SKILL_DIR__", skill_dir_literal)
         .replace("__METHOD_NAME__", method_name)
         .replace("__DOC__", doc_indented)
