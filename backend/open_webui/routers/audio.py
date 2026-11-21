@@ -760,10 +760,10 @@ def compress_audio(file_path):
 AUDIO_EXTENSIONS = {"mp3", "mpga", "wav", "ogg", "opus", "m4a", "mp4", "webm", "flac"}
 
 
-def audio_extension(filename: str | None) -> str:
-    """Extension to store an upload under: the caller's only when it is an audio one."""
+def audio_extension(filename: str | None) -> str | None:
+    """The upload's extension when it is an audio one, else None."""
     ext = (filename or "").rsplit(".", 1)[-1].lower()
-    return ext if ext in AUDIO_EXTENSIONS else "bin"
+    return ext if ext in AUDIO_EXTENSIONS else None
 
 
 @router.post("/transcriptions")
@@ -776,14 +776,14 @@ def transcription(
 
     supported_filetypes = ("audio/mpeg", "audio/wav", "audio/ogg", "audio/x-m4a")
 
-    if not file.content_type.startswith(supported_filetypes):
+    ext = audio_extension(file.filename)
+    if not ext or not file.content_type.startswith(supported_filetypes):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=ERROR_MESSAGES.FILE_NOT_SUPPORTED,
         )
 
     try:
-        ext = audio_extension(file.filename)
         id = uuid.uuid4()
 
         filename = f"{id}.{ext}"
