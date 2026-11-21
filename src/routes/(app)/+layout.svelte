@@ -27,7 +27,6 @@
 		banners,
 		showSettings,
 		showChangelog,
-		temporaryChatEnabled,
 		toolServers,
 		organizations,
 		activeOrganizationId,
@@ -113,9 +112,6 @@
 			const current = get(activeOrganizationId);
 			if (!memberships.some((org) => org.id === current)) {
 				activeOrganizationId.set(session.id);
-			}
-			if (session?.permissions?.chat?.temporary_enforced) {
-				temporaryChatEnabled.set(true);
 			}
 			applyContextUserRole();
 		});
@@ -275,34 +271,7 @@
 					console.log('showShortcuts');
 					document.getElementById('show-shortcuts-button')?.click();
 				}
-
-				// Check if Ctrl + Shift + ' is pressed
-				if (
-					isCtrlPressed &&
-					isShiftPressed &&
-					(event.key.toLowerCase() === `'` || event.key.toLowerCase() === `"`)
-				) {
-					event.preventDefault();
-					console.log('temporaryChat');
-					temporaryChatEnabled.set(!$temporaryChatEnabled);
-					await goto('/');
-					const newChatButton = document.getElementById('new-chat-button');
-					setTimeout(() => {
-						newChatButton?.click();
-					}, 0);
-				}
 			});
-
-		const session = get(user);
-		if (session?.permissions?.chat?.temporary ?? true) {
-			if ($page.url.searchParams.get('temporary-chat') === 'true') {
-				temporaryChatEnabled.set(true);
-			}
-
-			if (session?.permissions?.chat?.temporary_enforced) {
-				temporaryChatEnabled.set(true);
-			}
-		}
 	});
 </script>
 
