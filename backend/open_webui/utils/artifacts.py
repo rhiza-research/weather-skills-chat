@@ -32,7 +32,7 @@ def own_sandbox_path(path: Path) -> None:
     if path.is_symlink() or not path.exists():
         return
     try:
-        os.chown(path, SANDBOX_OWNER_UID, SANDBOX_OWNER_GID)
+        os.chown(path, SANDBOX_OWNER_UID, SANDBOX_OWNER_GID, follow_symlinks=False)
     except OSError:
         log.debug("could not chown %s", path, exc_info=True)
     mode = SANDBOX_DIR_MODE if path.is_dir() else SANDBOX_FILE_MODE
@@ -61,9 +61,10 @@ def make_sandbox_dir(path: Path, root: Path) -> Path:
         os.umask(previous)
     root = root.resolve()
     cursor = path.resolve()
-    while True:
+    # A link planted in the chat can make this resolve outside it; own nothing there.
+    while cursor == root or root in cursor.parents:
         own_sandbox_path(cursor)
-        if cursor == root or root not in cursor.parents:
+        if cursor == root:
             break
         cursor = cursor.parent
     return path
@@ -184,7 +185,8 @@ def copy_intermediate_result(
             dest.unlink()
 
     if src.is_dir():
-        shutil.copytree(src, dest)
+        # Copy links as links: following one would read the server's own files.
+        shutil.copytree(src, dest, symlinks=True)
         own_sandbox_tree(dest)
         kind = "directory"
     else:
@@ -742,7 +744,8 @@ def list_artifacts(
     def walk(directory: Path):
         for path in sorted(directory.iterdir()):
             # Hide dotfiles/dirs (uv cache, HOME scratch under Landlock, etc.)
-            if path.name.startswith("."):
+            # and links, which can point outside the chat or back into it.
+            if path.name.startswith(".") or path.is_symlink():
                 continue
             rel = path.relative_to(root).as_posix()
             if prefix and rel != prefix and not rel.startswith(base + "/"):
