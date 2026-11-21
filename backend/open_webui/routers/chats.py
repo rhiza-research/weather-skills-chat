@@ -235,6 +235,14 @@ async def import_chat(
     try:
         if not form_data.organization_id:
             form_data.organization_id = organization_id
+        if not is_member(form_data.organization_id, user.id):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=ERROR_MESSAGES.ACCESS_PROHIBITED,
+            )
+        form_data.visibility = resolve_visibility(
+            form_data.organization_id, form_data.visibility
+        )
         chat = await asyncio.to_thread(Chats.import_chat, user.id, form_data)
         if chat:
             tags = chat.meta.get("tags", [])
@@ -248,6 +256,8 @@ async def import_chat(
                     Tags.insert_new_tag(tag_name, user.id)
 
         return ChatResponse(**chat.model_dump())
+    except HTTPException:
+        raise
     except Exception as e:
         log.exception(e)
         raise HTTPException(
