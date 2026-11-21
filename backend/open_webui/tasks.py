@@ -48,11 +48,12 @@ def get_task(task_id: str):
     return tasks.get(task_id)
 
 
-def list_tasks():
-    """
-    List all currently active task IDs.
-    """
-    return list(tasks.keys())
+def chat_id_for_task(task_id: str):
+    """The chat a running task belongs to, or None."""
+    for chat_id, task_ids in chat_tasks.items():
+        if task_id in task_ids:
+            return chat_id
+    return None
 
 
 def list_task_ids_by_chat_id(id):
