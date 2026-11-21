@@ -9,7 +9,7 @@ Many weather data services need an API key or token. Secrets store these values 
 | Private | Its owner, in one organization | Its owner |
 | Organization | Every member of the organization | The organization's admins, and the member who created it |
 
-Only organization admins can create organization secrets, and personal organizations have none. Each name can be used once among a user's private secrets and once among the organization's secrets. When a user has a private secret with the same name as an organization secret, the user's private secret is used, and the app marks the organization secret as overridden for that user.
+Only organization admins can create organization secrets or turn a private secret into one, and personal organizations have none. Each name can be used once among a user's private secrets and once among the organization's secrets. When a user has a private secret with the same name as an organization secret, the user's private secret is used, and the app marks the organization secret as overridden for that user.
 
 Secret names are written like environment variable names: letters, digits, and underscores, not starting with a digit. The app never shows a stored value again; it can only be replaced.
 

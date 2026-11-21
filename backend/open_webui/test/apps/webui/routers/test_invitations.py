@@ -35,6 +35,7 @@ class TestInvitations(AbstractPostgresTest):
             self.admin.id,
             OrganizationForm(name="Field Team", description=""),
         )
+        self.orgs.set_active(self.org.id, True)
         self.sent = {}
 
     def teardown_method(self):
