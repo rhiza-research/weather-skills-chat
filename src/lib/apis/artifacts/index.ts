@@ -100,15 +100,6 @@ export const getArtifactSize = async (token: string, chatId: string, path: strin
 	return (await res.json()).size as number | null;
 };
 
-export const getZarrMeta = async (token: string, chatId: string, path: string) => {
-	const res = await fetch(
-		`${artifactsBase(chatId)}/zarr/meta?path=${encodeURIComponent(path)}`,
-		{ headers: { authorization: `Bearer ${token}` } }
-	);
-	if (!res.ok) throw await parseApiError(res);
-	return res.json();
-};
-
 export const fileFromDataUrl = async (dataUrl: string, name: string) => {
 	const res = await fetch(dataUrl);
 	const blob = await res.blob();

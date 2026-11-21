@@ -130,7 +130,6 @@ class ArtifactRoutesTest(unittest.TestCase):
             artifacts_router.view_html_artifact,
             artifacts_router.get_artifact_archive,
             artifacts_router.get_artifact_size,
-            artifacts_router.zarr_meta,
         ):
             self.assertFalse(inspect.iscoroutinefunction(handler), handler.__name__)
 
@@ -153,6 +152,12 @@ class ArtifactRoutesTest(unittest.TestCase):
         with patch.object(artifacts_router, "artifact_provenance", return_value={"x": float("nan")}):
             with self.assertRaises(ValueError):
                 artifacts_router.get_artifact_provenance(CHAT, "plots/map.png", user=MagicMock(id="u1"))
+
+    def test_no_route_opens_a_zarr_store(self):
+        from open_webui.routers import shares as shares_router
+
+        paths = [r.path for r in (*artifacts_router.router.routes, *shares_router.router.routes)]
+        self.assertFalse([p for p in paths if "zarr" in p])
 
     def test_downloads_still_work(self):
         res = self.client.get(self.url("/content?path=notes.csv"))
