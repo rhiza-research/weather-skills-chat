@@ -157,6 +157,7 @@ class RunSkillEnvSecretsTest(unittest.TestCase):
             self.assertFalse(result["ok"])
             self.assertIn("Invalid env_secrets", result["stderr"])
 
+    @patch("open_webui.utils.skill_runtime.SKILL_SANDLOCK", False)
     def test_injects_and_redacts(self):
         with tempfile.TemporaryDirectory() as tmp:
             skill = Path(tmp)

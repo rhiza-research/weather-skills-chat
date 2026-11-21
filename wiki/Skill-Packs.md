@@ -51,7 +51,7 @@ Each skill brings its own Python dependencies, which `uv` installs the first tim
 
 ## Confinement
 
-On Linux servers, the app can confine each skill run in a chat with Landlock. A confined skill can read only system files, its own pack, and its dependencies, and can write only to the chat's files, temporary files, and its dependency cache. Network access is not restricted. If the server cannot confine a skill while confinement is on, the skill does not run.
+On Linux servers, the app can confine each skill run in a chat with Landlock. A confined skill can read only system files, its own pack, and its dependencies, and can write only to the chat's files, temporary files, and its dependency cache. Network access is not restricted. If the server cannot confine a skill while confinement is on, the skill does not run. Confinement is set up per saved chat, so a skill called in a temporary chat does not run.
 
 When a [[Tool Runner]] is on, Landlock is not used for that skill. The runner itself is the isolation.
 

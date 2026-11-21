@@ -7,12 +7,14 @@ import os
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from open_webui.utils.skill_runtime import run_skill
 
 
 class RunSkillCancelTest(unittest.IsolatedAsyncioTestCase):
+    @patch("open_webui.utils.skill_runtime.SKILL_SANDLOCK", False)
     async def test_cancel_kills_skill_process(self):
         with tempfile.TemporaryDirectory() as tmp:
             skill = Path(tmp)
