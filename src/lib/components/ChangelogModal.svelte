@@ -18,7 +18,7 @@
 	let Confetti = null;
 
 	$: if (show && !changelog) {
-		getChangelog().then((res) => {
+		getChangelog(localStorage.token).then((res) => {
 			changelog = res;
 		});
 	}

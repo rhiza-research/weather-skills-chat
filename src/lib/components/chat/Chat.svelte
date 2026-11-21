@@ -73,7 +73,6 @@
 		writeErrorMessage
 	} from '$lib/chat/conflict';
 
-	import { generateChatCompletion } from '$lib/apis/ollama';
 	import {
 		addTagById,
 		cloneChatById,

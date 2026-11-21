@@ -40,8 +40,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.openapi.docs import get_swagger_ui_html
 
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, RedirectResponse
-from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -67,7 +66,6 @@ from open_webui.socket.main import (
 from open_webui.routers import (
     audio,
     images,
-    ollama,
     openai,
     retrieval,
     pipelines,
@@ -1098,7 +1096,6 @@ app.add_middleware(
 app.mount("/ws", socket_app)
 
 
-app.include_router(ollama.router, prefix="/ollama", tags=["ollama"])
 app.include_router(openai.router, prefix="/openai", tags=["openai"])
 
 
@@ -1778,7 +1775,7 @@ async def update_webhook_url(form_data: UrlForm, user=Depends(get_admin_user)):
 
 
 @app.get("/api/version")
-async def get_app_version():
+async def get_app_version(user=Depends(get_verified_user)):
     return {
         "version": VERSION,
     }
@@ -1791,7 +1788,7 @@ async def get_app_latest_release_version(user=Depends(get_verified_user)):
 
 
 @app.get("/api/changelog")
-async def get_app_changelog():
+async def get_app_changelog(user=Depends(get_verified_user)):
     return {key: CHANGELOG[key] for idx, key in enumerate(CHANGELOG) if idx < 5}
 
 
@@ -1887,10 +1884,17 @@ def healthcheck_with_db():
 
 
 app.mount("/static", ImageCachedStaticFiles(directory=STATIC_DIR), name="static")
+
+
 # Only code-interpreter plot images are fetched from the cache; uploads kept
-# elsewhere under CACHE_DIR must not be served.
-(CACHE_DIR / "images").mkdir(parents=True, exist_ok=True)
-app.mount("/cache/images", StaticFiles(directory=CACHE_DIR / "images"), name="cache")
+# elsewhere under CACHE_DIR are not served. The <img> request carries the
+# sign-in cookie.
+@app.get("/cache/images/{name}")
+def get_cache_image(name: str, user=Depends(get_verified_user)):
+    path = CACHE_DIR / "images" / name
+    if not path.is_file():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
+    return FileResponse(path)
 
 
 def swagger_ui_html(*args, **kwargs):
