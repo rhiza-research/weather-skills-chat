@@ -757,6 +757,15 @@ def compress_audio(file_path):
         return file_path
 
 
+AUDIO_EXTENSIONS = {"mp3", "mpga", "wav", "ogg", "opus", "m4a", "mp4", "webm", "flac"}
+
+
+def audio_extension(filename: str | None) -> str:
+    """Extension to store an upload under: the caller's only when it is an audio one."""
+    ext = (filename or "").rsplit(".", 1)[-1].lower()
+    return ext if ext in AUDIO_EXTENSIONS else "bin"
+
+
 @router.post("/transcriptions")
 def transcription(
     request: Request,
@@ -774,7 +783,7 @@ def transcription(
         )
 
     try:
-        ext = file.filename.split(".")[-1]
+        ext = audio_extension(file.filename)
         id = uuid.uuid4()
 
         filename = f"{id}.{ext}"

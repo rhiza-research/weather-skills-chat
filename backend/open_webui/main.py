@@ -1887,7 +1887,10 @@ def healthcheck_with_db():
 
 
 app.mount("/static", ImageCachedStaticFiles(directory=STATIC_DIR), name="static")
-app.mount("/cache", StaticFiles(directory=CACHE_DIR), name="cache")
+# Only code-interpreter plot images are fetched from the cache; uploads kept
+# elsewhere under CACHE_DIR must not be served.
+(CACHE_DIR / "images").mkdir(parents=True, exist_ok=True)
+app.mount("/cache/images", StaticFiles(directory=CACHE_DIR / "images"), name="cache")
 
 
 def swagger_ui_html(*args, **kwargs):
