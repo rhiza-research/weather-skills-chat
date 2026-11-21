@@ -18,7 +18,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 import yaml
 
@@ -170,6 +170,40 @@ def _require_public_host(url: str) -> None:
         ) from e
 
 
+GIT_DISCOVERY = "/info/refs?service=git-upload-pack"
+MAX_GIT_REDIRECTS = 5
+
+
+def _public_remote(url: str) -> str:
+    """The address git should use for ``url``: redirects followed here, each hop checked.
+
+    Git is run with its own redirect-following off, so a repository that moved
+    is found by asking for its ref listing the way git would and following
+    the redirects ourselves, refusing any hop that is not a public https address.
+    """
+    import requests
+
+    for _ in range(MAX_GIT_REDIRECTS + 1):
+        if urlparse(url).scheme != "https":
+            raise SkillInstallError("The git URL must be a public https:// address")
+        _require_public_host(url)
+        try:
+            response = requests.get(
+                url + GIT_DISCOVERY, allow_redirects=False, timeout=15, stream=True
+            )
+            response.close()
+        except requests.RequestException as e:
+            raise SkillInstallError(f"Could not reach the git URL: {type(e).__name__}") from e
+        location = response.headers.get("Location")
+        if response.status_code not in (301, 302, 303, 307, 308) or not location:
+            return url
+        location = urljoin(url + GIT_DISCOVERY, location)
+        if not location.endswith(GIT_DISCOVERY):
+            raise SkillInstallError("The git URL redirects somewhere that is not a repository")
+        url = location[: -len(GIT_DISCOVERY)]
+    raise SkillInstallError("The git URL redirects too many times")
+
+
 def _clean_ref(git_ref: str) -> str:
     git_ref = (git_ref or "").strip()
     if not git_ref:
@@ -180,7 +214,7 @@ def _clean_ref(git_ref: str) -> str:
     return git_ref
 
 
-# Only https, and no redirect to somewhere the address check did not see.
+# Only https, and no redirect of git's own: _public_remote follows them.
 GIT_OPTIONS = [
     "-c", "http.followRedirects=false",
     "-c", "protocol.allow=never",
@@ -188,12 +222,7 @@ GIT_OPTIONS = [
 ]
 
 
-def _run_git(
-    args: list[str], cwd: Optional[Path] = None, remote: Optional[str] = None
-) -> str:
-    """Run git. ``remote`` is the address this command contacts, if any."""
-    if remote:
-        _require_public_host(remote)
+def _run_git(args: list[str], cwd: Optional[Path] = None) -> str:
     try:
         result = subprocess.run(
             ["git", *GIT_OPTIONS, *args],
@@ -240,10 +269,9 @@ def resolve_remote_sha(git_url: str, git_ref: str) -> str:
     git_ref = _clean_ref(git_ref)
     if re.fullmatch(r"[0-9a-f]{40}", git_ref, re.I):
         return git_ref.lower()
+    remote = _public_remote(git_url)
     for spec in (git_ref, f"refs/heads/{git_ref}", f"refs/tags/{git_ref}"):
-        sha = parse_ls_remote(
-            _run_git(["ls-remote", git_url, spec], remote=git_url)
-        )
+        sha = parse_ls_remote(_run_git(["ls-remote", remote, spec]))
         if sha:
             return sha
     raise SkillInstallError(f"Could not resolve git ref {git_ref!r} on {git_url}")
@@ -471,10 +499,8 @@ def checkout_ref(local_path: Path, git_url: str, git_ref: str) -> str:
         staging = Path(tmp) / "repo"
         staging.mkdir()
         _run_git(["init"], cwd=staging)
-        _run_git(["remote", "add", "origin", git_url], cwd=staging)
-        _run_git(
-            ["fetch", "--depth", "1", "origin", git_ref], cwd=staging, remote=git_url
-        )
+        _run_git(["remote", "add", "origin", _public_remote(git_url)], cwd=staging)
+        _run_git(["fetch", "--depth", "1", "origin", git_ref], cwd=staging)
         _run_git(["checkout", "--force", "FETCH_HEAD"], cwd=staging)
         sha = _run_git(["rev-parse", "HEAD"], cwd=staging)
         log.info(

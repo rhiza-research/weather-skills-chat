@@ -10,7 +10,7 @@ Each skill is a folder with a `SKILL.md` file and a `scripts` folder of Python s
 
 ## Installing a pack
 
-An admin installs a pack from its `https://` git address and a branch, tag, or commit. The default is `main`. The address must be a public one: an address on the server's own network is refused, and a redirect to another address is not followed, so a repository that has moved is installed from its new address.
+An admin installs a pack from its `https://` git address and a branch, tag, or commit. The default is `main`. The address must be a public one: an address on the server's own network is refused, and a redirect is followed only to another public `https://` address.
 
 - A platform admin, with the platform organization active, installs public packs. These are part of the public catalog on [[Organizations]] and appear in every organization.
 - An organization admin installs packs private to their organization, when a platform admin has allowed that organization to add skills.
