@@ -7,7 +7,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from open_webui.utils.skills import checkout_ref
+from unittest.mock import patch
+
+from open_webui.utils.skills import (
+    SkillInstallError,
+    _clean_ref,
+    _require_public_host,
+    checkout_ref,
+)
 
 
 def _git(args: list[str], cwd: Path) -> None:
@@ -20,6 +27,42 @@ def _git(args: list[str], cwd: Path) -> None:
     )
 
 
+class GitAddressTest(unittest.TestCase):
+    def test_refuses_addresses_that_are_not_public(self):
+        for url in (
+            "https://127.0.0.1/x.git",
+            "https://10.0.0.5/x.git",
+            "https://169.254.169.254/x.git",
+            "https://localhost/x.git",
+            "/tmp/some/repo",
+            "file:///tmp/some/repo",
+        ):
+            with self.assertRaises(SkillInstallError, msg=url):
+                _require_public_host(url)
+
+    def test_accepts_a_public_address(self):
+        with patch(
+            "open_webui.retrieval.web.utils.resolve_hostname",
+            return_value=(["140.82.112.3"], []),
+        ):
+            _require_public_host("https://github.com/org/demo.git")
+
+    def test_refuses_refs_that_look_like_options(self):
+        for ref in ("--upload-pack=x", "-f", "", "a b", "main;x"):
+            with self.assertRaises(SkillInstallError, msg=ref):
+                _clean_ref(ref)
+        self.assertEqual(_clean_ref(" v1.2.3 "), "v1.2.3")
+        self.assertEqual(_clean_ref("feature/x_y-z"), "feature/x_y-z")
+
+    def test_checkout_checks_the_address_before_fetching(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(SkillInstallError):
+                checkout_ref(Path(tmp) / "dest", "https://10.0.0.5/x.git", "main")
+
+
+# These use a local folder as the remote, to test what gets published.
+@patch("open_webui.utils.skills._require_public_host", lambda url: None)
+@patch("open_webui.utils.skills.GIT_OPTIONS", [])
 class CheckoutRefTest(unittest.TestCase):
     def test_shallow_publish_omits_git_dir(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -158,10 +158,45 @@ def tool_id_for_skill(skill_name: str, pack_slug: str, existing_ids: set[str]) -
         n += 1
 
 
-def _run_git(args: list[str], cwd: Optional[Path] = None) -> str:
+def _require_public_host(url: str) -> None:
+    """Refuse a git address that resolves to anything but public addresses."""
+    from open_webui.retrieval.web.utils import validate_url
+
+    try:
+        validate_url(url)
+    except Exception as e:
+        raise SkillInstallError(
+            "The git URL must be a public https:// address"
+        ) from e
+
+
+def _clean_ref(git_ref: str) -> str:
+    git_ref = (git_ref or "").strip()
+    if not git_ref:
+        raise SkillInstallError("git ref (branch/tag/commit) is required")
+    # A ref is passed to git as an argument, so it must not look like an option.
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/@+-]*", git_ref):
+        raise SkillInstallError(f"Invalid git ref {git_ref[:80]!r}")
+    return git_ref
+
+
+# Only https, and no redirect to somewhere the address check did not see.
+GIT_OPTIONS = [
+    "-c", "http.followRedirects=false",
+    "-c", "protocol.allow=never",
+    "-c", "protocol.https.allow=always",
+]
+
+
+def _run_git(
+    args: list[str], cwd: Optional[Path] = None, remote: Optional[str] = None
+) -> str:
+    """Run git. ``remote`` is the address this command contacts, if any."""
+    if remote:
+        _require_public_host(remote)
     try:
         result = subprocess.run(
-            ["git", *args],
+            ["git", *GIT_OPTIONS, *args],
             cwd=str(cwd) if cwd else None,
             capture_output=True,
             text=True,
@@ -202,13 +237,13 @@ def parse_ls_remote(output: str) -> Optional[str]:
 
 def resolve_remote_sha(git_url: str, git_ref: str) -> str:
     """Resolve a branch/tag/sha to a commit without downloading the tree."""
-    git_ref = (git_ref or "").strip()
-    if not git_ref:
-        raise SkillInstallError("git ref (branch/tag/commit) is required")
+    git_ref = _clean_ref(git_ref)
     if re.fullmatch(r"[0-9a-f]{40}", git_ref, re.I):
         return git_ref.lower()
     for spec in (git_ref, f"refs/heads/{git_ref}", f"refs/tags/{git_ref}"):
-        sha = parse_ls_remote(_run_git(["ls-remote", git_url, spec]))
+        sha = parse_ls_remote(
+            _run_git(["ls-remote", git_url, spec], remote=git_url)
+        )
         if sha:
             return sha
     raise SkillInstallError(f"Could not resolve git ref {git_ref!r} on {git_url}")
@@ -429,9 +464,7 @@ def checkout_ref(local_path: Path, git_url: str, git_ref: str) -> str:
     """
     local_path = Path(local_path)
     local_path.parent.mkdir(parents=True, exist_ok=True)
-    git_ref = (git_ref or "").strip()
-    if not git_ref:
-        raise SkillInstallError("git ref (branch/tag/commit) is required")
+    git_ref = _clean_ref(git_ref)
 
     t0 = time.monotonic()
     with tempfile.TemporaryDirectory(prefix="skill-pack-") as tmp:
@@ -439,7 +472,9 @@ def checkout_ref(local_path: Path, git_url: str, git_ref: str) -> str:
         staging.mkdir()
         _run_git(["init"], cwd=staging)
         _run_git(["remote", "add", "origin", git_url], cwd=staging)
-        _run_git(["fetch", "--depth", "1", "origin", git_ref], cwd=staging)
+        _run_git(
+            ["fetch", "--depth", "1", "origin", git_ref], cwd=staging, remote=git_url
+        )
         _run_git(["checkout", "--force", "FETCH_HEAD"], cwd=staging)
         sha = _run_git(["rev-parse", "HEAD"], cwd=staging)
         log.info(
