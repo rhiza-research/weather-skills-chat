@@ -28,6 +28,7 @@
 	};
 
 	// Keep focus in the top modal, e.g. when a closing menu hands focus back to its trigger.
+	// On window so a menu's focus trap, which stops focusin at the document, can't hide it.
 	// Menus and listboxes the dialog itself opens live outside it and are allowed.
 	const keepFocus = (event: FocusEvent) => {
 		const target = event.target as HTMLElement;
@@ -98,11 +99,11 @@
 		}
 		document.body.appendChild(modalElement);
 		window.addEventListener('keydown', handleKeyDown);
-		document.addEventListener('focusin', keepFocus, true);
+		window.addEventListener('focusin', keepFocus, true);
 		document.body.style.overflow = 'hidden';
 	} else if (modalElement) {
 		window.removeEventListener('keydown', handleKeyDown);
-		document.removeEventListener('focusin', keepFocus, true);
+		window.removeEventListener('focusin', keepFocus, true);
 		document.body.removeChild(modalElement);
 		document.body.style.overflow = 'unset';
 		if (opener?.isConnected) opener.focus();
@@ -112,7 +113,7 @@
 
 	onDestroy(() => {
 		show = false;
-		document.removeEventListener('focusin', keepFocus, true);
+		window.removeEventListener('focusin', keepFocus, true);
 		if (modalElement) {
 			document.body.removeChild(modalElement);
 		}
