@@ -1701,6 +1701,7 @@ def get_app_config():
             "enable_api_key": app.state.config.ENABLE_API_KEY,
             "enable_signup": app.state.config.ENABLE_SIGNUP,
             "enable_login_form": app.state.config.ENABLE_LOGIN_FORM,
+            "enable_password_reset": auths.password_reset_enabled(app.state.config),
             "enable_websocket": ENABLE_WEBSOCKET_SUPPORT,
         },
     }

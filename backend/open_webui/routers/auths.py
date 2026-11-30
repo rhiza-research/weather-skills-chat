@@ -18,6 +18,7 @@ from open_webui.models.auths import (
     UpdateProfileForm,
     UserResponse,
 )
+from open_webui.models.password_resets import PasswordResets
 from open_webui.models.users import Users
 
 from open_webui.constants import ERROR_MESSAGES, WEBHOOK_MESSAGES
@@ -29,7 +30,7 @@ from open_webui.env import (
     WEBUI_AUTH_COOKIE_SECURE,
     SRC_LOG_LEVELS,
 )
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from fastapi.responses import RedirectResponse, Response
 from open_webui.config import OPENID_PROVIDER_URL, ENABLE_OAUTH_SIGNUP, ENABLE_LDAP
 from pydantic import BaseModel
@@ -47,6 +48,11 @@ from open_webui.utils.auth import (
     validate_new_password,
 )
 from open_webui.utils.webhook import post_webhook
+from open_webui.utils.invite_email import (
+    deliver_password_changed_email,
+    deliver_password_reset_email,
+    smtp_is_configured,
+)
 from open_webui.utils.access_control import get_permissions
 
 from typing import Optional, List
@@ -585,6 +591,117 @@ async def signup(request: Request, response: Response, form_data: SignupForm):
     except Exception as err:
         log.error(f"Signup error: {str(err)}")
         raise HTTPException(500, detail="An internal error occurred during signup.")
+
+
+############################
+# Password reset
+############################
+
+
+def password_reset_enabled(config) -> bool:
+    return bool(
+        WEBUI_AUTH
+        and not WEBUI_AUTH_TRUSTED_EMAIL_HEADER
+        and config.ENABLE_LOGIN_FORM
+        and not config.ENABLE_LDAP
+        and not smtp_is_configured(config)
+    )
+
+
+_RESET_WINDOW_SECONDS = 15 * 60
+_RESET_MAX_PER_WINDOW = 10
+_reset_attempts: dict[str, list[float]] = {}
+
+
+def _limit_reset_attempts(request: Request) -> None:
+    # shortcut: per-process memory, fine at one replica and one worker; move to
+    # Redis before scaling out. The per-account cooldown is in the database.
+    ip = request.client.host if request.client else ""
+    now = time.time()
+    if len(_reset_attempts) > 10_000:
+        _reset_attempts.clear()
+    recent = [t for t in _reset_attempts.get(ip, []) if t > now - _RESET_WINDOW_SECONDS]
+    recent.append(now)
+    _reset_attempts[ip] = recent[-(_RESET_MAX_PER_WINDOW + 1) :]
+    if len(recent) > _RESET_MAX_PER_WINDOW:
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many attempts. Please try again in a few minutes.",
+        )
+
+
+def _require_password_reset(request: Request) -> None:
+    if not password_reset_enabled(request.app.state.config):
+        raise HTTPException(400, detail="Password reset is not available.")
+    _limit_reset_attempts(request)
+
+
+class ForgotPasswordForm(BaseModel):
+    email: str
+
+
+class ResetPasswordForm(BaseModel):
+    token: str
+    password: str
+
+
+def _send_password_reset(config, email: str) -> None:
+    user = Users.get_user_by_email(email)
+    if not user:
+        return
+    issued = PasswordResets.issue(user.id)
+    if not issued:
+        return
+    ok, err = deliver_password_reset_email(config, user.email, issued[0])
+    if not ok:
+        log.warning("Password reset email to user %s failed: %s", user.id, err)
+
+
+def _send_password_changed(config, user) -> None:
+    ok, err = deliver_password_changed_email(config, user.email)
+    if not ok:
+        log.warning("Password changed email to user %s failed: %s", user.id, err)
+
+
+@router.post("/password/forgot", response_model=bool)
+def forgot_password(
+    request: Request, form_data: ForgotPasswordForm, background_tasks: BackgroundTasks
+):
+    _require_password_reset(request)
+    # Everything after this runs after the response, so the reply and its
+    # timing are the same whether or not the account exists.
+    background_tasks.add_task(
+        _send_password_reset,
+        request.app.state.config,
+        (form_data.email or "").strip().lower(),
+    )
+    return True
+
+
+@router.post("/password/reset", response_model=bool)
+def reset_password(
+    request: Request, form_data: ResetPasswordForm, background_tasks: BackgroundTasks
+):
+    _require_password_reset(request)
+    if not form_data.password:
+        raise HTTPException(400, detail="Enter a new password.")
+    if len(form_data.password.encode("utf-8")) > 72:
+        raise HTTPException(400, detail=ERROR_MESSAGES.PASSWORD_TOO_LONG)
+
+    user_id = PasswordResets.consume(form_data.token)
+    user = Users.get_user_by_id(user_id) if user_id else None
+    if not user:
+        raise HTTPException(
+            400,
+            detail="This link has expired or was already used. Ask for a new one.",
+        )
+    if not Auths.update_user_password_by_id(
+        user.id, get_password_hash(form_data.password)
+    ):
+        raise HTTPException(400, detail=ERROR_MESSAGES.DEFAULT())
+    Users.end_sessions_by_id(user.id)
+    background_tasks.add_task(_send_password_changed, request.app.state.config, user)
+    return True
 
 
 @router.post("/signout/all", response_model=bool)

@@ -18,6 +18,16 @@ Signing out of the app does not sign a person out of Google or another sign-in p
 
 API keys are not sign-ins. Signing out everywhere and changing the password leave them working.
 
+## Forgotten password
+
+**Forgot password?** under the password field on the sign-in page asks for the account's email and sends a link to choose a new password. The page gives the same answer whether or not an account uses that email, so it can't be used to find out who has an account. Any account can be reset this way, including one that signs in with Google or another provider, since those already sign in by email address.
+
+The link expires after 1 hour and works once. Asking again sends a new link and makes the earlier one stop working; a new link is not sent if one was sent in the last minute. Repeated requests from one place are slowed down.
+
+Choosing a new password signs the account out everywhere, including the browser used to reset it, and sends the account an email saying the password was changed. The person then signs in with the new password. API keys keep working.
+
+The link appears only when email can be sent (the mail settings on [[Built-in Tools]]) and the sign-in form is on. It is not offered when the app signs people in through LDAP or a trusted header. The link uses the public address set on [[Deployment]].
+
 ## Settings
 
 | Env var | Default | Effect |

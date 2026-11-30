@@ -390,6 +390,11 @@
 											minlength={mode === 'signup' ? MIN_PASSWORD_LENGTH : undefined}
 											required
 										/>
+										{#if mode === 'signin' && $config?.features.enable_password_reset}
+											<a class="block mt-1 text-xs text-right text-gray-500 underline" href="/auth/forgot">
+												{$i18n.t('Forgot password?')}
+											</a>
+										{/if}
 									</div>
 								</div>
 							{/if}

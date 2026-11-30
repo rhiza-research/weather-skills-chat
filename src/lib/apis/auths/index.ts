@@ -735,3 +735,19 @@ export const deleteAPIKey = async (token: string) => {
 	}
 	return res;
 };
+
+const postPasswordReset = async (path: string, body: object) => {
+	const res = await fetch(`${WEBUI_API_BASE_URL}/auths/password/${path}`, {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json' },
+		credentials: 'omit',
+		body: JSON.stringify(body)
+	});
+	if (!res.ok) throw (await parseApiError(res)).detail;
+	return res.json();
+};
+
+export const requestPasswordReset = (email: string) => postPasswordReset('forgot', { email });
+
+export const resetPassword = (token: string, password: string) =>
+	postPasswordReset('reset', { token, password });

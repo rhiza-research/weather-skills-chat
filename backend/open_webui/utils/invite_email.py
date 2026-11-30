@@ -77,7 +77,7 @@ _INVITE_ASSISTANCE = (
 )
 
 
-def _invite_html(lead: str, link_label: str, link: str, expiry: str, show_icon: bool) -> str:
+def _invite_html(lead: str, link_label: str, link: str, note: str, show_icon: bool) -> str:
     icon = ""
     if show_icon:
         icon = (
@@ -90,7 +90,7 @@ def _invite_html(lead: str, link_label: str, link: str, expiry: str, show_icon: 
         f"{icon}"
         f"<p>{html.escape(lead)}</p>"
         f'<p><a href="{safe_link}">{html.escape(link_label)}</a></p>'
-        f'<p style="color:#57534e;font-size:14px;">This invitation expires on {html.escape(expiry)}.</p>'
+        f'<p style="color:#57534e;font-size:14px;">{html.escape(note)}</p>'
         f"<p>{html.escape(_INVITE_ASSISTANCE)}</p>"
         f'<p style="color:#a8a29e;font-size:12px;">{safe_link}</p>'
         "</div>"
@@ -129,7 +129,9 @@ def deliver_invite_email(
         f"This invitation expires on {expiry}.\n\n{_INVITE_ASSISTANCE}"
     )
     favicon = _favicon_png()
-    html_body = _invite_html(lead, link_label, link, expiry, show_icon=favicon is not None)
+    html_body = _invite_html(
+        lead, link_label, link, f"This invitation expires on {expiry}.", show_icon=favicon is not None
+    )
 
     ok, err = _send_app_email(
         config, None, [to], subject, body, html_body, favicon
@@ -139,6 +141,39 @@ def deliver_invite_email(
             f"Invitation saved, but the email could not be sent. Use Resend. ({err})",
             saved=True,
         )
+
+
+def password_reset_link(config, token: str) -> str:
+    # Built from WEBUI_URL, never the request's Host header. The token goes in
+    # the fragment so it never reaches server logs or a Referer header.
+    base = (getattr(config, "WEBUI_URL", "") or "").rstrip("/")
+    return f"{base}/auth/reset#token={token}"
+
+
+def deliver_password_reset_email(config, to: str, token: str) -> tuple[bool, str]:
+    link = password_reset_link(config, token)
+    lead = "Someone asked to reset the password for your Weather Skills account. If it wasn't you, ignore this email; your password stays the same."
+    link_label = "Open this link to choose a new password"
+    note = "This link expires in 1 hour and works once."
+    body = f"{lead}\n\n{link_label}:\n{link}\n\n{note}\n\n{_INVITE_ASSISTANCE}"
+    favicon = _favicon_png()
+    html_body = _invite_html(lead, link_label, link, note, show_icon=favicon is not None)
+    return _send_app_email(
+        config, None, [to], "Reset your Weather Skills password", body, html_body, favicon
+    )
+
+
+def deliver_password_changed_email(config, to: str) -> tuple[bool, str]:
+    link = (getattr(config, "WEBUI_URL", "") or "").rstrip("/") + "/auth"
+    lead = "The password for your Weather Skills account was just reset, and every browser and device signed in to it was signed out."
+    link_label = "Sign in with your new password"
+    note = "If you didn't do this, reset your password again right away and contact us."
+    body = f"{lead}\n\n{link_label}:\n{link}\n\n{note}\n\n{_INVITE_ASSISTANCE}"
+    favicon = _favicon_png()
+    html_body = _invite_html(lead, link_label, link, note, show_icon=favicon is not None)
+    return _send_app_email(
+        config, None, [to], "Your Weather Skills password was changed", body, html_body, favicon
+    )
 
 
 def deliver_signup_alert(
