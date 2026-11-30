@@ -496,7 +496,6 @@ input[type='number'] {
 	@apply line-clamp-1 absolute;
 }
 
-
 .dark .ProseMirror p.is-editor-empty:first-child::before {
 	color: #adb5bd;
 }

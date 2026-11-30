@@ -3248,7 +3248,7 @@
 		{#if !loading && $chatId && $chatId !== 'local' && !($showControls && $showArtifacts)}
 			<button
 				type="button"
-				class="hidden md:flex absolute right-0 top-1/2 -translate-y-1/2 z-40 flex-col items-center gap-1 rounded-l-xl border border-r-0 border-line-strong bg-white dark:bg-gray-800 px-1.5 py-3 shadow-md text-strong hover:bg-gray-50 dark:hover:bg-gray-750"
+				class="hidden md:flex absolute right-0 top-1/2 -translate-y-1/2 z-40 flex-col items-center gap-1 rounded-l-xl border border-r-0 border-line-strong bg-white dark:bg-gray-800 px-1.5 py-3 shadow-md text-strong hover:bg-gray-50"
 				on:click={() => openArtifactsPanel()}
 				aria-label={$i18n.t('Open artifacts')}
 			>
