@@ -58,11 +58,19 @@
 			const userConfig = await userConfigReady.catch(() => null);
 			if (userConfig) config.update((current) => mergeConfig(current, userConfig));
 
-			const redirectPath = querystringValue('redirect') || '/';
+			const redirectPath = querystringValue('redirect') || sessionStorage.authRedirect || '/';
+			sessionStorage.removeItem('authRedirect');
 			// A file link is served by the API, not by a page of the app.
 			if (redirectPath.startsWith('/api/')) window.location.assign(redirectPath);
 			else goto(redirectPath);
 		}
+	};
+
+	// The provider returns to /auth without the query, so keep where to go next.
+	const oauthSignIn = (/** @type {string} */ provider) => {
+		const redirect = querystringValue('redirect');
+		if (redirect) sessionStorage.authRedirect = redirect;
+		window.location.href = `${WEBUI_BASE_URL}/oauth/${provider}/login`;
 	};
 
 	const signInHandler = async () => {
@@ -447,9 +455,7 @@
 								{#if $config?.oauth?.providers?.google}
 									<button
 										class="flex justify-center items-center bg-gray-700/5 hover:bg-gray-700/10 dark:bg-gray-100/5 dark:hover:bg-gray-100/10 dark:text-gray-300 dark:hover:text-white transition w-full rounded-full font-medium text-sm py-2.5"
-										on:click={() => {
-											window.location.href = `${WEBUI_BASE_URL}/oauth/google/login`;
-										}}
+										on:click={() => oauthSignIn('google')}
 									>
 										<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" class="size-6 mr-3">
 											<path
@@ -472,9 +478,7 @@
 								{#if $config?.oauth?.providers?.microsoft}
 									<button
 										class="flex justify-center items-center bg-gray-700/5 hover:bg-gray-700/10 dark:bg-gray-100/5 dark:hover:bg-gray-100/10 dark:text-gray-300 dark:hover:text-white transition w-full rounded-full font-medium text-sm py-2.5"
-										on:click={() => {
-											window.location.href = `${WEBUI_BASE_URL}/oauth/microsoft/login`;
-										}}
+										on:click={() => oauthSignIn('microsoft')}
 									>
 										<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 21 21" class="size-6 mr-3">
 											<rect x="1" y="1" width="9" height="9" fill="#f25022" /><rect
@@ -497,9 +501,7 @@
 								{#if $config?.oauth?.providers?.github}
 									<button
 										class="flex justify-center items-center bg-gray-700/5 hover:bg-gray-700/10 dark:bg-gray-100/5 dark:hover:bg-gray-100/10 dark:text-gray-300 dark:hover:text-white transition w-full rounded-full font-medium text-sm py-2.5"
-										on:click={() => {
-											window.location.href = `${WEBUI_BASE_URL}/oauth/github/login`;
-										}}
+										on:click={() => oauthSignIn('github')}
 									>
 										<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="size-6 mr-3">
 											<path
@@ -513,9 +515,7 @@
 								{#if $config?.oauth?.providers?.oidc}
 									<button
 										class="flex justify-center items-center bg-gray-700/5 hover:bg-gray-700/10 dark:bg-gray-100/5 dark:hover:bg-gray-100/10 dark:text-gray-300 dark:hover:text-white transition w-full rounded-full font-medium text-sm py-2.5"
-										on:click={() => {
-											window.location.href = `${WEBUI_BASE_URL}/oauth/oidc/login`;
-										}}
+										on:click={() => oauthSignIn('oidc')}
 									>
 										<svg
 											xmlns="http://www.w3.org/2000/svg"
