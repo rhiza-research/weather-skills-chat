@@ -35,7 +35,7 @@ def _send_app_email(
     )
 
 
-class InviteEmailError(Exception):
+class EmailError(Exception):
     def __init__(self, message: str, saved: bool = False):
         super().__init__(message)
         self.saved = saved
@@ -71,13 +71,13 @@ def _favicon_png() -> bytes | None:
     return _FAVICON_PATH.read_bytes()
 
 
-_INVITE_ASSISTANCE = (
+_ASSISTANCE = (
     "Please reply to this email or send a message to help@weather-skills.org "
     "if you need assistance."
 )
 
 
-def _invite_html(lead: str, link_label: str, link: str, note: str, show_icon: bool) -> str:
+def _email_html(lead: str, link_label: str, link: str, note: str, show_icon: bool) -> str:
     icon = ""
     if show_icon:
         icon = (
@@ -91,7 +91,7 @@ def _invite_html(lead: str, link_label: str, link: str, note: str, show_icon: bo
         f"<p>{html.escape(lead)}</p>"
         f'<p><a href="{safe_link}">{html.escape(link_label)}</a></p>'
         f'<p style="color:#57534e;font-size:14px;">{html.escape(note)}</p>'
-        f"<p>{html.escape(_INVITE_ASSISTANCE)}</p>"
+        f"<p>{html.escape(_ASSISTANCE)}</p>"
         f'<p style="color:#a8a29e;font-size:12px;">{safe_link}</p>'
         "</div>"
     )
@@ -108,7 +108,7 @@ def deliver_invite_email(
 ) -> None:
     missing = smtp_is_configured(config)
     if missing:
-        raise InviteEmailError(missing, saved=False)
+        raise EmailError(missing, saved=False)
 
     app_name = "Weather Skills"
     link = invite_link(config, token)
@@ -126,10 +126,10 @@ def deliver_invite_email(
         link_label = "Open this link to create your account"
     body = (
         f"{lead}\n\n{link_label}:\n{link}\n\n"
-        f"This invitation expires on {expiry}.\n\n{_INVITE_ASSISTANCE}"
+        f"This invitation expires on {expiry}.\n\n{_ASSISTANCE}"
     )
     favicon = _favicon_png()
-    html_body = _invite_html(
+    html_body = _email_html(
         lead, link_label, link, f"This invitation expires on {expiry}.", show_icon=favicon is not None
     )
 
@@ -137,7 +137,7 @@ def deliver_invite_email(
         config, None, [to], subject, body, html_body, favicon
     )
     if not ok:
-        raise InviteEmailError(
+        raise EmailError(
             f"Invitation saved, but the email could not be sent. Use Resend. ({err})",
             saved=True,
         )
@@ -155,9 +155,9 @@ def deliver_password_reset_email(config, to: str, token: str) -> tuple[bool, str
     lead = "Someone asked to reset the password for your Weather Skills account. If it wasn't you, ignore this email; your password stays the same."
     link_label = "Open this link to choose a new password"
     note = "This link expires in 1 hour and works once."
-    body = f"{lead}\n\n{link_label}:\n{link}\n\n{note}\n\n{_INVITE_ASSISTANCE}"
+    body = f"{lead}\n\n{link_label}:\n{link}\n\n{note}\n\n{_ASSISTANCE}"
     favicon = _favicon_png()
-    html_body = _invite_html(lead, link_label, link, note, show_icon=favicon is not None)
+    html_body = _email_html(lead, link_label, link, note, show_icon=favicon is not None)
     return _send_app_email(
         config, None, [to], "Reset your Weather Skills password", body, html_body, favicon
     )
@@ -168,9 +168,9 @@ def deliver_password_changed_email(config, to: str) -> tuple[bool, str]:
     lead = "The password for your Weather Skills account was just reset, and every browser and device signed in to it was signed out."
     link_label = "Sign in with your new password"
     note = "If you didn't do this, reset your password again right away and contact us."
-    body = f"{lead}\n\n{link_label}:\n{link}\n\n{note}\n\n{_INVITE_ASSISTANCE}"
+    body = f"{lead}\n\n{link_label}:\n{link}\n\n{note}\n\n{_ASSISTANCE}"
     favicon = _favicon_png()
-    html_body = _invite_html(lead, link_label, link, note, show_icon=favicon is not None)
+    html_body = _email_html(lead, link_label, link, note, show_icon=favicon is not None)
     return _send_app_email(
         config, None, [to], "Your Weather Skills password was changed", body, html_body, favicon
     )
@@ -185,7 +185,7 @@ def deliver_signup_alert(
 ) -> None:
     missing = smtp_is_configured(config)
     if missing:
-        raise InviteEmailError(missing, saved=False)
+        raise EmailError(missing, saved=False)
 
     recipients = []
     seen = set()
@@ -237,7 +237,7 @@ def deliver_signup_alert(
         config, email, recipients, subject, body, html_body, favicon
     )
     if not ok:
-        raise InviteEmailError(f"Signup alert could not be sent. ({err})", saved=False)
+        raise EmailError(f"Signup alert could not be sent. ({err})", saved=False)
 
 
 def deliver_signup_approval(
@@ -248,7 +248,7 @@ def deliver_signup_approval(
 ) -> None:
     missing = smtp_is_configured(config)
     if missing:
-        raise InviteEmailError(missing, saved=False)
+        raise EmailError(missing, saved=False)
     recipient = (to or "").strip().lower()
     if not recipient:
         return
@@ -289,7 +289,7 @@ def deliver_signup_approval(
         config, help_addr or from_email, [recipient], subject, body, html_body, favicon
     )
     if not ok:
-        raise InviteEmailError(f"Signup approval could not be sent. ({err})", saved=False)
+        raise EmailError(f"Signup approval could not be sent. ({err})", saved=False)
 
 
 def deliver_credit_request(
@@ -308,9 +308,9 @@ def deliver_credit_request(
     """Email the admins who can raise a limit that a user asked for more credits."""
     missing = smtp_is_configured(config)
     if missing:
-        raise InviteEmailError(missing, saved=False)
+        raise EmailError(missing, saved=False)
     if not admin_emails:
-        raise InviteEmailError("No admin can receive this request.", saved=False)
+        raise EmailError("No admin can receive this request.", saved=False)
 
     app_name = "Weather Skills"
     person = (requester_name or "").strip() or requester_email
@@ -361,7 +361,7 @@ def deliver_credit_request(
         config, requester_email, admin_emails, subject, body, html_body, favicon
     )
     if not ok:
-        raise InviteEmailError(
+        raise EmailError(
             f"The request could not be sent. ({err})", saved=False
         )
 
@@ -378,7 +378,7 @@ def deliver_feedback(
     """Email a user's feedback to the help address; replies go to the user."""
     missing = smtp_is_configured(config)
     if missing:
-        raise InviteEmailError(missing, saved=False)
+        raise EmailError(missing, saved=False)
 
     person = (name or "").strip() or email
     sent_at = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
@@ -402,4 +402,4 @@ def deliver_feedback(
         config, email, [help_email], subject, body, html_body, None
     )
     if not ok:
-        raise InviteEmailError(f"Feedback could not be sent. ({err})", saved=False)
+        raise EmailError(f"Feedback could not be sent. ({err})", saved=False)

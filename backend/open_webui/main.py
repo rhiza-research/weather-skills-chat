@@ -57,7 +57,7 @@ from open_webui.utils.pyodide_assets import (
 )
 from open_webui.utils.audit import AuditLevel, AuditLoggingMiddleware
 from open_webui.utils.gzip_json import GZipJSONMiddleware
-from open_webui.utils.invite_email import smtp_is_configured
+from open_webui.utils.app_email import smtp_is_configured
 from open_webui.utils.logger import start_logger
 from open_webui.socket.main import (
     app as socket_app,

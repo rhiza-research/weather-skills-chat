@@ -35,7 +35,7 @@ from open_webui.utils.auth import (
     get_verified_user,
     token_lifetime,
 )
-from open_webui.utils.invite_email import InviteEmailError, deliver_invite_email, smtp_is_configured
+from open_webui.utils.app_email import EmailError, deliver_invite_email, smtp_is_configured
 from open_webui.utils.misc import validate_email_format
 from open_webui.utils.organizations import is_at_least, is_platform_admin
 
@@ -143,7 +143,7 @@ def _send(request: Request, invite: InvitationModel, token: str) -> None:
             expires_at=invite.expires_at,
             inviter_name=inviter_name,
         )
-    except InviteEmailError as exc:
+    except EmailError as exc:
         code = (
             status.HTTP_502_BAD_GATEWAY
             if exc.saved

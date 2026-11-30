@@ -84,7 +84,7 @@ class TestPasswordReset(AbstractPostgresTest):
         assert [to for to, _ in self.reset_links] == ["jane@example.com"]
 
     def test_only_the_token_hash_is_stored(self):
-        from open_webui.models.invitations import hash_token
+        from open_webui.utils.tokens import hash_token
 
         with self._smtp():
             self._forgot("  Jane@Example.com ")

@@ -48,7 +48,7 @@ from open_webui.utils.auth import (
     validate_new_password,
 )
 from open_webui.utils.webhook import post_webhook
-from open_webui.utils.invite_email import (
+from open_webui.utils.app_email import (
     deliver_password_changed_email,
     deliver_password_reset_email,
     smtp_is_configured,
@@ -446,7 +446,7 @@ async def signin(request: Request, response: Response, form_data: SigninForm):
 
 def _notify_admins_of_signup(request: Request, user, description: str) -> None:
     from open_webui.models.organizations import PLATFORM_ORG_ID
-    from open_webui.utils.invite_email import deliver_signup_alert
+    from open_webui.utils.app_email import deliver_signup_alert
     from open_webui.utils.organizations import admin_emails
 
     signup_email = (user.email or "").strip().lower()
