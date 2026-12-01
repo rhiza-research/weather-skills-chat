@@ -42,7 +42,7 @@ def _builtin(fn, spec: dict) -> dict:
     }
 
 
-def add_skill_tools(tools_dict: dict) -> set[str]:
+def add_skill_tools(tools_dict: dict, messages: list[dict] = ()) -> set[str]:
     """Add ``read_skill`` and ``run_skill``; return the skills they serve."""
     # Only skills share one schema; tool servers and workspace tools keep their own.
     skills = {name for name, tool in tools_dict.items() if tool.get("kind") == "skill"}
@@ -54,19 +54,27 @@ def add_skill_tools(tools_dict: dict) -> set[str]:
         hint = f" Did you mean {', '.join(close)}?" if close else ""
         return f"No skill `{name}` in this chat.{hint} Skills it has are listed in the system prompt."
 
+    # Skills whose instructions earlier tool results hold, as plain or JSON-escaped text.
+    seen = "\n".join(str(m.get("content")) for m in messages if m.get("role") == "tool")
+    explained = {s for s in skills if f"## {s}\n" in seen or f"## {s}\\n" in seen}
+
+    def instructions(name: str) -> str:
+        return f"## {name}\n{(tools_dict[name]['spec'].get('description') or '').strip()}"
+
     async def read_skill(names: list[str] = [], **_ignored) -> str:
         names = [names] if isinstance(names, str) else names or [""]
-        return "\n\n".join(
-            f"## {name}\n{(tools_dict[name]['spec'].get('description') or '').strip()}"
-            if name in skills
-            else unknown(name)
-            for name in names
-        )
+        explained.update(names)
+        return "\n\n".join(instructions(name) if name in skills else unknown(name) for name in names)
 
     async def run_skill(skill: str = "", **kwargs):
         if skill not in skills:
             return unknown(skill)
-        return await tools_dict[skill]["callable"](**kwargs)
+        result = await tools_dict[skill]["callable"](**kwargs)
+        # The first usage error from a skill the model never read: send its instructions.
+        if skill not in explained and isinstance(result, dict) and str(result.get("stderr")).startswith("usage:"):
+            explained.add(skill)
+            result = {**result, "instructions": instructions(skill)}
+        return result
 
     # Every skill takes the same arguments; run_skill adds which skill to run.
     params = tools_dict[min(skills)]["spec"].get("parameters") or {}

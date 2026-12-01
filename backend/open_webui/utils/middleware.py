@@ -1385,7 +1385,7 @@ async def process_chat_payload(request, form_data, user, metadata, model):
     if tools_dict:
         if metadata.get("function_calling") == "native":
             # If the function calling is native, then call the tools function calling handler
-            on_demand = add_skill_tools(tools_dict) if SKILLS_ON_DEMAND else set()
+            on_demand = add_skill_tools(tools_dict, form_data["messages"]) if SKILLS_ON_DEMAND else set()
             metadata["tools"] = tools_dict
             # Skills served by read_skill / run_skill are not sent as tools.
             form_data["tools"] = sorted(
