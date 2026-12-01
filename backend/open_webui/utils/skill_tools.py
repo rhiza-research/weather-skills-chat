@@ -7,6 +7,7 @@ of the conversation. Skills stay in the chat's tools for execution.
 """
 
 import difflib
+from functools import partial
 
 READ_SKILL = "read_skill"
 RUN_SKILL = "run_skill"
@@ -57,6 +58,7 @@ def add_skill_tools(tools_dict: dict, messages: list[dict] = ()) -> set[str]:
     # Skills whose instructions earlier tool results hold, as plain or JSON-escaped text.
     seen = "\n".join(str(m.get("content")) for m in messages if m.get("role") == "tool")
     explained = {s for s in skills if f"## {s}\n" in seen or f"## {s}\\n" in seen}
+    callables = {s: tools_dict[s]["callable"] for s in skills}
 
     def instructions(name: str) -> str:
         return f"## {name}\n{(tools_dict[name]['spec'].get('description') or '').strip()}"
@@ -69,12 +71,16 @@ def add_skill_tools(tools_dict: dict, messages: list[dict] = ()) -> set[str]:
     async def run_skill(skill: str = "", **kwargs):
         if skill not in skills:
             return unknown(skill)
-        result = await tools_dict[skill]["callable"](**kwargs)
+        result = await callables[skill](**kwargs)
         # The first usage error from a skill the model never read: send its instructions.
         if skill not in explained and isinstance(result, dict) and str(result.get("stderr")).startswith("usage:"):
             explained.add(skill)
             result = {**result, "instructions": instructions(skill)}
         return result
+
+    # A skill called by its own name, though not sent as a tool, runs as run_skill runs it.
+    for name in skills:
+        tools_dict[name] = {**tools_dict[name], "callable": partial(run_skill, name)}
 
     # Every skill takes the same arguments; run_skill adds which skill to run.
     params = tools_dict[min(skills)]["spec"].get("parameters") or {}
