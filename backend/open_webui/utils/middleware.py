@@ -1,6 +1,5 @@
 import time
 import logging
-from textwrap import shorten
 import sys
 import os
 import base64
@@ -1408,16 +1407,8 @@ async def process_chat_payload(request, form_data, user, metadata, model):
                 tool_names = sorted(
                     f"`{spec['name']}`"
                     + (
-                        f" ({blurb})"
-                        if key in on_demand
-                        and (
-                            blurb := tool.get("summary")
-                            or shorten(
-                                (spec.get("description") or "").split(". ")[0],
-                                80,
-                                placeholder="…",
-                            )
-                        )
+                        f" ({' '.join(tool['description'].split())})"
+                        if key in on_demand and tool.get("description")
                         else ""
                     )
                     for key, tool in tools_dict.items()

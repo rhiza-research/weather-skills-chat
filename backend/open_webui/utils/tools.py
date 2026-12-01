@@ -329,7 +329,7 @@ def get_tools(
                     "callable": callable,
                     "spec": spec,
                     "version": tool_version_from_record(tool),
-                    "summary": _tool_manifest(tool).get("summary"),
+                    "description": getattr(tool.meta, "description", None),
                     "kind": _tool_manifest(tool).get("kind"),
                     # Misc info
                     "metadata": {
