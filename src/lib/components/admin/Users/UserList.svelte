@@ -1024,7 +1024,7 @@
 <style>
 	.org-table {
 		width: 100%;
-		min-width: 75.75rem;
+		min-width: 77.5rem;
 	}
 
 	.org-table-row {
@@ -1037,8 +1037,8 @@
 			5rem
 			minmax(6rem, 1fr)
 			4rem
-			4rem
-			4.25rem
+			5rem
+			5.5rem
 			4.25rem
 			6.5rem;
 	}
