@@ -54,6 +54,7 @@
 	import { chatScrollFor, onChatTailRequest, rememberChatScroll } from '$lib/chat/scroll';
 	import { MAX_QUEUED_SENDS, readQueuedSends, writeQueuedSends } from '$lib/chat/queuedSend';
 	import { convertMessagesToHistory } from '$lib/utils/history';
+	import { startupModels } from '$lib/utils/startupModels';
 	import {
 		GENERATION_HEARTBEAT_ACTION,
 		GENERATION_LOST_MESSAGE,
@@ -906,25 +907,7 @@
 	const applyStartupModel = () => {
 		if ($chatId) return;
 		if (selectedModels.some((id) => id && $models.some((model) => model.id === id))) return;
-		const orgId = get(activeOrganizationId) || $user?.id;
-		const orgDefaultModels = orgId
-			? ($organizations.find((org) => org.id === orgId)?.default_models || '')
-					.split(',')
-					.map((id) => id.trim())
-					.filter(Boolean)
-			: [];
-		let next = [];
-		if (orgDefaultModels.length) {
-			next = orgDefaultModels;
-		} else if ($settings?.models) {
-			next = $settings.models;
-		} else if ($config?.default_models) {
-			next = $config.default_models.split(',');
-		}
-		next = next.filter((id) => $models.some((model) => model.id === id));
-		if (!next.length && $models[0]) {
-			next = [$models[0].id];
-		}
+		const next = startupModels();
 		if (next.length) {
 			selectedModels = next;
 		}
