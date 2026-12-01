@@ -362,7 +362,7 @@
 		>
 			<div
 				id="settings-tabs-container"
-				class="tabs flex flex-row overflow-x-auto gap-2.5 lg:gap-1 lg:flex-col flex-1 lg:flex-none lg:w-40 dark:text-gray-200 text-sm font-medium text-left mb-1 lg:mb-0 {layout ===
+				class="tabs flex flex-row overflow-x-auto gap-2.5 lg:gap-1 lg:flex-col flex-1 lg:flex-none lg:w-44 dark:text-gray-200 text-sm font-medium text-left mb-1 lg:mb-0 {layout ===
 				'modal'
 					? '-translate-y-1'
 					: 'scrollbar-none'}"
