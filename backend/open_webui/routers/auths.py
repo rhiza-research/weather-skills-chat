@@ -504,7 +504,9 @@ async def signup(request: Request, response: Response, form_data: SignupForm):
         )
 
     try:
-        role = "user" if user_count == 0 else request.app.state.config.DEFAULT_USER_ROLE
+        role = (
+            "user" if user_count == 0 else request.app.state.config.DEFAULT_USER_ROLE
+        )
         if role == "admin":
             role = "user"
 
@@ -836,12 +838,7 @@ async def get_admin_details(request: Request, user=Depends(get_current_user)):
 def _oauth_allowed_domains_csv(value) -> str:
     if isinstance(value, str):
         return value
-    return (
-        ", ".join(
-            str(domain).strip() for domain in (value or []) if str(domain).strip()
-        )
-        or "*"
-    )
+    return ", ".join(str(domain).strip() for domain in (value or []) if str(domain).strip()) or "*"
 
 
 def _parse_oauth_allowed_domains(value: str) -> list[str]:
