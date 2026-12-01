@@ -753,7 +753,7 @@
 	"Installed {{COUNT}} skill(s) from {{REF}}": "",
 	"Instant Auto-Send After Voice Transcription": "Envoi automatique instantané après transcription vocale",
 	"Integration": "",
-	"Interface": "Interface utilisateur",
+	"Interface": "Interface",
 	"Invalid file format.": "",
 	"Invalid JSON format for ComfyUI Workflow.": "",
 	"Invalid Tag": "Étiquette non valide",
