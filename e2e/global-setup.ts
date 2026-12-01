@@ -30,6 +30,16 @@ async function globalSetup(_config: FullConfig) {
 			if (signin?.ok()) {
 				const body = await signin.json();
 				if (!body?.token) throw new Error('sign-in response had no token');
+				// The welcome tour opens over the new chat page on first sign-in and swallows clicks.
+				const headers = { Authorization: `Bearer ${body.token}` };
+				const settings =
+					(await api.get('/api/v1/users/user/settings', { headers }).then((res) => res.json())) ??
+					{};
+				const saved = await api.post('/api/v1/users/user/settings/update', {
+					headers,
+					data: { ...settings, ui: { ...settings.ui, tourSeen: true } }
+				});
+				if (!saved.ok()) throw new Error(`could not turn off the tour: ${saved.status()}`);
 				const authDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '.auth');
 				fs.mkdirSync(authDir, { recursive: true });
 				fs.writeFileSync(
