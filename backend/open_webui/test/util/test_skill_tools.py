@@ -93,6 +93,14 @@ class SkillToolsTest(unittest.TestCase):
         out = _call(tools_dict, RUN_SKILL, skill="plot", argv=["--help"])
         self.assertEqual(out, {"skill": "plot", "argv": ["--help"]})
 
+    def test_a_usage_error_sends_an_unread_skills_instructions_once(self):
+        for earlier in ([], [{"role": "tool", "content": '{"instructions": "## plot\\nDraw"}'}]):
+            tools_dict = _tools_dict()
+            tools_dict["plot"]["callable"] = lambda **_: asyncio.sleep(0, {"stderr": "usage: plot.py"})
+            add_skill_tools(tools_dict, earlier)
+            sent = ["instructions" in _call(tools_dict, RUN_SKILL, skill="plot") for _ in range(2)]
+            self.assertEqual(sent, [not earlier, False])
+
     def test_run_skill_suggests_a_close_name(self):
         tools_dict = _tools_dict()
         add_skill_tools(tools_dict)
