@@ -41,6 +41,7 @@ from open_webui.utils.auth import (
     get_verified_user,
     get_current_user,
     get_password_hash,
+    validate_new_password,
 )
 from open_webui.utils.webhook import post_webhook
 from open_webui.utils.access_control import get_permissions
@@ -152,6 +153,7 @@ async def update_password(
         user = Auths.authenticate_user(session_user.email, form_data.password)
 
         if user:
+            validate_new_password(form_data.new_password)
             hashed = get_password_hash(form_data.new_password)
             return Auths.update_user_password_by_id(user.id, hashed)
         else:
@@ -469,6 +471,12 @@ async def signup(request: Request, response: Response, form_data: SignupForm):
     if Users.get_user_by_email(form_data.email.lower()):
         raise HTTPException(400, detail=ERROR_MESSAGES.EMAIL_TAKEN)
 
+    # With auth off, the no-login admin is created here with a fixed password.
+    # Check before anything below changes state, so a refused password does not
+    # use up first-user signup.
+    if WEBUI_AUTH:
+        validate_new_password(form_data.password)
+
     # Only the signup form sends a description. Other callers of this
     # function (trusted-header sign-in, auth disabled) create accounts quietly.
     description = (form_data.description or "").strip()
@@ -488,13 +496,6 @@ async def signup(request: Request, response: Response, form_data: SignupForm):
         if user_count == 0:
             # Disable signup after the first user is created
             request.app.state.config.ENABLE_SIGNUP = False
-
-        # The password passed to bcrypt must be 72 bytes or fewer. If it is longer, it will be truncated before hashing.
-        if len(form_data.password.encode("utf-8")) > 72:
-            raise HTTPException(
-                status.HTTP_400_BAD_REQUEST,
-                detail=ERROR_MESSAGES.PASSWORD_TOO_LONG,
-            )
 
         hashed = get_password_hash(form_data.password)
         user = Auths.insert_new_auth(
@@ -629,6 +630,7 @@ async def add_user(form_data: AddUserForm, user=Depends(get_admin_user)):
     if Users.get_user_by_email(form_data.email.lower()):
         raise HTTPException(400, detail=ERROR_MESSAGES.EMAIL_TAKEN)
 
+    validate_new_password(form_data.password)
     try:
         hashed = get_password_hash(form_data.password)
         role = "user" if form_data.role == "admin" else form_data.role

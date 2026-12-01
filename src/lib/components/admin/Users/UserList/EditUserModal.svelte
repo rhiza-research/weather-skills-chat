@@ -4,6 +4,7 @@
 	import { createEventDispatcher, getContext } from 'svelte';
 
 	import { updateUserById } from '$lib/apis/users';
+	import { MIN_PASSWORD_LENGTH } from '$lib/constants';
 	import { updateOrganizationById } from '$lib/apis/organizations';
 
 	import Modal from '$lib/components/common/Modal.svelte';
@@ -171,6 +172,7 @@
 									type="password"
 									bind:value={_user.password}
 									autocomplete="new-password"
+									minlength={MIN_PASSWORD_LENGTH}
 								/>
 							</div>
 						</div>

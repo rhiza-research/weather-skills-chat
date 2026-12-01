@@ -31,6 +31,7 @@ from open_webui.utils.auth import (
     create_token,
     decode_token,
     get_password_hash,
+    validate_new_password,
     get_verified_user,
 )
 from open_webui.utils.invite_email import InviteEmailError, deliver_invite_email, smtp_is_configured
@@ -549,11 +550,7 @@ async def accept_invitation(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Name and password are required to create an account.",
             )
-        if len(password.encode("utf-8")) > 72:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=ERROR_MESSAGES.PASSWORD_TOO_LONG,
-            )
+        validate_new_password(password)
         existing = Auths.insert_new_auth(
             invite.email,
             get_password_hash(password),
