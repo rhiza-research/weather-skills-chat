@@ -16,6 +16,9 @@ class TestPasswordReset(AbstractPostgresTest):
         from open_webui.utils.auth import get_password_hash
 
         auths_router._reset_attempts.clear()
+        self.config = self.fast_api_client.app.state.config
+        self._webui_url = self.config.WEBUI_URL
+        self.config.WEBUI_URL = "https://chat.example.com"
         self.Auths = Auths
         self.Users = Users
         self.PasswordReset = PasswordReset
@@ -33,6 +36,7 @@ class TestPasswordReset(AbstractPostgresTest):
 
         Session.execute(text("DELETE FROM password_reset"))
         Session.commit()
+        self.config.WEBUI_URL = self._webui_url
         super().teardown_method()
 
     def _smtp(self, configured=True):
@@ -88,7 +92,7 @@ class TestPasswordReset(AbstractPostgresTest):
 
         with self._smtp():
             self._forgot("  Jane@Example.com ")
-        (_, token), = self.reset_links
+        ((_, token),) = self.reset_links
         row = self._row()
         assert row.token_hash == hash_token(token)
         assert token not in (row.token_hash, row.user_id)
@@ -144,6 +148,40 @@ class TestPasswordReset(AbstractPostgresTest):
             config = self.fast_api_client.get("/api/app_config").json()
         assert config["features"]["enable_password_reset"] is False
         assert self.reset_links == []
+
+    def test_off_without_public_address(self):
+        self.config.WEBUI_URL = "http://localhost:3000"
+        with self._smtp():
+            assert self._forgot().status_code == 400
+            config = self.fast_api_client.get("/api/app_config").json()
+        assert config["features"]["enable_password_reset"] is False
+
+    def test_parallel_requests_issue_one_link(self):
+        from concurrent.futures import ThreadPoolExecutor
+
+        from open_webui.models.password_resets import PasswordResets
+
+        PasswordResets.issue(self.user.id)
+        self._age_row(created_at=int(time.time()) - 120)
+        with ThreadPoolExecutor(8) as pool:
+            issued = list(
+                pool.map(lambda _: PasswordResets.issue(self.user.id), range(8))
+            )
+        assert sum(1 for i in issued if i) == 1
+
+    def test_password_or_email_change_revokes_the_link(self):
+        from open_webui.models.password_resets import PasswordResets
+
+        with self._smtp():
+            self._forgot()
+            self.Auths.update_email_by_id(self.user.id, "jane@example.com")
+            assert self._row()  # same address: link kept
+            self.Auths.update_email_by_id(self.user.id, "jane@new.example.com")
+            assert self._row() is None
+
+            token, _ = PasswordResets.issue(self.user.id)
+            self.Auths.update_user_password_by_id(self.user.id, "hash")
+            assert self._reset(token).status_code == 400
 
     def test_requests_per_address_are_limited(self):
         with self._smtp():

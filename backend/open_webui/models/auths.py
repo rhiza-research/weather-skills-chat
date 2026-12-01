@@ -3,6 +3,7 @@ import uuid
 from typing import Optional
 
 from open_webui.internal.db import Base, get_db
+from open_webui.models.password_resets import PasswordResets
 from open_webui.models.users import UserModel, Users
 from open_webui.env import SRC_LOG_LEVELS
 from pydantic import BaseModel
@@ -174,16 +175,22 @@ class AuthsTable:
                     db.query(Auth).filter_by(id=id).update({"password": new_password})
                 )
                 db.commit()
-                return True if result == 1 else False
+            if result == 1:
+                PasswordResets.revoke(id)
+            return True if result == 1 else False
         except Exception:
             return False
 
     def update_email_by_id(self, id: str, email: str) -> bool:
         try:
             with get_db() as db:
+                old_email = db.query(Auth.email).filter_by(id=id).scalar()
                 result = db.query(Auth).filter_by(id=id).update({"email": email})
                 db.commit()
-                return True if result == 1 else False
+            # A link already sent to the old address must stop working.
+            if result == 1 and old_email != email:
+                PasswordResets.revoke(id)
+            return True if result == 1 else False
         except Exception:
             return False
 
