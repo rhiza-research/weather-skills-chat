@@ -603,7 +603,7 @@
 					{/each}
 				{/if}
 				{#if displayProvenance.length}
-					<div class="w-full mt-1 mb-4">
+					<div class="w-full mt-1 mb-4" data-tour="provenance">
 						<button
 							type="button"
 							class="w-fit max-w-full flex items-center gap-2 font-medium text-muted hover:text-gray-700 dark:hover:text-gray-300 transition"

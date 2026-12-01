@@ -484,7 +484,7 @@
 	title={modalAlt}
 />
 
-<div class="w-full h-full max-h-full relative flex flex-col bg-surface min-h-0 overflow-hidden">
+<div class="w-full h-full max-h-full relative flex flex-col bg-surface min-h-0 overflow-hidden" data-tour="artifacts">
 	{#if hasPreview}
 		<div
 			class="flex flex-col min-h-0 shrink-0 {contents.length > 0

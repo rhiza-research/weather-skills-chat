@@ -158,7 +158,7 @@
 </script>
 
 {#if headline}
-	<div class="w-full space-y-1">
+	<div class="w-full space-y-1" data-tour="skill-steps">
 		<!-- svelte-ignore a11y-no-static-element-interactions -->
 		<!-- svelte-ignore a11y-click-events-have-key-events -->
 		<div
