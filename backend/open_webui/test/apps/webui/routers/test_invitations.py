@@ -167,6 +167,12 @@ class TestInvitations(AbstractPostgresTest):
         old = self.fast_api_client.get(self.create_url(f"/invitations/{token}"))
         assert old.status_code == 404
 
+        short = self.fast_api_client.post(
+            self.create_url(f"/invitations/{self.sent['token']}/accept"),
+            json={"name": "Later", "password": "short"},
+        )
+        assert short.status_code == 400
+
         accepted = self.fast_api_client.post(
             self.create_url(f"/invitations/{self.sent['token']}/accept"),
             json={"name": "Later", "password": "long-enough-password"},

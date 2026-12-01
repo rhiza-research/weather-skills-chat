@@ -2,6 +2,7 @@
 	import { getContext } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { updateUserPassword } from '$lib/apis/auths';
+	import { MIN_PASSWORD_LENGTH } from '$lib/constants';
 
 	const i18n = getContext('i18n');
 
@@ -80,6 +81,7 @@
 						bind:value={newPassword}
 						placeholder={$i18n.t('Enter your new password')}
 						autocomplete="new-password"
+						minlength={MIN_PASSWORD_LENGTH}
 						required
 					/>
 				</div>

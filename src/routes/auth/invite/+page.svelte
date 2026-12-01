@@ -4,6 +4,7 @@
 	import { page } from '$app/stores';
 	import { toast } from 'svelte-sonner';
 	import { user } from '$lib/stores';
+	import { MIN_PASSWORD_LENGTH } from '$lib/constants';
 	import { getCookieSessionUser, userSignOut } from '$lib/apis/auths';
 	import { acceptInvitation, getInvitation } from '$lib/apis/invitations';
 	import { openInvitedOrganization } from '$lib/utils/organizationContext';
@@ -160,6 +161,7 @@
 							class="field mt-1"
 							type="password"
 							bind:value={password}
+							minlength={MIN_PASSWORD_LENGTH}
 							required
 						/>
 					</label>

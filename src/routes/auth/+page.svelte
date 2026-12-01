@@ -8,7 +8,7 @@
 	import { getUserConfig, mergeConfig } from '$lib/apis';
 	import { ldapUserSignIn, getSessionUser, userSignIn, userSignUp } from '$lib/apis/auths';
 
-	import { WEBUI_API_BASE_URL, WEBUI_BASE_URL } from '$lib/constants';
+	import { MIN_PASSWORD_LENGTH, WEBUI_API_BASE_URL, WEBUI_BASE_URL } from '$lib/constants';
 	import { WEBUI_NAME, config, user } from '$lib/stores';
 	import { connectSocket } from '$lib/utils/socket';
 	import { revealApp } from '$lib/utils/splash';
@@ -387,6 +387,7 @@
 											placeholder={$i18n.t('Enter Your Password')}
 											autocomplete="current-password"
 											name="current-password"
+											minlength={mode === 'signup' ? MIN_PASSWORD_LENGTH : undefined}
 											required
 										/>
 									</div>

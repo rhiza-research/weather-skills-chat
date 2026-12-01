@@ -20,7 +20,12 @@ from open_webui.env import SRC_LOG_LEVELS
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
 
-from open_webui.utils.auth import get_admin_user, get_password_hash, get_verified_user
+from open_webui.utils.auth import (
+    get_admin_user,
+    get_password_hash,
+    get_verified_user,
+    validate_new_password,
+)
 from open_webui.utils.access_control import get_permissions
 
 
@@ -377,6 +382,7 @@ async def update_user_by_id(
                 )
 
         if form_data.password:
+            validate_new_password(form_data.password)
             hashed = get_password_hash(form_data.password)
             log.debug(f"hashed: {hashed}")
             Auths.update_user_password_by_id(user_id, hashed)

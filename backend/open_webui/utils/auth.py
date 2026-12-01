@@ -15,7 +15,7 @@ from typing import Optional, Union, List, Dict
 
 from open_webui.models.users import Users
 
-from open_webui.constants import ERROR_MESSAGES
+from open_webui.constants import ERROR_MESSAGES, MAX_PASSWORD_BYTES, MIN_PASSWORD_LENGTH
 from open_webui.env import (
     WEBUI_SECRET_KEY,
     TRUSTED_SIGNATURE_KEY,
@@ -109,6 +109,20 @@ def verify_password(plain_password, hashed_password):
     return (
         pwd_context.verify(plain_password, hashed_password) if hashed_password else None
     )
+
+
+def validate_new_password(password: str) -> None:
+    """Raise a 400 unless this is an acceptable password for someone to choose.
+
+    Call it where a person sets a password. Sign-in must not use it, since
+    existing passwords may be shorter, and generated or operator-set ones
+    (OAuth, trusted header, BOOTSTRAP_ADMIN_PASSWORD) skip it.
+    """
+    password = password or ""
+    if len(password) < MIN_PASSWORD_LENGTH:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, detail=ERROR_MESSAGES.PASSWORD_TOO_SHORT)
+    if len(password.encode("utf-8")) > MAX_PASSWORD_BYTES:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, detail=ERROR_MESSAGES.PASSWORD_TOO_LONG)
 
 
 def get_password_hash(password):
