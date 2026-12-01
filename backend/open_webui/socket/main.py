@@ -402,6 +402,9 @@ def get_event_call(request_info):
         return __headless_event_caller__
 
     async def __event_caller__(event_data):
+        # A closed tab or an API client cannot answer; do not wait out the timeout.
+        if request_info.get("session_id") not in SESSION_POOL:
+            raise ConnectionError("No browser is connected to this chat to answer.")
         response = await sio.call(
             "chat-events",
             {
