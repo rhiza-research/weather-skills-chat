@@ -4,6 +4,7 @@
 	import { toast } from 'svelte-sonner';
 
 	import ArchiveBox from '$lib/components/icons/ArchiveBox.svelte';
+	import QuestionMarkCircle from '$lib/components/icons/QuestionMarkCircle.svelte';
 	import Check from '$lib/components/icons/Check.svelte';
 	import ChevronDown from '$lib/components/icons/ChevronDown.svelte';
 	import Plus from '$lib/components/icons/Plus.svelte';
@@ -17,7 +18,8 @@
 		user,
 		config,
 		organizations,
-		activeOrganizationId
+		activeOrganizationId,
+		feedbackDraft
 	} from '$lib/stores';
 	import { fade } from 'svelte/transition';
 	import Tooltip from '$lib/components/common/Tooltip.svelte';
@@ -336,6 +338,20 @@
 					<ArchiveBox className="size-5" strokeWidth="1.5" />
 				</div>
 				<div class=" self-center truncate">{$i18n.t('Archived Chats')}</div>
+			</button>
+
+			<!-- Small screens hide the ? button, where Contact support otherwise is. -->
+			<button
+				class="lg:hidden flex rounded-xl py-2 px-3 w-full hover:bg-tint transition"
+				on:click={() => {
+					feedbackDraft.set({});
+					closeMenu();
+				}}
+			>
+				<div class=" self-center mr-3">
+					<QuestionMarkCircle className="size-5" />
+				</div>
+				<div class=" self-center truncate">{$i18n.t('Contact support')}</div>
 			</button>
 
 			{#if role === 'admin'}
