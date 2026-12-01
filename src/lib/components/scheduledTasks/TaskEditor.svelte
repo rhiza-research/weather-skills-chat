@@ -1,7 +1,15 @@
 <script lang="ts">
 	import { getContext, onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
-	import { config, models, tools, user } from '$lib/stores';
+	import {
+		activeOrganizationId,
+		config,
+		models,
+		organizations,
+		settings,
+		tools,
+		user
+	} from '$lib/stores';
 	import { getToolSummary } from '$lib/apis/tools';
 	import {
 		createAutomation,
@@ -35,6 +43,19 @@
 	let toolsReady = false;
 	let showTools = false;
 	let saving = false;
+
+	// A task without a model starts on the one a new chat would.
+	$: if (!form.model && $models.length) {
+		const orgId = $activeOrganizationId || $user?.id;
+		form.model =
+			[
+				...($organizations.find((o) => o.id === orgId)?.default_models ?? '').split(','),
+				...($settings?.models ?? []),
+				...($config?.default_models ?? '').split(',')
+			]
+				.map((id) => id.trim())
+				.find((id) => $models.some((m) => m.id === id)) ?? $models[0].id;
+	}
 
 	// A saved schedule shows as English until the user changes it. While
 	// typing, the server's parser previews what it would save.
@@ -295,7 +316,6 @@
 			bind:value={form.model}
 			disabled={!canManage}
 		>
-			<option value="">{$i18n.t('Default model')}</option>
 			{#each $models as model}
 				<option value={model.id}>{model.name ?? model.id}</option>
 			{/each}
