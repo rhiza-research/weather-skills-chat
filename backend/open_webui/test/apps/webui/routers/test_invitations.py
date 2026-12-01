@@ -12,7 +12,8 @@ class TestInvitations(AbstractPostgresTest):
     def setup_method(self):
         super().setup_method()
         from open_webui.models.auths import Auths
-        from open_webui.models.invitations import Invitations, hash_token
+        from open_webui.models.invitations import Invitations
+        from open_webui.utils.tokens import hash_token
         from open_webui.models.organizations import OrganizationForm, Organizations
         from open_webui.models.users import Users
         from open_webui.utils.auth import create_token, get_password_hash
@@ -243,7 +244,7 @@ class TestInvitations(AbstractPostgresTest):
         def fail_alert(*_args, **_kwargs):
             raise AssertionError("invite acceptance emailed admins")
 
-        with patch("open_webui.utils.invite_email.deliver_signup_alert", fail_alert):
+        with patch("open_webui.utils.app_email.deliver_signup_alert", fail_alert):
             accepted = self.fast_api_client.post(
                 self.create_url(f"/invitations/{self.sent['token']}/accept"),
                 json={"name": "Fresh", "password": "long-enough-password"},
@@ -326,7 +327,7 @@ class TestInvitations(AbstractPostgresTest):
             sent["email"] = email
             sent["description"] = description
 
-        with patch("open_webui.utils.invite_email.deliver_signup_alert", fake_alert):
+        with patch("open_webui.utils.app_email.deliver_signup_alert", fake_alert):
             self.fast_api_client.app.state.config.ENABLE_SIGNUP = True
             response = self.fast_api_client.post(
                 "/api/v1/auths/signup",
@@ -356,7 +357,7 @@ class TestInvitations(AbstractPostgresTest):
         assert created.status_code == 400
 
     def test_invite_email_copy(self):
-        from open_webui.utils.invite_email import deliver_invite_email
+        from open_webui.utils.app_email import deliver_invite_email
 
         calls = []
 
@@ -373,7 +374,7 @@ class TestInvitations(AbstractPostgresTest):
             EMAIL_TOOL_FROM_EMAIL="invite@example.com",
             WEBUI_URL="http://localhost:3000",
         )
-        with patch("open_webui.utils.invite_email._send_via_smtp", fake_send):
+        with patch("open_webui.utils.app_email._send_via_smtp", fake_send):
             deliver_invite_email(
                 config,
                 "person@example.com",
@@ -391,7 +392,7 @@ class TestInvitations(AbstractPostgresTest):
                 expires_at=1_800_000_000,
                 inviter_name="Ada Lovelace",
             )
-            from open_webui.utils.invite_email import deliver_signup_alert
+            from open_webui.utils.app_email import deliver_signup_alert
 
             deliver_signup_alert(
                 config,
@@ -400,7 +401,7 @@ class TestInvitations(AbstractPostgresTest):
                 "ada@example.com",
                 "I forecast rainfall for East Africa.",
             )
-            from open_webui.utils.invite_email import deliver_signup_approval
+            from open_webui.utils.app_email import deliver_signup_approval
 
             deliver_signup_approval(
                 config,

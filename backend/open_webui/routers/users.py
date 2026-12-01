@@ -173,7 +173,7 @@ async def update_user_role(
     if updated:
         try:
             from open_webui.env import WEBUI_HELP_EMAIL
-            from open_webui.utils.invite_email import deliver_signup_approval
+            from open_webui.utils.app_email import deliver_signup_approval
 
             deliver_signup_approval(
                 request.app.state.config,
@@ -207,7 +207,7 @@ async def send_feedback(
 ):
     """Email the user's feedback to the help address, with Reply-To set to the user."""
     from open_webui.env import WEBUI_HELP_EMAIL
-    from open_webui.utils.invite_email import InviteEmailError, deliver_feedback
+    from open_webui.utils.app_email import EmailError, deliver_feedback
 
     # Collapsing whitespace also keeps newlines out of the Subject header.
     subject = " ".join(form_data.subject.split())
@@ -228,7 +228,7 @@ async def send_feedback(
             description,
             form_data.chat_id or "",
         )
-    except InviteEmailError as e:
+    except EmailError as e:
         log.warning("Feedback not sent user_id=%s: %s", user.id, e)
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, detail=FEEDBACK_FAILED)
     return {"status": True}

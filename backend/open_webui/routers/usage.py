@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 from open_webui.models.organizations import PLATFORM_ORG_ID
 from open_webui.models.usage import UsageMeModel
 from open_webui.utils.auth import get_verified_user
-from open_webui.utils.invite_email import InviteEmailError, deliver_credit_request
+from open_webui.utils.app_email import EmailError, deliver_credit_request
 from open_webui.utils.organizations import admin_emails, get_active_organization_id
 from open_webui.utils.usage import usage_snapshot
 
@@ -86,7 +86,7 @@ async def request_credit_increase(
             reason,
             review_path,
         )
-    except InviteEmailError as e:
+    except EmailError as e:
         log.warning(
             "Credit request not sent organization_id=%s user_id=%s: %s",
             organization_id,

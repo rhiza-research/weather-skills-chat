@@ -1,13 +1,11 @@
-import hashlib
-import hmac
 import logging
-import secrets
 import time
 import uuid
 from typing import Optional
 
 from open_webui.env import SRC_LOG_LEVELS
 from open_webui.internal.db import Base, get_db
+from open_webui.utils.tokens import generate_token, hash_token, token_matches
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import BigInteger, Column, Float, Text
 
@@ -52,18 +50,6 @@ class InvitationModel(BaseModel):
     @property
     def expired(self) -> bool:
         return self.accepted_at is None and self.expires_at < int(time.time())
-
-
-def hash_token(token: str) -> str:
-    return hashlib.sha256(token.encode("utf-8")).hexdigest()
-
-
-def token_matches(token: str, token_hash: str) -> bool:
-    return hmac.compare_digest(hash_token(token), token_hash)
-
-
-def generate_token() -> str:
-    return secrets.token_urlsafe(32)
 
 
 class InvitationTable:

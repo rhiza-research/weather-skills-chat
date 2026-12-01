@@ -57,7 +57,7 @@ from open_webui.utils.pyodide_assets import (
 )
 from open_webui.utils.audit import AuditLevel, AuditLoggingMiddleware
 from open_webui.utils.gzip_json import GZipJSONMiddleware
-from open_webui.utils.invite_email import smtp_is_configured
+from open_webui.utils.app_email import smtp_is_configured
 from open_webui.utils.logger import start_logger
 from open_webui.socket.main import (
     app as socket_app,
@@ -1701,6 +1701,7 @@ def get_app_config():
             "enable_api_key": app.state.config.ENABLE_API_KEY,
             "enable_signup": app.state.config.ENABLE_SIGNUP,
             "enable_login_form": app.state.config.ENABLE_LOGIN_FORM,
+            "enable_password_reset": auths.password_reset_enabled(app.state.config),
             "enable_websocket": ENABLE_WEBSOCKET_SUPPORT,
         },
     }

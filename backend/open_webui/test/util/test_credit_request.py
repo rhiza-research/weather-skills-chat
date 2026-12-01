@@ -9,7 +9,7 @@ from fastapi import HTTPException
 import open_webui.routers.usage as usage_router
 from open_webui.models.organizations import PLATFORM_ORG_ID
 from open_webui.models.usage import UsageMeModel
-from open_webui.utils import invite_email
+from open_webui.utils import app_email
 
 
 def _usage(**overrides):
@@ -104,7 +104,7 @@ class CreditRequestRouteTest(unittest.IsolatedAsyncioTestCase):
             patch.object(
                 usage_router,
                 "deliver_credit_request",
-                side_effect=invite_email.InviteEmailError("missing EMAIL_TOOL_SMTP_HOST"),
+                side_effect=app_email.EmailError("missing EMAIL_TOOL_SMTP_HOST"),
             ),
         ):
             with self.assertRaises(HTTPException) as ctx:
@@ -132,8 +132,8 @@ class CreditRequestEmailTest(unittest.TestCase):
             WEBUI_URL="https://chat.example.com/",
         )
         send = MagicMock(return_value=(True, ""))
-        with patch.object(invite_email, "_send_app_email", send):
-            invite_email.deliver_credit_request(
+        with patch.object(app_email, "_send_app_email", send):
+            app_email.deliver_credit_request(
                 config,
                 ["ops@example.com"],
                 "Sam",
@@ -156,8 +156,8 @@ class CreditRequestEmailTest(unittest.TestCase):
         self.assertIn("Need &lt;more&gt; runs", html_body)
 
     def test_unconfigured_mail_is_an_error(self):
-        with self.assertRaises(invite_email.InviteEmailError):
-            invite_email.deliver_credit_request(
+        with self.assertRaises(app_email.EmailError):
+            app_email.deliver_credit_request(
                 SimpleNamespace(),
                 ["ops@example.com"],
                 "Sam",

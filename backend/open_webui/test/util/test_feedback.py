@@ -8,7 +8,7 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 
 import open_webui.routers.users as users_router
-from open_webui.utils import invite_email
+from open_webui.utils import app_email
 
 USER = SimpleNamespace(id="u1", name="Sam", email="sam@example.com")
 
@@ -24,7 +24,7 @@ class FeedbackRouteTest(unittest.IsolatedAsyncioTestCase):
         deliver = MagicMock()
         with (
             patch("open_webui.env.WEBUI_HELP_EMAIL", "help@example.org"),
-            patch.object(invite_email, "deliver_feedback", deliver),
+            patch.object(app_email, "deliver_feedback", deliver),
         ):
             await users_router.send_feedback(
                 _request(),
@@ -59,9 +59,9 @@ class FeedbackRouteTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_send_failure_is_a_plain_503(self):
         with patch.object(
-            invite_email,
+            app_email,
             "deliver_feedback",
-            side_effect=invite_email.InviteEmailError("missing EMAIL_TOOL_SMTP_HOST"),
+            side_effect=app_email.EmailError("missing EMAIL_TOOL_SMTP_HOST"),
         ):
             with self.assertRaises(HTTPException) as ctx:
                 await users_router.send_feedback(
@@ -95,8 +95,8 @@ class DeliverFeedbackTest(unittest.TestCase):
 
     def test_email_has_details_and_replies_to_user(self):
         send = MagicMock(return_value=(True, "sent"))
-        with patch.object(invite_email, "_send_app_email", send):
-            invite_email.deliver_feedback(
+        with patch.object(app_email, "_send_app_email", send):
+            app_email.deliver_feedback(
                 self._config(),
                 "help@example.org",
                 "Sam",
@@ -116,8 +116,8 @@ class DeliverFeedbackTest(unittest.TestCase):
         self.assertIn("&lt;b&gt;broke&lt;/b&gt;", html_body)
 
     def test_missing_smtp_raises(self):
-        with self.assertRaises(invite_email.InviteEmailError):
-            invite_email.deliver_feedback(
+        with self.assertRaises(app_email.EmailError):
+            app_email.deliver_feedback(
                 self._config(EMAIL_TOOL_SMTP_HOST=""),
                 "help@example.org",
                 "Sam",
@@ -128,10 +128,10 @@ class DeliverFeedbackTest(unittest.TestCase):
 
     def test_send_error_raises(self):
         with patch.object(
-            invite_email, "_send_app_email", return_value=(False, "refused")
+            app_email, "_send_app_email", return_value=(False, "refused")
         ):
-            with self.assertRaises(invite_email.InviteEmailError):
-                invite_email.deliver_feedback(
+            with self.assertRaises(app_email.EmailError):
+                app_email.deliver_feedback(
                     self._config(),
                     "help@example.org",
                     "Sam",

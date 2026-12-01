@@ -639,7 +639,10 @@
 			});
 			if (!sessionUser) {
 				localStorage.removeItem('token');
-				await goto(`/auth?redirect=${encodedUrl}`);
+				// Auth pages work signed out; leaving keeps a reset link's #token.
+				if (!$page.url.pathname.startsWith('/auth')) {
+					await goto(`/auth?redirect=${encodedUrl}`);
+				}
 			} else {
 				await user.set(sessionUser);
 				socketPromise
