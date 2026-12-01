@@ -26,7 +26,7 @@ test('requesting access confirms the request without signing in', async ({ page 
 	await page.getByPlaceholder('Enter Your Full Name').fill('Pending Person');
 	await page.locator('input[name="email"]').fill(`pending-${Date.now()}@example.com`);
 	await page.getByPlaceholder('Tell us who you are').fill('Testing access requests.');
-	await page.locator('input[name="current-password"]').fill('password');
+	await page.locator('input[name="current-password"]').fill('a-long-enough-password');
 	await page.locator('button[type="submit"]').click();
 
 	await expect(page.getByText('Request sent')).toBeVisible();
