@@ -191,6 +191,14 @@ class SkillRunTest(unittest.IsolatedAsyncioTestCase):
         self.assertIsInstance(result, dict)
         self.assertIn("not found", str(result))
 
+    def test_argv_sent_as_one_string_is_split(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            skill = Path(tmp) / "skill"
+            (skill / "scripts").mkdir(parents=True)
+            (skill / "scripts" / "run.py").write_text("")
+            for argv in ('["-i", "a b.zarr"]', "-i 'a b.zarr'"):
+                self.assertEqual(skill_runtime.prepare_skill_run(skill, argv).args, ["-i", "a b.zarr"])
+
 
 if __name__ == "__main__":
     unittest.main()

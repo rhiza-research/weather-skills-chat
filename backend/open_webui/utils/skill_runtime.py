@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass
+import json
 import logging
 import os
 import re
+import shlex
 import signal
 import sys
 from pathlib import Path
@@ -280,6 +282,9 @@ def prepare_skill_run(
     except Exception as e:
         return _error_result(f"Skill script error: {e}")
 
+    # A model sometimes sends argv as one string: a JSON list or a command line.
+    if isinstance(argv, str):
+        argv = json.loads(argv) if argv.lstrip().startswith("[") else shlex.split(argv)
     args = [str(a) for a in (argv or [])]
 
     try:
