@@ -228,7 +228,7 @@
 											{$i18n.t('Off')}
 										</span>
 									{/if}
-									{task.cron ? describeSchedule(task.cron) : $i18n.t('Runs only when started')}
+									{task.cron ? describeSchedule(task.cron, task.timezone) : $i18n.t('Runs only when started')}
 								</div>
 								<div class="text-xs text-muted mt-1 line-clamp-2">{task.prompt}</div>
 								</div>

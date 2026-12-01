@@ -20,6 +20,7 @@ from open_webui.models.automations import (
     AutomationRuns,
     Automations,
     AutomationUpdateForm,
+    known_timezone,
 )
 from open_webui.models.chats import SHARE_LINK_DEFAULT_DAYS, Chats
 from open_webui.models.organizations import ORG_KIND_PERSONAL, Organizations
@@ -289,6 +290,7 @@ async def create_scheduled_task(
         prompt=recipe,
         model=model_id,
         cron=cron,
+        timezone=_chat_timezone(metadata),
         enabled=True,
         organization_id=organization_id,
         visibility=getattr(chat, "visibility", "private"),
@@ -335,7 +337,7 @@ async def create_scheduled_task(
         else " Built-in tools only (no chat skills selected)."
     )
     return (
-        f"Created scheduled task **{automation.name}** ({cron}) under {scope}."
+        f"Created scheduled task **{automation.name}** ({cron}, {automation.timezone or 'UTC'}) under {scope}."
         f"{tool_note} [Open scheduled tasks](/scheduled-tasks) to manage it."
         + _no_readable_files_note(automation.features)
     )
@@ -452,6 +454,15 @@ CREATE_SCHEDULED_TASK_SPEC = {
 TASK_PROMPT_PREVIEW_CHARS = 200
 
 
+def _chat_timezone(metadata: dict) -> Optional[str]:
+    """The time zone of the browser that sent this chat turn, or None for UTC."""
+    name = (metadata.get("variables") or {}).get("{{CURRENT_TIMEZONE}}")
+    try:
+        return known_timezone(name)
+    except ValueError:
+        return None
+
+
 def _format_time(epoch: Optional[int]) -> str:
     if not epoch:
         return "never"
@@ -503,6 +514,7 @@ def _describe_task(automation, user_id: str, full: bool) -> str:
         f"### {automation.name}",
         f"- id: `{automation.id}`",
         f"- schedule: `{automation.cron or 'none (runs only when someone presses Run)'}`"
+        + (f" ({automation.timezone or 'UTC'})" if automation.cron else "")
         + ("" if automation.enabled else " (scheduled runs are off)"),
         f"- model: {automation.model or 'default'}",
         (
@@ -615,6 +627,7 @@ async def update_scheduled_task(
     enabled: Optional[bool] = None,
     remove_picture: Optional[bool] = None,
     __user__: dict = {},
+    __metadata__: dict = None,
     __request__=None,
 ) -> str:
     """Change any of a scheduled task's settings. Only the ones passed change.
@@ -651,6 +664,7 @@ async def update_scheduled_task(
                 "Try cron like `0 12 * * *` or a phrase like `every day at noon`."
             )
         form.cron = cron
+        form.timezone = _chat_timezone(__metadata__ or {})
     if prompt is not None:
         if not prompt.strip():
             return "The prompt cannot be empty."

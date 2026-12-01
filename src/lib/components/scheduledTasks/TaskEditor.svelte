@@ -11,6 +11,7 @@
 	} from '$lib/apis/automations';
 	import { taskToolIds } from '$lib/utils/toolDisplay';
 	import { describeSchedule } from '$lib/utils/scheduledTasks';
+	import { getUserTimezone } from '$lib/utils';
 
 	import ToolServersModal from '$lib/components/chat/ToolServersModal.svelte';
 	import Wrench from '$lib/components/icons/Wrench.svelte';
@@ -163,6 +164,9 @@
 		return lines;
 	};
 
+	// A schedule set or changed here runs in this browser's time zone.
+	$: timezone = task && form.cron === task.cron ? (task.timezone ?? null) : getUserTimezone();
+
 	const save = async () => {
 		saving = true;
 		try {
@@ -171,6 +175,7 @@
 				prompt: form.prompt,
 				model: form.model || null,
 				cron: form.cron || '',
+				timezone,
 				visibility: isPersonal ? 'private' : form.visibility || 'private',
 				tool_ids: toolsReady ? selectedToolIds : form.tool_ids,
 				features: {
@@ -249,7 +254,7 @@
 			/>
 		{:else}
 			<div class="flex items-center gap-2 rounded-lg bg-surface px-3 py-2 text-sm">
-				<span class="flex-1">{describeSchedule(form.cron)}</span>
+				<span class="flex-1">{describeSchedule(form.cron, timezone)}</span>
 				{#if canManage}
 					<button
 						type="button"
@@ -264,7 +269,7 @@
 		<div class="flex items-center gap-2 text-xs text-muted min-h-4">
 			{#if editingSchedule && form.cron?.trim()}
 				{#if previewCron}
-					<span>{describeSchedule(previewCron)}</span>
+					<span>{describeSchedule(previewCron, timezone)}</span>
 				{:else}
 					<span class="text-orange-500">
 						{$i18n.t("Not understood. Try 'every weekday at 7am', 'mondays and thursdays at 6pm', or cron.")}

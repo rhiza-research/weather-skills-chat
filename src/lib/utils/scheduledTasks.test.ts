@@ -66,7 +66,13 @@ describe('sortTasks', () => {
 });
 
 describe('describeSchedule', () => {
-	it('reads cron as English in UTC', () => {
+	it('reads cron as English in the time zone it runs in', () => {
+		expect(describeSchedule('0 6 * * 1,4', 'Africa/Nairobi')).toBe(
+			'At 06:00 AM, only on Monday and Thursday (Africa/Nairobi)'
+		);
+	});
+
+	it('reads cron as English in UTC when there is no time zone', () => {
 		expect(describeSchedule('0 6 * * 1,4')).toBe(
 			'At 06:00 AM, only on Monday and Thursday (UTC)'
 		);
