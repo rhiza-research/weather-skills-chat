@@ -659,23 +659,25 @@
 				}}
 			>
 				<div class="flex items-center">
-					<div class="self-center mx-1.5">
+					<div class="self-center mr-2">
 						{#if currentOrg?.logo}
 							<img
 								src={currentOrg.logo}
-								class=" size-5 -translate-x-1.5 rounded-full object-cover"
+								class=" size-5 rounded-full object-cover"
 								alt={currentOrg.name}
 							/>
 						{:else}
 							<img
 								crossorigin="anonymous"
 								src="{WEBUI_BASE_URL}/static/favicon.png"
-								class=" size-5 -translate-x-1.5 rounded-full"
+								class=" size-5 rounded-full"
 								alt="logo"
 							/>
 						{/if}
 					</div>
-					<div class=" self-center font-medium text-sm text-gray-850 dark:text-white font-primary">
+					<div
+						class=" self-center truncate font-medium text-sm text-gray-850 dark:text-white font-primary"
+					>
 						{$i18n.t('New Chat')}
 					</div>
 				</div>
