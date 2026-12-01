@@ -1390,21 +1390,22 @@ async def process_chat_payload(request, form_data, user, metadata, model):
                 if context.secret_hint:
                     hints.append(context.secret_hint)
                 # Help the model answer "what tools do you have?" without guessing.
-                # A skill not sent as a tool has no schema, so say what it does.
                 # Sorted so the system message, and the provider's prompt cache,
                 # do not depend on the order the client sends tool_ids in.
                 tool_names = sorted(
-                    f"`{spec['name']}`"
-                    + (
-                        f" ({' '.join(tool['description'].split())})"
-                        if key in on_demand and tool.get("description")
-                        else ""
-                    )
+                    (tool.get("spec") or {}).get("name")
                     for key, tool in tools_dict.items()
-                    if (spec := tool.get("spec") or {}).get("name")
+                    if key not in on_demand and (tool.get("spec") or {}).get("name")
                 )
+                # A skill not sent as a tool has no schema, so say what it does and how to run it.
+                if on_demand:
+                    hints.append(
+                        "Skills, run with `run_skill` after reading them with `read_skill`: "
+                        + ", ".join(sorted(f"`{k}` ({' '.join((tools_dict[k].get('description') or '').split())})" for k in on_demand))
+                        + "."
+                    )
                 if tool_names:
-                    shown = ", ".join(tool_names)
+                    shown = ", ".join(f"`{n}`" for n in tool_names)
                     hints.append(
                         "Tools/skills enabled for this chat: "
                         + shown
