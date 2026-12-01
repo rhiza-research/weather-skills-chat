@@ -349,7 +349,7 @@
 	>
 		<slot>
 			{#if searchEnabled}
-				<div class="flex items-center gap-2.5 px-5 mt-3 mb-1.5">
+				<div class="flex items-center gap-2.5 mx-3 px-2 py-1 mt-2 mb-1 rounded-xl">
 					<Search className="size-4" strokeWidth="2.5" />
 
 					<input
