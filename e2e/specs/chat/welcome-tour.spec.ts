@@ -7,7 +7,7 @@ async function takeTheTour(page: Page) {
 	await page.locator('[data-tour="help"]').click();
 	await page.getByRole('menuitem', { name: 'Take the tour' }).click();
 	await expect(page.locator('.driver-popover')).toBeVisible({ timeout: 15_000 });
-	const link = page.locator('#sidebar a[href^="/c/"]', { hasText: "Last week's rainfall in Ghana" });
+	const link = page.locator('#sidebar a[href^="/c/"]', { hasText: 'Welcome chat' });
 	await expect(link).toHaveCount(1, { timeout: 15_000 });
 	const id = (await link.getAttribute('href'))!.slice('/c/'.length);
 	await page.keyboard.press('Escape');

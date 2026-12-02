@@ -150,10 +150,10 @@ class EnsureWelcomeChatTest(unittest.TestCase):
         )
 
     def test_the_copy_is_in_the_interface_language_when_there_is_a_translation(self):
-        self.assertEqual(self.ensure("fr", "fr-CA").title, "Pluie de la semaine dernière au Ghana")
-        self.assertEqual(self.ensure("es", "es-ES").title, "Lluvia de la semana pasada en Ghana")
-        self.assertEqual(self.ensure("de", "de-DE").title, "Last week's rainfall in Ghana")
-        self.assertEqual(self.ensure("bad", "../chat").title, "Last week's rainfall in Ghana")
+        self.assertEqual(self.ensure("fr", "fr-CA").title, "Conversation de bienvenue")
+        self.assertEqual(self.ensure("es", "es-ES").title, "Chat de bienvenida")
+        self.assertEqual(self.ensure("de", "de-DE").title, "Welcome chat")
+        self.assertEqual(self.ensure("bad", "../chat").title, "Welcome chat")
 
     def test_a_second_call_returns_the_same_copy(self):
         first = self.ensure()
@@ -196,7 +196,7 @@ class WelcomeRouteTest(unittest.IsolatedAsyncioTestCase):
             model_dump=lambda: {
                 "id": "chat-w",
                 "user_id": "u1",
-                "title": "Last week's rainfall in Ghana",
+                "title": "Welcome chat",
                 "chat": {},
                 "created_at": 1,
                 "updated_at": 1,
