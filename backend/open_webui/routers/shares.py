@@ -78,9 +78,9 @@ async def get_share_artifacts(
 
 
 @router.get("/{share_id}/artifacts/provenance")
-def get_share_artifact_provenance(share_id: str, path: str):
+def get_share_artifact_provenance(share_id: str, path: str, crumbs: bool = False):
     _require_live_share(share_id)
-    return artifacts.get_artifact_provenance(share_id, path, user=None)
+    return artifacts.get_artifact_provenance(share_id, path, crumbs, user=None)
 
 
 @router.get("/{share_id}/artifacts/size")

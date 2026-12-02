@@ -29,7 +29,12 @@ from fastapi.exception_handlers import (
     request_validation_exception_handler,
 )
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, RedirectResponse, StreamingResponse
+from fastapi.responses import (
+    FileResponse,
+    JSONResponse,
+    RedirectResponse,
+    StreamingResponse,
+)
 from open_webui.constants import ERROR_MESSAGES
 from open_webui.env import SRC_LOG_LEVELS
 from open_webui.utils.artifacts import (
@@ -175,17 +180,25 @@ async def get_artifact_copy(chat_id: str, user=Depends(get_verified_user)):
 
 
 @router.get("/{chat_id}/artifacts/provenance")
-def get_artifact_provenance(chat_id: str, path: str, user=Depends(get_verified_user)):
-    """Full provenance branches for one entry; the listing carries only crumbs."""
+def get_artifact_provenance(
+    chat_id: str,
+    path: str,
+    crumbs: bool = False,
+    user=Depends(get_verified_user),
+):
+    """Full provenance branches for one entry, or with crumbs only its crumbs."""
     require_chat_files_read(chat_id, user)
     try:
-        return artifact_provenance(chat_id, path)
+        provenance = artifact_provenance(chat_id, path, crumbs_only=crumbs)
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     except FileNotFoundError:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=ERROR_MESSAGES.NOT_FOUND
         )
+    # Encoded here, in the threadpool: a lineage can run to megabytes, and FastAPI
+    # would otherwise encode the returned dict on the event loop.
+    return JSONResponse(provenance)
 
 
 @router.get("/{chat_id}/artifacts/size")

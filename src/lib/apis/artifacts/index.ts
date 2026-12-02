@@ -27,10 +27,15 @@ export const getArtifactCopyState = async (
 	return (await res.json()).state;
 };
 
-/** Full provenance branches for one entry. Listings carry only its crumbs. */
-export const getArtifactProvenance = async (token: string, chatId: string, path: string) => {
+/** Full provenance branches for one entry, or with crumbsOnly just its crumbs. */
+export const getArtifactProvenance = async (
+	token: string,
+	chatId: string,
+	path: string,
+	crumbsOnly = false
+) => {
 	const res = await fetch(
-		`${artifactsBase(chatId)}/provenance?path=${encodeURIComponent(path)}`,
+		`${artifactsBase(chatId)}/provenance?path=${encodeURIComponent(path)}${crumbsOnly ? '&crumbs=true' : ''}`,
 		{ headers: { authorization: `Bearer ${token}` } }
 	);
 	if (!res.ok) throw await parseApiError(res);

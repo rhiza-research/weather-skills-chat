@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import inspect
 import io
+import json
 import os
 import tarfile
 import tempfile
@@ -13,7 +14,7 @@ import zipfile
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.testclient import TestClient
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -132,6 +133,26 @@ class ArtifactRoutesTest(unittest.TestCase):
             artifacts_router.zarr_meta,
         ):
             self.assertFalse(inspect.iscoroutinefunction(handler), handler.__name__)
+
+    def test_provenance_is_encoded_in_the_handler_not_on_the_event_loop(self):
+        # A Response skips FastAPI's jsonable_encoder, which runs on the event loop.
+        payload = {"crumbs": ["plot"], "branches": [{"steps": [{"skill": "plot"}]}]}
+        with patch.object(artifacts_router, "artifact_provenance", return_value=payload):
+            res = artifacts_router.get_artifact_provenance(CHAT, "plots/map.png", user=MagicMock(id="u1"))
+            self.assertIsInstance(res, Response)
+            self.assertEqual(json.loads(res.body), payload)
+            self.assertEqual(self.client.get(self.url("/provenance?path=plots/map.png")).json(), payload)
+
+    def test_provenance_crumbs_query_asks_for_crumbs_only(self):
+        with patch.object(artifacts_router, "artifact_provenance", return_value={"crumbs": ["plot"]}) as read:
+            res = self.client.get(self.url("/provenance?path=plots/map.png&crumbs=true"))
+        self.assertEqual(res.json(), {"crumbs": ["plot"]})
+        read.assert_called_once_with(CHAT, "plots/map.png", crumbs_only=True)
+
+    def test_provenance_that_is_not_json_still_fails(self):
+        with patch.object(artifacts_router, "artifact_provenance", return_value={"x": float("nan")}):
+            with self.assertRaises(ValueError):
+                artifacts_router.get_artifact_provenance(CHAT, "plots/map.png", user=MagicMock(id="u1"))
 
     def test_downloads_still_work(self):
         res = self.client.get(self.url("/content?path=notes.csv"))

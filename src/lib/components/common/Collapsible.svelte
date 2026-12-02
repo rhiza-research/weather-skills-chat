@@ -328,11 +328,13 @@
 		clearDisplayImage();
 	}
 
-	// Provenance of the shown image or page, fetched once it is on screen.
+	// The shown image's crumbs load once it is on screen; its full lineage, which can
+	// run to megabytes, only when the row is opened.
 	let displayProvenance: Array<any> = [];
 	let displayProvenanceCrumbs: string[] = [];
 	let displayProvenanceOpen = false;
 	let displayProvenanceKey = '';
+	let displayProvenanceLoading = false;
 	$: displayProvenanceWant =
 		$chatId && displayImagePath && (displayImageSrc || displayHtmlShown)
 			? `${$chatId}::${displayImagePath}`
@@ -341,17 +343,29 @@
 		displayProvenanceKey = displayProvenanceWant;
 		displayProvenance = [];
 		displayProvenanceCrumbs = [];
+		displayProvenanceOpen = false;
 		if (displayProvenanceWant) {
 			const key = displayProvenanceWant;
-			getArtifactProvenance(localStorage.token, $chatId, displayImagePath)
+			getArtifactProvenance(localStorage.token, $chatId, displayImagePath, true)
 				.then((res) => {
-					if (key !== displayProvenanceKey) return;
-					displayProvenance = res?.branches ?? [];
-					displayProvenanceCrumbs = res?.crumbs ?? [];
+					if (key === displayProvenanceKey) displayProvenanceCrumbs = res?.crumbs ?? [];
 				})
 				.catch(() => {});
 		}
 	}
+
+	const toggleDisplayProvenance = () => {
+		displayProvenanceOpen = !displayProvenanceOpen;
+		if (!displayProvenanceOpen || displayProvenance.length || displayProvenanceLoading) return;
+		const key = displayProvenanceKey;
+		displayProvenanceLoading = true;
+		getArtifactProvenance(localStorage.token, $chatId, displayImagePath)
+			.then((res) => {
+				if (key === displayProvenanceKey) displayProvenance = res?.branches ?? [];
+			})
+			.catch(() => {})
+			.finally(() => (displayProvenanceLoading = false));
+	};
 
 	const secretNamesFromValue = (value: any): string[] => {
 		if (!Array.isArray(value)) return [];
@@ -602,13 +616,13 @@
 						{/if}
 					{/each}
 				{/if}
-				{#if displayProvenance.length}
+				{#if displayProvenanceCrumbs.length}
 					<div class="w-full mt-1 mb-4" data-tour="provenance">
 						<button
 							type="button"
 							class="w-fit max-w-full flex items-center gap-2 font-medium text-muted hover:text-gray-700 dark:hover:text-gray-300 transition"
 							aria-expanded={displayProvenanceOpen}
-							on:click={() => (displayProvenanceOpen = !displayProvenanceOpen)}
+							on:click={toggleDisplayProvenance}
 						>
 							<!-- The provenance mark the plot skill draws on its figures. -->
 							<svg
@@ -640,12 +654,18 @@
 								class="mt-1.5 rounded-lg border border-line bg-gray-50 dark:bg-gray-900 px-3 py-2"
 								transition:slide={{ duration: 300, easing: quintOut, axis: 'y' }}
 							>
-								<ProvenanceView
-									branches={displayProvenance}
-									fileName={displayImagePath?.split('/').pop() ?? ''}
-									title={displayImagePath ?? ''}
-									maxHeight={220}
-								/>
+								{#if displayProvenance.length}
+									<ProvenanceView
+										branches={displayProvenance}
+										fileName={displayImagePath?.split('/').pop() ?? ''}
+										title={displayImagePath ?? ''}
+										maxHeight={220}
+									/>
+								{:else if displayProvenanceLoading}
+									<Spinner className="size-4" />
+								{:else}
+									<span class="text-sm text-muted">{$i18n.t('Could not load provenance.')}</span>
+								{/if}
 							</div>
 						{/if}
 					</div>
