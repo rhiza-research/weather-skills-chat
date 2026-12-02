@@ -72,9 +72,10 @@ async def get_share_artifacts(
     share_id: str,
     depth: Optional[int] = Query(None, ge=1),
     provenance: bool = True,
+    path: Optional[str] = None,
 ):
     _require_live_share(share_id)
-    return await artifacts.get_artifacts(share_id, depth, provenance, user=None)
+    return await artifacts.get_artifacts(share_id, depth, provenance, path, user=None)
 
 
 @router.get("/{share_id}/artifacts/provenance")

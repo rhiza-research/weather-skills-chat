@@ -244,6 +244,13 @@ class ArtifactsRouteOptionsTest(SandboxCase):
         self.assertTrue(items["runs/2024"]["truncated"])
         self.assertNotIn("provenance", items["plots/map.html"])
 
+    def test_path_query_lists_one_nested_file_with_its_crumbs(self):
+        res = self.client.get(self.url("?path=plots/map.html"))
+        self.assertEqual(res.status_code, 200)
+        [item] = res.json()
+        self.assertEqual(item["path"], "plots/map.html")
+        self.assertEqual(item["provenance"], ["dynamical-fetch", "plot"])
+
     def test_depth_below_one_is_a_validation_error(self):
         self.assertEqual(self.client.get(self.url("?depth=0")).status_code, 422)
 

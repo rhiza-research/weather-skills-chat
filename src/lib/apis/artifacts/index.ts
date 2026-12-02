@@ -7,8 +7,10 @@ import { sharedChatId } from '$lib/stores';
 export const artifactsBase = (chatId: string) =>
 	`${WEBUI_API_BASE_URL}/${chatId === get(sharedChatId) ? 'shares' : 'chats'}/${chatId}/artifacts`;
 
-export const getChatArtifacts = async (token: string, chatId: string) => {
-	const res = await fetch(artifactsBase(chatId), {
+/** The chat's files, or with path only that entry and what is under it. */
+export const getChatArtifacts = async (token: string, chatId: string, path?: string) => {
+	const query = path ? `?path=${encodeURIComponent(path)}` : '';
+	const res = await fetch(`${artifactsBase(chatId)}${query}`, {
 		headers: { authorization: `Bearer ${token}` }
 	});
 	if (!res.ok) throw await parseApiError(res);

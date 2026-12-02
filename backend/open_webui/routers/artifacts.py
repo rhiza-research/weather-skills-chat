@@ -29,7 +29,12 @@ from fastapi.exception_handlers import (
     request_validation_exception_handler,
 )
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, RedirectResponse, StreamingResponse
+from fastapi.responses import (
+    FileResponse,
+    JSONResponse,
+    RedirectResponse,
+    StreamingResponse,
+)
 from open_webui.constants import ERROR_MESSAGES
 from open_webui.env import SRC_LOG_LEVELS
 from open_webui.utils.artifacts import (
@@ -161,10 +166,13 @@ async def get_artifacts(
     chat_id: str,
     depth: Optional[int] = Query(None, ge=1),
     provenance: bool = True,
+    path: Optional[str] = None,
     user=Depends(get_verified_user),
 ):
     await asyncio.to_thread(require_chat_files_read, chat_id, user)
-    return await list_artifacts_async(chat_id, depth=depth, provenance=provenance)
+    return await list_artifacts_async(
+        chat_id, path=path, depth=depth, provenance=provenance
+    )
 
 
 @router.get("/{chat_id}/artifacts/copy")
@@ -179,13 +187,16 @@ def get_artifact_provenance(chat_id: str, path: str, user=Depends(get_verified_u
     """Full provenance branches for one entry; the listing carries only crumbs."""
     require_chat_files_read(chat_id, user)
     try:
-        return artifact_provenance(chat_id, path)
+        provenance = artifact_provenance(chat_id, path)
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     except FileNotFoundError:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=ERROR_MESSAGES.NOT_FOUND
         )
+    # Encoded here, in the threadpool: a lineage can run to megabytes, and FastAPI
+    # would otherwise encode the returned dict on the event loop.
+    return JSONResponse(provenance)
 
 
 @router.get("/{chat_id}/artifacts/size")
