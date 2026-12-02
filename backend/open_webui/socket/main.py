@@ -240,9 +240,9 @@ async def disconnect(sid):
         # print(f"Unknown session ID {sid} disconnected")
 
 
-from open_webui.utils.chat_realtime import register as register_chat_watch
-
-register_chat_watch()
+# A plain import, not `from ... import`, so this also works when chat_realtime
+# is imported first and is still loading. It registers chat:watch itself.
+import open_webui.utils.chat_realtime  # noqa: E402,F401
 
 
 SESSION_SCOPED_EVENT_TYPES = {
