@@ -16,7 +16,7 @@ Changing the password in Settings signs out every other browser and device; the 
 
 Signing out of the app does not sign a person out of Google or another sign-in provider. If they are still signed in there, signing back in to the app takes one click.
 
-API keys are not sign-ins. Signing out everywhere and changing the password leave them working.
+[[API Keys]] are not sign-ins. Signing out everywhere and changing the password leave them working.
 
 ## Forgotten password
 

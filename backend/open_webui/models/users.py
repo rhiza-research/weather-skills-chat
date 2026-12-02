@@ -4,6 +4,7 @@ from typing import Optional
 from open_webui.internal.db import Base, JSONField, get_db
 
 
+from open_webui.models.api_keys import ApiKeys
 from open_webui.models.groups import Groups
 from open_webui.models.organizations import Organizations
 
@@ -29,7 +30,6 @@ class User(Base):
     updated_at = Column(BigInteger)
     created_at = Column(BigInteger)
 
-    api_key = Column(String, nullable=True, unique=True)
     settings = Column(JSONField, nullable=True)
     info = Column(JSONField, nullable=True)
 
@@ -55,7 +55,6 @@ class UserModel(BaseModel):
     updated_at: int  # timestamp in epoch
     created_at: int  # timestamp in epoch
 
-    api_key: Optional[str] = None
     settings: Optional[UserSettings] = None
     info: Optional[dict] = None
 
@@ -137,14 +136,6 @@ class UsersTable:
         try:
             with get_db() as db:
                 user = db.query(User).filter_by(id=id).first()
-                return UserModel.model_validate(user)
-        except Exception:
-            return None
-
-    def get_user_by_api_key(self, api_key: str) -> Optional[UserModel]:
-        try:
-            with get_db() as db:
-                user = db.query(User).filter_by(api_key=api_key).first()
                 return UserModel.model_validate(user)
         except Exception:
             return None
@@ -289,29 +280,13 @@ class UsersTable:
             Organizations.delete_personal_org(id)
             Organizations.delete_private_workspace_resources(id)
             Organizations.remove_user_from_all_organizations(id)
+            ApiKeys.delete_by_user(id)
             with get_db() as db:
                 db.query(User).filter_by(id=id).delete()
                 db.commit()
             return True
         except Exception:
             return False
-
-    def update_user_api_key_by_id(self, id: str, api_key: str) -> str:
-        try:
-            with get_db() as db:
-                result = db.query(User).filter_by(id=id).update({"api_key": api_key})
-                db.commit()
-                return True if result == 1 else False
-        except Exception:
-            return False
-
-    def get_user_api_key_by_id(self, id: str) -> Optional[str]:
-        try:
-            with get_db() as db:
-                user = db.query(User).filter_by(id=id).first()
-                return user.api_key
-        except Exception:
-            return None
 
     def get_valid_user_ids(self, user_ids: list[str]) -> list[str]:
         with get_db() as db:

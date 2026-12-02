@@ -8,6 +8,13 @@ from sqlalchemy.exc import IntegrityError
 
 from open_webui.config import env_json
 from open_webui.internal.db import get_db
+from open_webui.models.api_keys import (
+    BOOTSTRAP_KEY_ID,
+    DAY_SECONDS,
+    MAX_TTL_DAYS,
+    SCOPE_FULL,
+    ApiKeys,
+)
 from open_webui.models.auths import Auths
 from open_webui.models.models import Model, ModelForm
 from open_webui.models.organizations import PLATFORM_ORG_ID, VISIBILITY_PUBLIC
@@ -82,12 +89,8 @@ def provision_from_env(app_tools: dict) -> None:
 
     owner = _platform_owner()
 
-    if api_key is not None and owner.api_key != api_key:
-        if not Users.update_user_api_key_by_id(owner.id, api_key):
-            raise RuntimeError(
-                "Could not set BOOTSTRAP_ADMIN_API_KEY on the BOOTSTRAP_ADMIN_EMAIL "
-                "account; another account may already use that key"
-            )
+    if api_key is not None:
+        _put_api_key(api_key, owner.id)
 
     for pack, url, ref in packs:
         _install_pack(pack, url, ref, owner.id, app_tools)
@@ -175,6 +178,28 @@ def _read_api_key() -> Optional[str]:
             "could not be used"
         )
     return api_key
+
+
+def _put_api_key(api_key: str, owner_id: str) -> None:
+    """Full access, renewed for the longest key lifetime on every start. A new
+    value replaces the old key."""
+    existing = ApiKeys.get_by_key(api_key)
+    if existing and existing.id != BOOTSTRAP_KEY_ID:
+        if existing.user_id != owner_id:
+            raise RuntimeError(
+                "Could not set BOOTSTRAP_ADMIN_API_KEY on the BOOTSTRAP_ADMIN_EMAIL "
+                "account; another account already uses that key"
+            )
+        # The same key made before it came from the environment.
+        ApiKeys.delete(existing.id)
+    ApiKeys.put(
+        BOOTSTRAP_KEY_ID,
+        owner_id,
+        "BOOTSTRAP_ADMIN_API_KEY",
+        api_key,
+        [SCOPE_FULL],
+        int(time.time()) + MAX_TTL_DAYS * DAY_SECONDS,
+    )
 
 
 def _platform_owner():

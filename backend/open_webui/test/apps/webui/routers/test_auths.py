@@ -219,51 +219,6 @@ class TestAuths(AbstractPostgresTest):
             "email": "john.doe@openwebui.com",
         }
 
-    def test_create_api_key_(self):
-        user = self.auths.insert_new_auth(
-            email="john.doe@openwebui.com",
-            password="password",
-            name="John Doe",
-            profile_image_url="/user.png",
-            role="admin",
-        )
-        with mock_webui_user(id=user.id):
-            response = self.fast_api_client.post(self.create_url("/api_key"))
-        assert response.status_code == 200
-        data = response.json()
-        assert data["api_key"] is not None
-        assert len(data["api_key"]) > 0
-
-    def test_delete_api_key(self):
-        user = self.auths.insert_new_auth(
-            email="john.doe@openwebui.com",
-            password="password",
-            name="John Doe",
-            profile_image_url="/user.png",
-            role="admin",
-        )
-        self.users.update_user_api_key_by_id(user.id, "abc")
-        with mock_webui_user(id=user.id):
-            response = self.fast_api_client.delete(self.create_url("/api_key"))
-        assert response.status_code == 200
-        assert response.json() == True
-        db_user = self.users.get_user_by_id(user.id)
-        assert db_user.api_key is None
-
-    def test_get_api_key(self):
-        user = self.auths.insert_new_auth(
-            email="john.doe@openwebui.com",
-            password="password",
-            name="John Doe",
-            profile_image_url="/user.png",
-            role="admin",
-        )
-        self.users.update_user_api_key_by_id(user.id, "abc")
-        with mock_webui_user(id=user.id):
-            response = self.fast_api_client.get(self.create_url("/api_key"))
-        assert response.status_code == 200
-        assert response.json() == {"api_key": "abc"}
-
     def _signup(self, password, email="jo@openwebui.com"):
         self.fast_api_client.app.state.config.ENABLE_SIGNUP = True
         return self.fast_api_client.post(
