@@ -367,7 +367,7 @@
 					? '-translate-y-1'
 					: 'scrollbar-none'}"
 			>
-				<div class="hidden md:flex w-full rounded-xl -mb-1 px-2 gap-2" id="settings-search">
+				<div class="hidden md:flex w-full rounded-xl px-2 gap-2" id="settings-search">
 					<div class="self-center rounded-l-xl bg-transparent">
 						<Search className="size-4" />
 					</div>
