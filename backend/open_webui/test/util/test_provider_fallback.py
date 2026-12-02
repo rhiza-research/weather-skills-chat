@@ -217,6 +217,32 @@ class ProviderFallbackTest(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual([url for url, _ in self.sent], [PRIMARY, BACKUP, PRIMARY])
 
+    async def test_rejected_request_logs_the_providers_error_and_falls_back(self):
+        raw = '{"type":"error","error":{"message":"prompt is too long: 210000 tokens"}}'
+        self.replies[PRIMARY] += [
+            _FakeResponse(
+                400,
+                {
+                    "error": {
+                        "message": "Provider returned error",
+                        "code": 400,
+                        "metadata": {"raw": raw + "x" * 2000},
+                    }
+                },
+            )
+        ]
+        self.replies[BACKUP] += [_ok("From backup")]
+
+        with self.assertLogs(openai_router.log, "WARNING") as logs:
+            response = await self._call()
+
+        self.assertEqual(response["choices"][0]["message"]["content"], "From backup")
+        warning = next(line for line in logs.output if "failed with 400" in line)
+        self.assertIn("prompt is too long: 210000 tokens", warning)
+        self.assertLess(len(warning), 800)
+        # The request payload is never logged.
+        self.assertNotIn("anthropic/claude-sonnet-4.5", "\n".join(logs.output))
+
     async def test_request_rejected_by_both_raises_the_primary_error(self):
         self.replies[PRIMARY] += [_error(400, "Prompt is too long")]
         self.replies[BACKUP] += [_error(400, "Context length exceeded")]
