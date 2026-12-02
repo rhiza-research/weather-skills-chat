@@ -702,6 +702,22 @@ export const cloneChatById = async (
 	return res;
 };
 
+/** The user's copy of the welcome tour's example chat, made if they don't have one. */
+export const getWelcomeChat = async (token: string, models: string[], language: string) => {
+	const res = await fetch(`${WEBUI_API_BASE_URL}/chats/welcome`, {
+		method: 'POST',
+		headers: {
+			Accept: 'application/json',
+			'Content-Type': 'application/json',
+			...organizationHeaders(),
+			...(token && { authorization: `Bearer ${token}` })
+		},
+		body: JSON.stringify({ models, language })
+	});
+	if (!res.ok) throw await parseApiError(res);
+	return res.json();
+};
+
 export const cloneSharedChatById = async (token: string, id: string) => {
 	let error = null;
 

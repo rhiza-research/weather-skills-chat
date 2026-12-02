@@ -4290,6 +4290,236 @@
 			"ai_generated": true,
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-11-24T20:57:27Z"
+		},
+		"A finished example chat is now in your chats. Open it to see how a chat works.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-01T23:37:18Z"
+		},
+		"A good request names the dataset, place, time period, how to summarize it, the units and the output. For example: \"Show weekly CHIRPS rainfall totals in mm for Ghana for the last 4 complete weeks, as one map per week.\"": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-01T23:37:18Z"
+		},
+		"A scheduled task runs an analysis on a schedule, such as every morning. Get the result right in the chat first, because the task repeats any mistake every time it runs. Schedules use UTC, and each run uses credits. A green status icon means a run finished, not that the result is correct, so check the new file and its date. Turn off scheduled tasks you no longer need with the switch on the Scheduled tasks page.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-01T23:37:18Z"
+		},
+		"Add your own files, such as a CSV of station rainfall or a NetCDF forecast. In a private chat only you can see them. In a shared chat, everyone in your organization can.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-01T23:37:18Z"
+		},
+		"An example chat": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-01T23:37:18Z"
+		},
+		"Artifacts Panel": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-01T23:37:18Z"
+		},
+		"Ask for weather and climate analysis in plain language. The AI picks from weather skills, analysis steps built and reviewed by experts, and every file keeps a record of how it was made. You can skip this tour and open it again from the ? menu.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-01T23:37:18Z"
+		},
+		"Chats you start are private until you share them. Use a chat's ... menu to pin, tag, clone, archive or schedule it, or to share it with your organization or by link. Anyone you share with sees everything in the chat.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-01T23:37:18Z"
+		},
+		"Check the result": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-01T23:37:18Z"
+		},
+		"Click it to continue": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-01T23:37:18Z"
+		},
+		"Contact support, see keyboard shortcuts, or take this tour again from the ? menu.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-01T23:37:18Z"
+		},
+		"Each line is one skill the AI ran. Expand one to see its settings and what it returned.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-01T23:37:18Z"
+		},
+		"Each weather skill the AI runs shows up in the chat as a step. Expand a step to see the weather skill's name and settings. Sometimes the AI stops to ask you a question and waits for your answer.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-01T23:37:18Z"
+		},
+		"Every figure lists the weather skills that made it. Click to see each skill with its dataset, version and settings.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-01T23:37:18Z"
+		},
+		"Every map, chart, table and data file from the chat is saved here, and you can download any of them. Open a file's provenance to see the weather skills, datasets, versions and settings that made it.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-01T23:37:18Z"
+		},
+		"Folders": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-01T23:37:18Z"
+		},
+		"It opens above the list, where you can also show it full screen.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-01T23:37:18Z"
+		},
+		"New chat": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-01T23:37:18Z"
+		},
+		"Next": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-01T23:37:18Z"
+		},
+		"Off by default. When it's on, the AI may look up an answer online instead of running a weather skill, and that answer has no provenance. Turn it on only when you need news or other information from the internet.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-01T23:37:18Z"
+		},
+		"Open a map or chart to preview it.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-01T23:37:18Z"
+		},
+		"Preferences are standing instructions the AI follows in every chat, such as the units you like. Secrets are access keys for data sources like ECMWF or TAHMO. You'll find both here.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-01T23:37:18Z"
+		},
+		"Provenance shows what ran, but not whether it's what you wanted. Check the dataset, dates, units and area, and check any numbers in the reply against the files. To change something, ask in the same chat.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-01T23:37:18Z"
+		},
+		"Skip tour": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-01T23:37:18Z"
+		},
+		"Start a new chat for each new analysis. The AI reads the whole chat every time it replies, so long chats use more credits.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-01T23:37:18Z"
+		},
+		"Take the tour": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-01T23:37:18Z"
+		},
+		"The AI asks before it opens any file in the chat, even a plot it made, so it won't notice a plot that looks wrong unless you let it look. Turn this on to let it read files without asking.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-01T23:37:18Z"
+		},
+		"The AI saves its files in folders. Open one to see what is in it.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-01T23:37:18Z"
+		},
+		"The built-in tools and every weather skill the AI can use in this chat. The list depends on your organization. If a step isn't on it, the AI can't do it here.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-01T23:37:18Z"
+		},
+		"The chat keeps the request, every skill the AI ran and every file it made.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-01T23:37:18Z"
+		},
+		"The graph follows the data from its source through each skill to this figure.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-01T23:37:18Z"
+		},
+		"These are the files this chat made. Download any of them from its row.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-01T23:37:18Z"
+		},
+		"This chat is yours. Ask a follow-up here, such as another week or another area.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-01T23:37:18Z"
+		},
+		"This menu shows your organization and the credits you've used. Settings, where you can change the language, and your archived chats are here too.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-01T23:37:18Z"
+		},
+		"Tools and Skills": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-01T23:37:18Z"
+		},
+		"Try it yourself": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-01T23:37:18Z"
+		},
+		"Watch the AI work": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-01T23:37:18Z"
+		},
+		"Web search": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-01T23:37:18Z"
+		},
+		"Welcome to Weather Chat": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-01T23:37:18Z"
+		},
+		"What the AI can see": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-01T23:37:18Z"
+		},
+		"Your account": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-01T23:37:18Z"
+		},
+		"Your chats": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-01T23:37:18Z"
+		},
+		"Your chats, files and scheduled tasks belong to the organization you're in when you create them. Check which one you're in before you start, and switch here.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-01T23:37:18Z"
+		},
+		"Your organization": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-01T23:37:18Z"
+		},
+		"Your request": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-01T23:37:18Z"
+		},
+		"{{current}} of {{total}}": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-01T23:37:18Z"
 		}
 	}
 }

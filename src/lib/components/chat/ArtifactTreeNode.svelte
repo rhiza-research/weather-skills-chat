@@ -125,7 +125,7 @@
 </script>
 
 {#if navigable}
-	<div class="flex flex-col">
+	<div class="flex flex-col" data-tour="artifact-folder">
 		<div class="flex items-center gap-2 rounded-xl hover:bg-tint">
 			<button
 				type="button"
@@ -233,6 +233,7 @@
 			{#if file.kind === 'image' || file.kind === 'html'}
 				<button
 					type="button"
+					data-tour="artifact-file"
 					class="truncate flex items-center gap-1 text-left hover:underline min-w-0"
 					on:click={() => dispatch('openImage', { path: file.path })}
 				>

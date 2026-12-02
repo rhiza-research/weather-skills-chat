@@ -32,7 +32,8 @@
 		organizations,
 		activeOrganizationId,
 		switchingOrganization,
-		preferencesReady
+		preferencesReady,
+		mobile
 	} from '$lib/stores';
 	import { dropOrganization, preloadRecent } from '$lib/chat/cache';
 	import { markAppReady, whenAppIdle } from '$lib/utils/idle';
@@ -63,6 +64,19 @@
 
 	let loaded = false;
 	$: if (loaded) markAppReady();
+
+	let tourStarted = false;
+	$: if (
+		loaded &&
+		!tourStarted &&
+		!$mobile &&
+		$page.url.pathname === '/' &&
+		['user', 'admin'].includes($user?.role ?? '') &&
+		!$settings?.tourSeen
+	) {
+		tourStarted = true;
+		import('$lib/utils/tour').then((m) => m.startTour($i18n.t));
+	}
 	$: if (loaded) {
 		const path = $page.url.pathname;
 		if (path !== '/' && !path.startsWith('/c/')) revealApp();

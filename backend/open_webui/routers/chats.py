@@ -256,6 +256,37 @@ async def import_chat(
 
 
 ############################
+# WelcomeChat
+############################
+
+
+class WelcomeChatForm(BaseModel):
+    # The model the user's new chats start with, so a follow-up in the copy can send.
+    models: list[str] = Field(default_factory=list, max_length=8)
+    # The interface language, such as fr-CA, for a translated copy when there is one.
+    language: str = Field(default="", max_length=35)
+
+
+@router.post("/welcome", response_model=Optional[ChatResponse])
+async def welcome_chat(
+    form_data: WelcomeChatForm,
+    user=Depends(get_verified_user),
+    organization_id: str = Depends(get_active_organization_id),
+):
+    """The user's copy of the welcome tour's example chat, made if they don't have one."""
+    from open_webui.utils.welcome_chat import ensure_welcome_chat
+
+    chat = await asyncio.to_thread(
+        ensure_welcome_chat, user.id, organization_id, form_data.models, form_data.language
+    )
+    if chat is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=ERROR_MESSAGES.DEFAULT()
+        )
+    return ChatResponse(**chat.model_dump())
+
+
+############################
 # GetChats
 ############################
 
