@@ -1,0 +1,255 @@
+import importlib.util
+import time
+import unittest
+import uuid
+from pathlib import Path
+
+import sqlalchemy as sa
+from alembic.migration import MigrationContext
+from alembic.operations import Operations
+
+from test.util.abstract_integration_test import AbstractPostgresTest
+from test.util.mock_user import mock_webui_user
+
+DAY = 24 * 60 * 60
+
+
+def _new_user(role="user"):
+    from open_webui.models.auths import Auths
+
+    return Auths.insert_new_auth(
+        email=f"keys-{uuid.uuid4().hex[:8]}@example.com",
+        password="password",
+        name="Keys",
+        profile_image_url="/user.png",
+        role=role,
+    )
+
+
+class TestApiKeys(AbstractPostgresTest):
+    BASE_PATH = "/api/v1/auths"
+
+    def setup_method(self):
+        # teardown_method deletes every user after each test.
+        super().setup_method()
+        from open_webui.models.chats import ChatForm, Chats
+
+        self.user = _new_user()
+        self.chat = Chats.insert_new_chat(self.user.id, ChatForm(chat={"title": "t"}))
+
+    def _key(self, scopes, expires_at=None):
+        from open_webui.models.api_keys import ApiKeys
+
+        key = f"sk-{uuid.uuid4().hex}{uuid.uuid4().hex}"
+        ApiKeys.put(
+            str(uuid.uuid4()),
+            self.user.id,
+            "test",
+            key,
+            scopes,
+            expires_at or int(time.time()) + DAY,
+        )
+        return key
+
+    def _call(self, key, method, path, **kwargs):
+        return self.fast_api_client.request(
+            method, path, headers={"Authorization": f"Bearer {key}"}, **kwargs
+        )
+
+    def _create(self, **body):
+        body = {"name": "CI", "scopes": ["chats:read"], "expires_in_days": 30, **body}
+        with mock_webui_user(id=self.user.id):
+            return self.fast_api_client.post(self.create_url("/api_keys"), json=body)
+
+    def test_the_key_is_shown_once_and_stored_only_as_a_salted_hash(self):
+        from open_webui.internal.db import get_db
+        from open_webui.models.api_keys import ApiKey
+
+        response = self._create()
+        assert response.status_code == 200, response.text
+        created = response.json()
+        key = created["key"]
+        assert key.startswith("sk-") and len(key) > 40
+        assert created["prefix"] == key[:11]
+        assert created["scopes"] == ["chats:read"]
+        assert abs(created["expires_at"] - (time.time() + 30 * DAY)) < 60
+
+        with mock_webui_user(id=self.user.id):
+            listed = self.fast_api_client.get(self.create_url("/api_keys")).json()
+        mine = next(k for k in listed if k["id"] == created["id"])
+        assert not {"key", "salt", "key_hash"} & set(mine)
+
+        with get_db() as db:
+            row = db.get(ApiKey, created["id"])
+            assert key not in (row.key_hash, row.salt, row.prefix)
+            assert len(row.salt) == 32
+        assert self._call(key, "GET", "/api/v1/chats/").status_code == 200
+
+    def test_the_same_key_hashes_differently_each_time(self):
+        from open_webui.models.api_keys import hash_key
+
+        assert hash_key("sk-same", "a" * 32) != hash_key("sk-same", "b" * 32)
+
+    def test_creating_refuses_bad_names_scopes_and_lifetimes(self):
+        assert self._create(name="  ").status_code == 400
+        assert self._create(scopes=[]).status_code == 400
+        assert self._create(scopes=["admin"]).status_code == 400
+        assert self._create(expires_in_days=0).status_code == 422
+        assert self._create(expires_in_days=366).status_code == 422
+        assert self._create(expires_in_days=365).status_code == 200
+
+    def test_full_access_stands_alone(self):
+        response = self._create(scopes=["full", "chats:read"])
+        assert response.json()["scopes"] == ["full"]
+
+    def test_a_user_deletes_only_their_own_keys(self):
+        from open_webui.models.api_keys import ApiKeys
+
+        other = _new_user()
+        theirs, their_key = ApiKeys.create(other.id, "theirs", ["full"], 30)
+        mine = self._create().json()
+        with mock_webui_user(id=self.user.id):
+            assert (
+                self.fast_api_client.delete(
+                    self.create_url(f"/api_keys/{theirs.id}")
+                ).status_code
+                == 404
+            )
+            assert (
+                self.fast_api_client.delete(
+                    self.create_url(f"/api_keys/{mine['id']}")
+                ).status_code
+                == 200
+            )
+        assert ApiKeys.get_by_key(their_key) is not None
+        assert ApiKeys.get_by_key(mine["key"]) is None
+
+    def test_a_key_cannot_manage_keys(self):
+        key = self._key(["full"])
+        assert self._call(key, "GET", "/api/v1/auths/api_keys").status_code == 403
+        assert (
+            self._call(
+                key,
+                "POST",
+                "/api/v1/auths/api_keys",
+                json={"name": "n", "scopes": ["full"], "expires_in_days": 365},
+            ).status_code
+            == 403
+        )
+
+    def test_expired_and_unknown_keys_are_refused(self):
+        expired = self._key(["full"], expires_at=int(time.time()) - 1)
+        assert self._call(expired, "GET", "/api/v1/chats/").status_code == 401
+        assert self._call("sk-unknown-key", "GET", "/api/v1/chats/").status_code == 401
+
+    def test_signing_out_everywhere_keeps_keys(self):
+        from open_webui.models.users import Users
+
+        key = self._key(["full"])
+        Users.update_user_by_id(
+            self.user.id, {"tokens_valid_after": int(time.time()) + 60}
+        )
+        try:
+            assert self._call(key, "GET", "/api/v1/chats/").status_code == 200
+        finally:
+            Users.update_user_by_id(self.user.id, {"tokens_valid_after": None})
+
+    def test_deleting_a_user_deletes_their_keys(self):
+        from open_webui.models.api_keys import ApiKeys
+        from open_webui.models.users import Users
+
+        other = _new_user()
+        _, key = ApiKeys.create(other.id, "k", ["full"], 30)
+        Users.delete_user_by_id(other.id)
+        assert ApiKeys.get_by_key(key) is None
+
+    def test_scopes(self):
+        chat = self.chat.id
+        list_chats = ("GET", "/api/v1/chats/", {})
+        new_chat = ("POST", "/api/v1/chats/new", {"json": {"chat": {"title": "k"}}})
+        read_artifacts = ("GET", f"/api/v1/chats/{chat}/artifacts/copy", {})
+        # 422 is past the scope check: the upload has no file.
+        write_artifacts = ("POST", f"/api/v1/chats/{chat}/artifacts", {})
+        other_route = ("GET", "/api/v1/auths/", {})
+        expected = {
+            ("full",): (200, 200, 200, 422, 200),
+            ("chats:read",): (200, 403, 200, 403, 403),
+            ("artifacts:read",): (403, 403, 200, 403, 403),
+            ("chats:write",): (403, 200, 403, 422, 403),
+            ("artifacts:write",): (403, 403, 403, 422, 403),
+            ("chats:read", "artifacts:write"): (200, 403, 200, 422, 403),
+        }
+        for scopes, statuses in expected.items():
+            key = self._key(list(scopes))
+            got = tuple(
+                self._call(key, method, path, **kwargs).status_code
+                for method, path, kwargs in (
+                    list_chats,
+                    new_chat,
+                    read_artifacts,
+                    write_artifacts,
+                    other_route,
+                )
+            )
+            assert got == statuses, (scopes, got)
+
+
+class ApiKeysMigrationTest(unittest.TestCase):
+    def test_plain_text_keys_become_hashed_full_access_keys(self):
+        self._migrate("api_key VARCHAR UNIQUE")
+
+    def test_an_indexed_key_column_from_old_installs_is_dropped(self):
+        self._migrate(
+            "api_key VARCHAR",
+            'CREATE UNIQUE INDEX "user_api_key" ON "user" ("api_key")',
+        )
+
+    def _migrate(self, key_column, extra_sql=None):
+        import open_webui.config
+        from open_webui.models.api_keys import hash_key
+
+        path = next(
+            Path(open_webui.config.__file__).parent.glob(
+                "migrations/versions/*_api_keys.py"
+            )
+        )
+        spec = importlib.util.spec_from_file_location("api_keys_migration", path)
+        migration = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(migration)
+        engine = sa.create_engine("sqlite://")
+        with engine.begin() as conn:
+            conn.execute(
+                sa.text(
+                    f'CREATE TABLE "user" (id TEXT PRIMARY KEY, name TEXT, {key_column})'
+                )
+            )
+            if extra_sql:
+                conn.execute(sa.text(extra_sql))
+            conn.execute(
+                sa.text('INSERT INTO "user" VALUES (:id, :name, :key)'),
+                [
+                    {
+                        "id": "a",
+                        "name": "A",
+                        "key": "sk-0123456789abcdef0123456789abcdef",
+                    },
+                    {"id": "b", "name": "B", "key": None},
+                ],
+            )
+            with Operations.context(MigrationContext.configure(conn)):
+                migration.upgrade()
+            columns = {c["name"] for c in sa.inspect(conn).get_columns("user")}
+            rows = conn.execute(
+                sa.text(
+                    "SELECT user_id, prefix, salt, key_hash, scopes, expires_at FROM api_key"
+                )
+            ).all()
+
+        self.assertNotIn("api_key", columns)
+        self.assertEqual(len(rows), 1)
+        user_id, prefix, salt, key_hash, scopes, expires_at = rows[0]
+        self.assertEqual((user_id, prefix, scopes), ("a", "sk-01234567", '["full"]'))
+        self.assertEqual(
+            key_hash, hash_key("sk-0123456789abcdef0123456789abcdef", salt)
+        )
+        self.assertAlmostEqual(expires_at, time.time() + 365 * DAY, delta=60)

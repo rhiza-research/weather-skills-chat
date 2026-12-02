@@ -1,27 +1,19 @@
 <script lang="ts">
-	import Reset from '$lib/components/icons/Reset.svelte';
-	import CheckSolid from '$lib/components/icons/CheckSolid.svelte';
-	import ClipboardSolid from '$lib/components/icons/ClipboardSolid.svelte';
 	import { toast } from 'svelte-sonner';
 	import { onMount, getContext } from 'svelte';
 
 	import { user, config } from '$lib/stores';
 	import {
 		updateUserProfile,
-		createAPIKey,
-		getAPIKey,
 		getSessionUser,
 		signOutEverywhere,
 		userSignOut
 	} from '$lib/apis/auths';
 
 	import UpdatePassword from './Account/UpdatePassword.svelte';
+	import ApiKeys from './Account/ApiKeys.svelte';
 	import { getGravatarUrl } from '$lib/apis/utils';
 	import { generateInitialsImage, canvasPixelTest } from '$lib/utils';
-	import { copyToClipboard } from '$lib/utils';
-	import Plus from '$lib/components/icons/Plus.svelte';
-	import Tooltip from '$lib/components/common/Tooltip.svelte';
-	import SensitiveInput from '$lib/components/common/SensitiveInput.svelte';
 	import ConfirmDialog from '$lib/components/common/ConfirmDialog.svelte';
 
 	const i18n = getContext('i18n');
@@ -30,8 +22,6 @@
 
 	let profileImageUrl = '';
 	let name = '';
-
-	let showAPIKeys = false;
 
 	let showSignOutEverywhereConfirm = false;
 
@@ -49,8 +39,6 @@
 		}
 	};
 
-	let APIKey = '';
-	let APIKeyCopied = false;
 	let profileImageInputElement: HTMLInputElement;
 
 	const submitHandler = async () => {
@@ -79,23 +67,9 @@
 		return false;
 	};
 
-	const createAPIKeyHandler = async () => {
-		APIKey = await createAPIKey(localStorage.token);
-		if (APIKey) {
-			toast.success($i18n.t('API Key created.'));
-		} else {
-			toast.error($i18n.t('Failed to create API Key.'));
-		}
-	};
-
 	onMount(async () => {
 		name = $user?.name;
 		profileImageUrl = $user?.profile_image_url;
-
-		APIKey = await getAPIKey(localStorage.token).catch((error) => {
-			console.log(error);
-			return '';
-		});
 	});
 </script>
 
@@ -269,7 +243,7 @@
 			<div>
 				<div class="font-medium">{$i18n.t('Sign out everywhere')}</div>
 				<div class="text-xs text-gray-500">
-					{$i18n.t('Ends every session on every device, including this one.')}
+					{$i18n.t('Ends every session on every device, including this one. API keys keep working.')}
 				</div>
 			</div>
 			<button
@@ -294,72 +268,7 @@
 		{#if $config?.features?.enable_api_key ?? true}
 			<hr class="border-line my-2" />
 
-			<div class="flex justify-between items-center text-sm">
-				<div class="my-1.5 text-sm font-medium">{$i18n.t('API keys')}</div>
-				<button
-					class="btn-secondary"
-					type="button"
-					on:click={() => {
-						showAPIKeys = !showAPIKeys;
-					}}>{showAPIKeys ? $i18n.t('Hide') : $i18n.t('Show')}</button
-				>
-			</div>
-
-			{#if showAPIKeys}
-				<div class="flex flex-col gap-4">
-					<div class="justify-between w-full">
-						<div class="flex justify-between w-full">
-							<div class="self-center text-xs font-medium">
-								{$i18n.t('API Key')}
-							</div>
-						</div>
-						<div class="flex mt-2">
-							{#if APIKey}
-								<SensitiveInput value={APIKey} readOnly={true} />
-
-								<button
-									class="ml-1.5 px-1.5 py-1 dark:hover:bg-white/5 transition rounded-lg"
-									on:click={() => {
-										copyToClipboard(APIKey);
-										APIKeyCopied = true;
-										setTimeout(() => {
-											APIKeyCopied = false;
-										}, 2000);
-									}}
-								>
-									{#if APIKeyCopied}
-										<CheckSolid className="size-4" />
-									{:else}
-										<ClipboardSolid className="size-4" />
-									{/if}
-								</button>
-
-								<Tooltip content={$i18n.t('Create new key')}>
-									<button
-										class=" px-1.5 py-1 dark:hover:bg-gray-850transition rounded-lg"
-										on:click={() => {
-											createAPIKeyHandler();
-										}}
-									>
-										<Reset className="size-4" />
-									</button>
-								</Tooltip>
-							{:else}
-								<button
-									class="flex gap-1.5 items-center font-medium px-4 py-1.5 rounded-xl bg-gray-100/70 hover:bg-gray-100 dark:bg-gray-850 dark:hover:bg-gray-850 transition"
-									on:click={() => {
-										createAPIKeyHandler();
-									}}
-								>
-									<Plus strokeWidth="2" className=" size-3.5" />
-
-									{$i18n.t('Create new secret key')}</button
-								>
-							{/if}
-						</div>
-					</div>
-				</div>
-			{/if}
+			<ApiKeys />
 		{/if}
 	</div>
 

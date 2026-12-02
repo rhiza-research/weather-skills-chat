@@ -1,5 +1,4 @@
 import logging
-import uuid
 import jwt
 import base64
 import hmac
@@ -13,6 +12,7 @@ import pytz
 from pytz import UTC
 from typing import Optional, Union, List, Dict
 
+from open_webui.models.api_keys import ApiKeys, scopes_allow
 from open_webui.models.users import Users
 from open_webui.utils.misc import parse_duration
 
@@ -181,11 +181,6 @@ def extract_token_from_auth_header(auth_header: str):
     return auth_header[len("Bearer ") :]
 
 
-def create_api_key():
-    key = str(uuid.uuid4()).replace("-", "")
-    return f"sk-{key}"
-
-
 def get_http_authorization_cred(auth_header: Optional[str]):
     if not auth_header:
         return None
@@ -237,7 +232,7 @@ def get_current_user(
                     status.HTTP_403_FORBIDDEN, detail=ERROR_MESSAGES.API_KEY_NOT_ALLOWED
                 )
 
-        user = get_current_user_by_api_key(token)
+        user = get_current_user_by_api_key(token, request)
         return _with_effective_role(user, request)
 
     # auth by jwt token
@@ -260,17 +255,32 @@ def _with_effective_role(user, request: Request):
     return apply_effective_user_role(user, request)
 
 
-def get_current_user_by_api_key(api_key: str):
-    user = Users.get_user_by_api_key(api_key)
+def required_key_scope(request: Request) -> Optional[str]:
+    """The scope a limited key needs for this request: the route's resource
+    (from its router tag) and whether the method reads or writes. None means
+    only a full-access key may make it."""
+    tags = getattr(request.scope.get("route"), "tags", None) or []
+    for resource in ("chats", "artifacts"):
+        if resource in tags:
+            access = "read" if request.method in ("GET", "HEAD") else "write"
+            return f"{resource}:{access}"
+    return None
 
+
+def get_current_user_by_api_key(api_key: str, request: Request):
+    key = ApiKeys.get_by_key(api_key)
+    user = Users.get_user_by_id(key.user_id) if key and not key.expired else None
     if user is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail=ERROR_MESSAGES.INVALID_TOKEN,
         )
-    else:
-        Users.update_user_last_active_by_id(user.id)
-
+    if not scopes_allow(key.scopes, required_key_scope(request)):
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, detail=ERROR_MESSAGES.API_KEY_SCOPE_NOT_ALLOWED
+        )
+    request.state.api_key_id = key.id
+    Users.update_user_last_active_by_id(user.id)
     return user
 
 
@@ -279,6 +289,16 @@ def get_verified_user(user=Depends(get_current_user)):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail=ERROR_MESSAGES.ACCESS_PROHIBITED,
+        )
+    return user
+
+
+def get_signed_in_user(request: Request, user=Depends(get_verified_user)):
+    """A verified user who signed in, not one using an API key, so a key can't
+    make new keys and outlive its own expiry."""
+    if getattr(request.state, "api_key_id", None):
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, detail=ERROR_MESSAGES.API_KEY_NOT_ALLOWED_HERE
         )
     return user
 

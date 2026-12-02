@@ -661,80 +661,38 @@ export const updateJWTExpiresDuration = async (token: string, duration: string) 
 	return res;
 };
 
-export const createAPIKey = async (token: string) => {
-	let error = null;
+export type ApiKey = {
+	id: string;
+	name: string;
+	prefix: string;
+	scopes: string[];
+	expires_at: number;
+	created_at: number;
+};
 
-	const res = await fetch(`${WEBUI_API_BASE_URL}/auths/api_key`, {
-		method: 'POST',
+const apiKeysRequest = async (token: string, path: string, init: RequestInit = {}) => {
+	const res = await fetch(`${WEBUI_API_BASE_URL}/auths/api_keys${path}`, {
+		...init,
 		headers: {
 			'Content-Type': 'application/json',
 			Authorization: `Bearer ${token}`
 		}
-	})
-		.then(async (res) => {
-			if (!res.ok) throw await parseApiError(res);
-			return res.json();
-		})
-		.catch((err) => {
-			console.log(err);
-			error = err.detail;
-			return null;
-		});
-	if (error) {
-		throw error;
-	}
-	return res.api_key;
+	});
+	if (!res.ok) throw (await parseApiError(res)).detail;
+	return res.json();
 };
 
-export const getAPIKey = async (token: string) => {
-	let error = null;
+export const getAPIKeys = async (token: string): Promise<ApiKey[]> => apiKeysRequest(token, '');
 
-	const res = await fetch(`${WEBUI_API_BASE_URL}/auths/api_key`, {
-		method: 'GET',
-		headers: {
-			'Content-Type': 'application/json',
-			Authorization: `Bearer ${token}`
-		}
-	})
-		.then(async (res) => {
-			if (!res.ok) throw await parseApiError(res);
-			return res.json();
-		})
-		.catch((err) => {
-			console.log(err);
-			error = err.detail;
-			return null;
-		});
-	if (error) {
-		throw error;
-	}
-	return res.api_key;
-};
+// The response's key is shown once; the server keeps only its hash.
+export const createAPIKey = async (
+	token: string,
+	body: { name: string; scopes: string[]; expires_in_days: number }
+): Promise<ApiKey & { key: string }> =>
+	apiKeysRequest(token, '', { method: 'POST', body: JSON.stringify(body) });
 
-export const deleteAPIKey = async (token: string) => {
-	let error = null;
-
-	const res = await fetch(`${WEBUI_API_BASE_URL}/auths/api_key`, {
-		method: 'DELETE',
-		headers: {
-			'Content-Type': 'application/json',
-			Authorization: `Bearer ${token}`
-		}
-	})
-		.then(async (res) => {
-			if (!res.ok) throw await parseApiError(res);
-			return res.json();
-		})
-		.catch((err) => {
-			console.log(err);
-			error = err.detail;
-			return null;
-		});
-	if (error) {
-		throw error;
-	}
-	return res;
-};
+export const deleteAPIKey = async (token: string, id: string): Promise<boolean> =>
+	apiKeysRequest(token, `/${encodeURIComponent(id)}`, { method: 'DELETE' });
 
 const postPasswordReset = async (path: string, body: object) => {
 	const res = await fetch(`${WEBUI_API_BASE_URL}/auths/password/${path}`, {
