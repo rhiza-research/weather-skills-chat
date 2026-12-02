@@ -1,6 +1,7 @@
 """The welcome tour's example chat: the fixture, and one live copy per user and organization."""
 
 import html
+import importlib.util
 import json
 import re
 import tempfile
@@ -12,6 +13,9 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import httpx
+import sqlalchemy as sa
+from alembic.migration import MigrationContext
+from alembic.operations import Operations
 from fastapi import FastAPI
 
 import open_webui.config  # noqa: F401  Runs the migrations.
@@ -150,10 +154,10 @@ class EnsureWelcomeChatTest(unittest.TestCase):
         )
 
     def test_the_copy_is_in_the_interface_language_when_there_is_a_translation(self):
-        self.assertEqual(self.ensure("fr", "fr-CA").title, "Pluie de la semaine dernière au Ghana")
-        self.assertEqual(self.ensure("es", "es-ES").title, "Lluvia de la semana pasada en Ghana")
-        self.assertEqual(self.ensure("de", "de-DE").title, "Last week's rainfall in Ghana")
-        self.assertEqual(self.ensure("bad", "../chat").title, "Last week's rainfall in Ghana")
+        self.assertEqual(self.ensure("fr", "fr-CA").title, "Conversation de bienvenue")
+        self.assertEqual(self.ensure("es", "es-ES").title, "Chat de bienvenida")
+        self.assertEqual(self.ensure("de", "de-DE").title, "Welcome chat")
+        self.assertEqual(self.ensure("bad", "../chat").title, "Welcome chat")
 
     def test_a_second_call_returns_the_same_copy(self):
         first = self.ensure()
@@ -196,7 +200,7 @@ class WelcomeRouteTest(unittest.IsolatedAsyncioTestCase):
             model_dump=lambda: {
                 "id": "chat-w",
                 "user_id": "u1",
-                "title": "Last week's rainfall in Ghana",
+                "title": "Welcome chat",
                 "chat": {},
                 "created_at": 1,
                 "updated_at": 1,
@@ -218,6 +222,31 @@ class WelcomeRouteTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(response.status_code, 200, response.text)
         self.assertEqual(response.json()["id"], "chat-w")
         ensure.assert_called_once_with("u1", "org-1", ["model-a"], "fr-CA")
+
+
+class TourSeenMigrationTest(unittest.TestCase):
+    def test_existing_accounts_have_seen_the_tour_and_keep_their_settings(self):
+        path = next(Path(open_webui.config.__file__).parent.glob("migrations/versions/*_tour_seen.py"))
+        spec = importlib.util.spec_from_file_location("tour_seen", path)
+        migration = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(migration)
+        engine = sa.create_engine("sqlite://")
+        with engine.begin() as conn:
+            conn.execute(sa.text('CREATE TABLE "user" (id TEXT PRIMARY KEY, settings TEXT)'))
+            conn.execute(
+                sa.text('INSERT INTO "user" VALUES (:id, :settings)'),
+                [
+                    {"id": "none", "settings": None},
+                    {"id": "ui", "settings": json.dumps({"ui": {"models": ["a"]}, "other": 1})},
+                ],
+            )
+            with Operations.context(MigrationContext.configure(conn)):
+                migration.upgrade()
+            rows = dict(conn.execute(sa.text('SELECT id, settings FROM "user"')).all())
+        self.assertEqual(json.loads(rows["none"]), {"ui": {"tourSeen": True}})
+        self.assertEqual(
+            json.loads(rows["ui"]), {"ui": {"models": ["a"], "tourSeen": True}, "other": 1}
+        )
 
 
 if __name__ == "__main__":

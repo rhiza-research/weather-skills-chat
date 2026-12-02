@@ -4,7 +4,7 @@ import 'driver.js/dist/driver.css';
 import './tour.css';
 import { get } from 'svelte/store';
 import { goto } from '$app/navigation';
-import { getWelcomeChat } from '$lib/apis/chats';
+import { deleteChatById, getWelcomeChat } from '$lib/apis/chats';
 import { updateUserSettings } from '$lib/apis/users';
 import { refreshSidebar } from '$lib/chat/reconnect';
 import { rememberChatScroll } from '$lib/chat/scroll';
@@ -27,8 +27,8 @@ export const startTour = async (t: (key: string, opts?: object) => string) => {
 	showSidebar.set(true);
 	await new Promise((resolve) => setTimeout(resolve, 800));
 
-	// The tour ends in the user's own copy of an example chat. The server makes the copy if
-	// they have none in this organization, such as after they delete it.
+	// The tour ends in the user's own copy of an example chat, removed when the tour ends. The
+	// server makes the copy, or returns the one a tour cut short left behind.
 	const chatId: string | undefined = (
 		await getWelcomeChat(localStorage.token, startupModels(), i18next.language).catch(() => null)
 	)?.id;
@@ -207,10 +207,12 @@ export const startTour = async (t: (key: string, opts?: object) => string) => {
 					],
 					check,
 					[
-						'[data-tour="composer"]',
+						'#sidebar-new-chat-button',
 						t('Try it yourself'),
-						t('This chat is yours. Ask a follow-up here, such as another week or another area.'),
-						'top',
+						t(
+							'Start a new chat and ask your own question. This example chat is removed when the tour ends.'
+						),
+						'right',
 						chat
 					]
 				] as Row[])
@@ -295,7 +297,7 @@ export const startTour = async (t: (key: string, opts?: object) => string) => {
 					{ once: true }
 				);
 			}
-			// On the last step, clicking what it points at, such as the message box, ends the tour.
+			// On the last step, clicking what it points at, such as New chat, ends the tour.
 			if (driver.isLastStep()) {
 				driver
 					.getActiveElement()
@@ -309,6 +311,12 @@ export const startTour = async (t: (key: string, opts?: object) => string) => {
 			popover.footer.prepend(skip);
 		},
 		onDestroyed: async () => {
+			// The example chat is only for the tour.
+			if (chatId) {
+				await deleteChatById(localStorage.token, chatId).catch(() => null);
+				await refreshSidebar(true);
+				if (location.pathname === chat) goto('/');
+			}
 			settings.set({ ...get(settings), tourSeen: true });
 			await updateUserSettings(localStorage.token, { ui: get(settings) });
 		}

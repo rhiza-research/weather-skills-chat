@@ -5851,11 +5851,6 @@
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-12-01T23:37:18Z"
 		},
-		"This chat is yours. Ask a follow-up here, such as another week or another area.": {
-			"ai_generated": true,
-			"model": "claude-opus-5-5",
-			"translated_at": "2026-12-01T23:37:18Z"
-		},
 		"This menu shows your organization and the credits you've used. Settings, where you can change the language, and your archived chats are here too.": {
 			"ai_generated": true,
 			"model": "claude-opus-5-5",
@@ -5920,6 +5915,11 @@
 			"ai_generated": true,
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-12-01T23:37:18Z"
+		},
+		"Start a new chat and ask your own question. This example chat is removed when the tour ends.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-02T00:56:52Z"
 		}
 	}
 }

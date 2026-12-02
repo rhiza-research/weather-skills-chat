@@ -261,7 +261,7 @@ def turns(_):
 # stays in English, as the skills write it.
 TRANSLATIONS = {
     "fr": {
-        "Last week's rainfall in Ghana": "Pluie de la semaine dernière au Ghana",
+        "Welcome chat": "Conversation de bienvenue",
         "Show me last week's rainfall totals in mm for Ghana as a map": "Montre-moi sur une carte les cumuls de pluie de la semaine dernière au Ghana, en mm",
         "go": "vas-y",
         "How much fell in Accra?": "Combien est-il tombé à Accra ?",
@@ -302,7 +302,7 @@ Rien. RFE2 indique **0 mm** du 23 au 29 novembre dans la maille qui couvre Accra
 Cette maille mesure environ 11 km de côté et provient de données satellite et de pluviomètres, pas d'un pluviomètre en ville : une averse légère sur une partie d'Accra a donc pu passer inaperçue.""",
     },
     "es": {
-        "Last week's rainfall in Ghana": "Lluvia de la semana pasada en Ghana",
+        "Welcome chat": "Chat de bienvenida",
         "Show me last week's rainfall totals in mm for Ghana as a map": "Muéstrame en un mapa la lluvia total de la semana pasada en Ghana, en mm",
         "go": "adelante",
         "How much fell in Accra?": "¿Cuánto llovió en Accra?",
@@ -365,7 +365,7 @@ def build(_=lambda text: text):
             message.update({"done": True, "modelIdx": 0})
         messages[ids[i]] = message
     return {
-        "title": _("Last week's rainfall in Ghana"),
+        "title": _("Welcome chat"),
         "history": {"currentId": ids[-1], "messages": messages},
     }
 
