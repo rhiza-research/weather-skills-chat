@@ -1,8 +1,8 @@
 """The welcome tour's example chat: one copy per user, made from the files in welcome_chat/.
 
 scripts/build_welcome_chat.py writes welcome_chat/chat.json and its translations, such as
-chat.fr.json; welcome_chat/artifacts.zip holds the files the chat's skills made. Each user gets
-their own copy the first time the tour opens it in an organization, and again if they delete it.
+chat.fr.json; welcome_chat/artifacts.zip holds the files the chat's skills made. The tour makes
+a user's copy and removes it when it ends, so only a tour cut short leaves one to reuse.
 """
 
 import copy
