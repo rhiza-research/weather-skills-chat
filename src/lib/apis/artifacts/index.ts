@@ -100,13 +100,22 @@ export const getArtifactSize = async (token: string, chatId: string, path: strin
 	return (await res.json()).size as number | null;
 };
 
-export const getZarrMeta = async (token: string, chatId: string, path: string) => {
-	const res = await fetch(
-		`${artifactsBase(chatId)}/zarr/meta?path=${encodeURIComponent(path)}`,
-		{ headers: { authorization: `Bearer ${token}` } }
-	);
-	if (!res.ok) throw await parseApiError(res);
-	return res.json();
+/** Python that opens a chat's Zarr store with xarray, reading only the chunks it needs. */
+export const zarrPythonSnippet = (chatId: string, path: string) => {
+	const rel = path.split('/').map(encodeURIComponent).join('/');
+	const url = new URL(
+		`${WEBUI_API_BASE_URL}/chats/${chatId}/artifacts/zarr/${rel}`,
+		window.location.origin
+	).href;
+	return `import xarray as xr
+
+API_KEY = "sk-..."  # your API key, from Settings > Account
+
+ds = xr.open_zarr(
+    "${url}",
+    storage_options={"headers": {"Authorization": f"Bearer {API_KEY}"}},
+)
+`;
 };
 
 export const fileFromDataUrl = async (dataUrl: string, name: string) => {

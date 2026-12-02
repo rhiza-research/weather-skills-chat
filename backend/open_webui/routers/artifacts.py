@@ -1,19 +1,22 @@
 import asyncio
 import hashlib
+import html
 import io
 import logging
 import os
 import re
 import sys
+import time
 import zlib
 from email.utils import formatdate, parsedate_to_datetime
 from pathlib import Path
 from typing import Optional
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
 import brotli
 from fastapi import (
     APIRouter,
+    BackgroundTasks,
     Depends,
     File,
     Form,
@@ -29,6 +32,7 @@ from fastapi.exception_handlers import (
     request_validation_exception_handler,
 )
 from fastapi.exceptions import RequestValidationError
+from fastapi.security import HTTPAuthorizationCredentials
 from fastapi.responses import (
     FileResponse,
     JSONResponse,
@@ -52,7 +56,11 @@ from open_webui.utils.artifacts import (
     TooManyFilesToSize,
     write_bytes,
 )
-from open_webui.utils.auth import get_verified_user
+from open_webui.utils.auth import (
+    bearer_security,
+    get_current_user,
+    get_verified_user,
+)
 from open_webui.utils.organizations import require_chat_files_read, require_chat_write
 from open_webui.utils.precompressed_static import accepts_brotli
 
@@ -456,32 +464,90 @@ async def upload_artifact(
     return await list_artifacts_async(chat_id)
 
 
-@router.get("/{chat_id}/artifacts/zarr/meta")
-def zarr_meta(chat_id: str, path: str, user=Depends(get_verified_user)):
+# Reads a Zarr store key by key, so `xr.open_zarr(url)` works against the chat's
+# files. A store has thousands of chunks, so the access check is cached.
+# shortcut: per-process, allow-only cache; access removed elsewhere (a revoked
+# key, a chat made private, a removed member) keeps working for up to
+# ZARR_ACCESS_TTL seconds, and an admin's API-key allowlist entry narrower than
+# a chat is only checked on a miss. Upgrade to explicit invalidation if that
+# delay is ever too long.
+ZARR_ACCESS_TTL = 60.0
+ZARR_ACCESS_MAX = 10_000
+_zarr_access: dict[tuple[str, str, str], float] = {}
+
+
+def zarr_read_access(
+    chat_id: str,
+    request: Request,
+    background_tasks: BackgroundTasks,
+    auth_token: Optional[HTTPAuthorizationCredentials] = Depends(bearer_security),
+) -> None:
+    token = (auth_token.credentials if auth_token else None) or request.cookies.get(
+        "token", ""
+    )
+    key = (
+        hashlib.sha256(token.encode()).hexdigest(),
+        chat_id,
+        request.headers.get("X-Organization-Id", ""),
+    )
+    now = time.monotonic()
+    if _zarr_access.get(key, 0.0) > now:
+        return
+    user = get_verified_user(get_current_user(request, background_tasks, auth_token))
     require_chat_files_read(chat_id, user)
+    if len(_zarr_access) >= ZARR_ACCESS_MAX:
+        _zarr_access.clear()  # atomic, unlike evicting while other threads insert
+    _zarr_access[key] = now + ZARR_ACCESS_TTL
+
+
+def _in_zarr_store(chat_id: str, target: Path) -> bool:
+    root = resolve_in_sandbox(chat_id, "")
+    parts = target.relative_to(root).parts
+    return any(
+        is_zarr_store(root.joinpath(*parts[: i + 1])) for i in range(len(parts))
+    )
+
+
+def _folder_listing(target: Path) -> Response:
+    # fsspec lists a folder by reading the links on its page; a trailing slash
+    # marks a subfolder. Needed for stores without consolidated metadata.
+    links = "".join(
+        f'<a href="{quote(e.name)}{"/" if e.is_dir() else ""}">{html.escape(e.name)}</a>\n'
+        for e in sorted(target.iterdir(), key=lambda e: e.name)
+    )
+    return Response(
+        f"<!doctype html><html><body>\n{links}</body></html>",
+        media_type="text/html; charset=utf-8",
+        headers={
+            "Content-Security-Policy": "sandbox",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
+@router.api_route("/{chat_id}/artifacts/zarr/{path:path}", methods=["GET", "HEAD"])
+def read_zarr_key(chat_id: str, path: str, _access: None = Depends(zarr_read_access)):
     try:
         target = resolve_in_sandbox(chat_id, path)
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
-    if not is_zarr_store(target):
+    # Zarr reads a 404 as "no such key" and uses the fill value for a chunk.
+    if not _in_zarr_store(chat_id, target):
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail="Not a zarr store"
+            status_code=status.HTTP_404_NOT_FOUND, detail=ERROR_MESSAGES.NOT_FOUND
         )
-    try:
-        import xarray as xr
-
-        ds = xr.open_zarr(target, consolidated=False)
-        return {
-            "variables": {
-                name: {
-                    "dims": list(da.dims),
-                    "shape": list(da.shape),
-                    "attrs": {k: str(v) for k, v in da.attrs.items()},
-                }
-                for name, da in ds.data_vars.items()
-            },
-            "dims": {name: int(size) for name, size in ds.sizes.items()},
-            "attrs": {k: str(v) for k, v in ds.attrs.items()},
-        }
-    except Exception as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    if target.is_dir():
+        return _folder_listing(target)
+    if not target.is_file():
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail=ERROR_MESSAGES.NOT_FOUND
+        )
+    # FileResponse answers HEAD and Range requests, which sharded stores use.
+    return FileResponse(
+        target,
+        media_type="application/octet-stream",
+        headers={
+            "Cache-Control": "private, no-cache",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
