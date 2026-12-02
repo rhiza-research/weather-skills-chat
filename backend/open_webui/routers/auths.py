@@ -88,6 +88,12 @@ class SessionUserResponse(Token, UserResponse):
 def get_session_user(
     request: Request, response: Response, user=Depends(get_current_user)
 ):
+    # A key would get a sign-in with no expiry of its own, which could make
+    # new keys. Not get_signed_in_user: pending users need this route.
+    if getattr(request.state, "api_key_id", None):
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, detail=ERROR_MESSAGES.API_KEY_NOT_ALLOWED_HERE
+        )
     # The new token keeps the presented token's expiry, so a valid token
     # can't be renewed forever; only signing in starts a new period.
     cred = get_http_authorization_cred(request.headers.get("Authorization"))
