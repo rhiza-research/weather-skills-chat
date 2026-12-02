@@ -631,7 +631,7 @@ def end_generation(*, output: Any = None, usage: Any = None, error: Any = None) 
     update_kwargs: dict[str, Any] = {}
     if error is not None:
         update_kwargs["level"] = "ERROR"
-        update_kwargs["status_message"] = str(error)
+        update_kwargs["status_message"] = _error_text(error)
         update_kwargs["output"] = truncate_payload(str(error))
     elif output is not None:
         update_kwargs["output"] = truncate_payload(output)
@@ -861,7 +861,10 @@ def _error_text(error: Any) -> str:
     status_code = getattr(error, "status_code", None)
     detail = getattr(error, "detail", None)
     if status_code is not None and detail is not None:
-        return f"HTTP {status_code}: {detail}"
+        provider_error = getattr(error, "provider_error", "")
+        return f"HTTP {status_code}: {detail}" + (
+            f" ({provider_error})" if provider_error else ""
+        )
     return str(error) or type(error).__name__
 
 

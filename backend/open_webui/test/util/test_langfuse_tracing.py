@@ -889,6 +889,20 @@ class ProviderCallErrorSpanTest(unittest.IsolatedAsyncioTestCase):
             await lf.observe_generation({"model": "m"}, coro(), style="openrouter")
         self._assert_error_span("HTTP 502: upstream timeout")
 
+    async def test_error_span_carries_the_providers_error(self):
+        from fastapi import HTTPException
+
+        async def coro():
+            error = HTTPException(status_code=400, detail="Provider returned error")
+            error.provider_error = "prompt is too long"
+            raise error
+
+        with self.assertRaises(HTTPException):
+            await lf.observe_generation({"model": "m"}, coro(), style="openrouter")
+        self._assert_error_span(
+            "HTTP 400: Provider returned error (prompt is too long)"
+        )
+
     async def test_error_status_stream_records_span(self):
         from starlette.responses import StreamingResponse
 

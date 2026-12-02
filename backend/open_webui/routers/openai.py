@@ -1082,6 +1082,16 @@ def provider_error_detail(status: Optional[int], body, provider: str) -> str:
     return f"{name} returned an error ({status})."
 
 
+def provider_error_text(body) -> str:
+    """The provider's error, truncated, for logs: only its `error` field from
+    a JSON body, never the rest of the body."""
+    if isinstance(body, dict):
+        body = body.get("error", "")
+        if not isinstance(body, str):
+            body = json.dumps(body, ensure_ascii=False)
+    return str(body)[:PROVIDER_MESSAGE_MAX_CHARS]
+
+
 def _reply_backups(request) -> Optional[set]:
     """Models whose calls in this reply have switched to their backup.
 
@@ -1163,11 +1173,12 @@ async def generate_chat_completion(
             if _provider_failed(e.status_code):
                 _provider_down_until[attempt.url] = time.monotonic() + PROVIDER_DOWN_S
             log.warning(
-                "Provider %s failed with %s for %s chat_id=%s",
+                "Provider %s failed with %s for %s chat_id=%s: %s",
                 attempt.url,
                 e.status_code,
                 model_id,
                 attempt.chat_id,
+                getattr(e, "provider_error", ""),
             )
             if upstream_model_id:
                 backup_error = e
@@ -1349,19 +1360,24 @@ async def _send_provider_call(call: ProviderCall, user):
                     url,
                     r.headers.get("cf-ray"),
                     chat_id,
-                    response,
+                    provider_error_text(response),
                 )
 
             r.raise_for_status()
             return response
     except Exception as e:
         log.exception(e)
-        raise HTTPException(
+        error = HTTPException(
             status_code=r.status if r else 500,
             detail=provider_error_detail(
                 r.status if r and r.status >= 400 else None, response, call.provider
             ),
         )
+        # Read by the fallback warning and the Langfuse error span.
+        error.provider_error = (
+            provider_error_text(response) if r and r.status >= 400 else ""
+        )
+        raise error
     finally:
         if not streaming and session:
             if r:
