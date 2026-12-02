@@ -671,8 +671,23 @@ def _provenance_names(path: str, kind: str, signature: tuple | None) -> tuple | 
     )
 
 
-def artifact_provenance(chat_id: str, rel_path: str) -> dict | None:
-    """Crumbs and full branches for one sandbox entry, or None. Blocks on JuiceFS."""
+def _history_signature(path: Path, kind: str, stat) -> tuple | None:
+    """(mtime, size) of the file holding the history, to key _provenance_names."""
+    history = stat
+    if kind == "zarr":
+        for name in ("zarr.json", ".zattrs"):
+            with contextlib.suppress(OSError):
+                history = (path / name).stat()
+                break
+    return history and (history.st_mtime_ns, history.st_size)
+
+
+def artifact_provenance(
+    chat_id: str, rel_path: str, crumbs_only: bool = False
+) -> dict | None:
+    """Crumbs and full branches for one sandbox entry, or None. Blocks on JuiceFS.
+
+    crumbs_only: just {"crumbs": [...]}, from the cache the listing uses."""
     path = resolve_in_sandbox(chat_id, rel_path)
     if not path.exists():
         raise FileNotFoundError(rel_path)
@@ -681,6 +696,12 @@ def artifact_provenance(chat_id: str, rel_path: str) -> dict | None:
         kind = "image"
     elif kind == "file" and path.suffix.lower() in HTML_SUFFIXES:
         kind = "html"
+    if crumbs_only:
+        stat = path.stat() if path.is_file() else None
+        names = _provenance_names(
+            str(path), kind, _history_signature(path, kind, stat)
+        )
+        return names and {"crumbs": names[0]}
     return _provenance_for_entry(path, kind)
 
 
@@ -752,14 +773,9 @@ def list_artifacts(
             level = rel.count("/") + 1 - base_levels
             names = None
             if provenance and (provenance_depth is None or level <= provenance_depth):
-                history = stat
-                if kind == "zarr":
-                    for name in ("zarr.json", ".zattrs"):
-                        with contextlib.suppress(OSError):
-                            history = (path / name).stat()
-                            break
-                signature = history and (history.st_mtime_ns, history.st_size)
-                names = _provenance_names(str(path), kind, signature)
+                names = _provenance_names(
+                    str(path), kind, _history_signature(path, kind, stat)
+                )
             if names:
                 # Names only: full steps grow with every step and the list is
                 # pushed to every watching tab. artifact_provenance reads them.

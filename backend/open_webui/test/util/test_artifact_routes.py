@@ -143,6 +143,12 @@ class ArtifactRoutesTest(unittest.TestCase):
             self.assertEqual(json.loads(res.body), payload)
             self.assertEqual(self.client.get(self.url("/provenance?path=plots/map.png")).json(), payload)
 
+    def test_provenance_crumbs_query_asks_for_crumbs_only(self):
+        with patch.object(artifacts_router, "artifact_provenance", return_value={"crumbs": ["plot"]}) as read:
+            res = self.client.get(self.url("/provenance?path=plots/map.png&crumbs=true"))
+        self.assertEqual(res.json(), {"crumbs": ["plot"]})
+        read.assert_called_once_with(CHAT, "plots/map.png", crumbs_only=True)
+
     def test_provenance_that_is_not_json_still_fails(self):
         with patch.object(artifacts_router, "artifact_provenance", return_value={"x": float("nan")}):
             with self.assertRaises(ValueError):

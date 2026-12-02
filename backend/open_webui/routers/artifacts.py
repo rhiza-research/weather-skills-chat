@@ -166,13 +166,10 @@ async def get_artifacts(
     chat_id: str,
     depth: Optional[int] = Query(None, ge=1),
     provenance: bool = True,
-    path: Optional[str] = None,
     user=Depends(get_verified_user),
 ):
     await asyncio.to_thread(require_chat_files_read, chat_id, user)
-    return await list_artifacts_async(
-        chat_id, path=path, depth=depth, provenance=provenance
-    )
+    return await list_artifacts_async(chat_id, depth=depth, provenance=provenance)
 
 
 @router.get("/{chat_id}/artifacts/copy")
@@ -183,11 +180,16 @@ async def get_artifact_copy(chat_id: str, user=Depends(get_verified_user)):
 
 
 @router.get("/{chat_id}/artifacts/provenance")
-def get_artifact_provenance(chat_id: str, path: str, user=Depends(get_verified_user)):
-    """Full provenance branches for one entry; the listing carries only crumbs."""
+def get_artifact_provenance(
+    chat_id: str,
+    path: str,
+    crumbs: bool = False,
+    user=Depends(get_verified_user),
+):
+    """Full provenance branches for one entry, or with crumbs only its crumbs."""
     require_chat_files_read(chat_id, user)
     try:
-        provenance = artifact_provenance(chat_id, path)
+        provenance = artifact_provenance(chat_id, path, crumbs_only=crumbs)
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     except FileNotFoundError:

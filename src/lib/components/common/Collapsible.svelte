@@ -42,7 +42,6 @@
 	import {
 		getArtifactContentUrl,
 		getArtifactProvenance,
-		getChatArtifacts,
 		getArtifactViewUrl,
 		isHtmlArtifact
 	} from '$lib/apis/artifacts';
@@ -329,8 +328,8 @@
 		clearDisplayImage();
 	}
 
-	// The shown image's crumbs come from its cached listing entry once it is on screen;
-	// its full lineage, which can run to megabytes, only when the row is opened.
+	// The shown image's crumbs load once it is on screen; its full lineage, which can
+	// run to megabytes, only when the row is opened.
 	let displayProvenance: Array<any> = [];
 	let displayProvenanceCrumbs: string[] = [];
 	let displayProvenanceOpen = false;
@@ -347,11 +346,9 @@
 		displayProvenanceOpen = false;
 		if (displayProvenanceWant) {
 			const key = displayProvenanceWant;
-			getChatArtifacts(localStorage.token, $chatId, displayImagePath)
-				.then((entries) => {
-					if (key !== displayProvenanceKey) return;
-					const entry = entries?.find((e) => e.path === displayImagePath);
-					displayProvenanceCrumbs = entry?.provenance ?? [];
+			getArtifactProvenance(localStorage.token, $chatId, displayImagePath, true)
+				.then((res) => {
+					if (key === displayProvenanceKey) displayProvenanceCrumbs = res?.crumbs ?? [];
 				})
 				.catch(() => {});
 		}
