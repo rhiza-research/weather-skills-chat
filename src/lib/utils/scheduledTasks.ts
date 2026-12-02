@@ -96,12 +96,15 @@ export const sortTasks = <T extends SidebarTask>(tasks: T[], by: TaskSort): T[] 
 	);
 };
 
-/** A task's schedule in English. Times are UTC, which the scheduler runs on. */
-export const describeSchedule = (cron: string | null | undefined): string => {
+/** A task's schedule in English, in the time zone it runs in: UTC when it has none. */
+export const describeSchedule = (
+	cron: string | null | undefined,
+	timezone?: string | null
+): string => {
 	if (!cron) return 'Runs only when started';
 	try {
 		const text = cronstrue.toString(cron, { throwExceptionOnParseError: true });
-		return `${text} (UTC)`;
+		return `${text} (${timezone || 'UTC'})`;
 	} catch {
 		return cron;
 	}

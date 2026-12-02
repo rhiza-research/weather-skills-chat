@@ -151,6 +151,29 @@ class TaskToolSettingsTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(updated.name, "Daily map")
         builtin_tools.sync_automation_job.assert_called()
 
+    async def test_the_schedule_runs_in_the_time_zone_of_the_chat_that_set_it(self):
+        ctx = self._ctx()
+        ctx["__metadata__"]["variables"] = {"{{CURRENT_TIMEZONE}}": "Africa/Nairobi"}
+        result = await create_scheduled_task(
+            name="Daily map", schedule="daily at 6am", prompt="Make the map.", **ctx
+        )
+        task = self._only_task()
+        self.assertEqual(task.timezone, "Africa/Nairobi")
+        self.assertIn("Africa/Nairobi", result)
+
+        # A new schedule takes the time zone of the chat that changes it.
+        ctx["__metadata__"]["variables"] = {"{{CURRENT_TIMEZONE}}": "Asia/Kolkata"}
+        await update_scheduled_task(task_id=task.id, schedule="daily at 7am", **ctx)
+        self.assertEqual(Automations.get_automation_by_id(task.id).timezone, "Asia/Kolkata")
+        # Changing anything else keeps it.
+        ctx["__metadata__"]["variables"] = {"{{CURRENT_TIMEZONE}}": "Europe/London"}
+        await update_scheduled_task(task_id=task.id, name="Morning map", **ctx)
+        self.assertEqual(Automations.get_automation_by_id(task.id).timezone, "Asia/Kolkata")
+
+    async def test_a_chat_without_a_time_zone_schedules_in_utc(self):
+        await self._create()
+        self.assertIsNone(self._only_task().timezone)
+
     async def test_update_can_remove_the_picture(self):
         await self._create()
         task = self._only_task()
