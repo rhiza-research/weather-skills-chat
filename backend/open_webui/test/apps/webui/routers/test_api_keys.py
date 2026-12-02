@@ -137,6 +137,13 @@ class TestApiKeys(AbstractPostgresTest):
             == 403
         )
 
+    def test_a_key_cannot_get_a_sign_in(self):
+        key = self._key(["full"])
+        response = self._call(key, "GET", "/api/v1/auths/")
+        assert response.status_code == 403
+        assert "token" not in response.json()
+        assert "set-cookie" not in response.headers
+
     def test_expired_and_unknown_keys_are_refused(self):
         expired = self._key(["full"], expires_at=int(time.time()) - 1)
         assert self._call(expired, "GET", "/api/v1/chats/").status_code == 401
@@ -170,7 +177,7 @@ class TestApiKeys(AbstractPostgresTest):
         read_artifacts = ("GET", f"/api/v1/chats/{chat}/artifacts/copy", {})
         # 422 is past the scope check: the upload has no file.
         write_artifacts = ("POST", f"/api/v1/chats/{chat}/artifacts", {})
-        other_route = ("GET", "/api/v1/auths/", {})
+        other_route = ("GET", "/api/v1/folders/", {})
         expected = {
             ("full",): (200, 200, 200, 422, 200),
             ("chats:read",): (200, 403, 200, 403, 403),
