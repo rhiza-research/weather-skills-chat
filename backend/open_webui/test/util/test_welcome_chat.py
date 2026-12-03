@@ -225,11 +225,7 @@ class WelcomeRouteTest(unittest.IsolatedAsyncioTestCase):
 
 
 class TourSeenMigrationTest(unittest.TestCase):
-    def test_existing_accounts_have_seen_the_tour_and_keep_their_settings(self):
-        path = next(Path(open_webui.config.__file__).parent.glob("migrations/versions/*_tour_seen.py"))
-        spec = importlib.util.spec_from_file_location("tour_seen", path)
-        migration = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(migration)
+    def test_existing_accounts_get_the_tour_and_keep_their_settings(self):
         engine = sa.create_engine("sqlite://")
         with engine.begin() as conn:
             conn.execute(sa.text('CREATE TABLE "user" (id TEXT PRIMARY KEY, settings TEXT)'))
@@ -240,13 +236,19 @@ class TourSeenMigrationTest(unittest.TestCase):
                     {"id": "ui", "settings": json.dumps({"ui": {"models": ["a"]}, "other": 1})},
                 ],
             )
-            with Operations.context(MigrationContext.configure(conn)):
-                migration.upgrade()
+            # The mark, then the migration that clears it.
+            for name in ("tour_seen", "tour_unseen"):
+                path = next(
+                    Path(open_webui.config.__file__).parent.glob(f"migrations/versions/*_{name}.py")
+                )
+                spec = importlib.util.spec_from_file_location(name, path)
+                migration = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(migration)
+                with Operations.context(MigrationContext.configure(conn)):
+                    migration.upgrade()
             rows = dict(conn.execute(sa.text('SELECT id, settings FROM "user"')).all())
-        self.assertEqual(json.loads(rows["none"]), {"ui": {"tourSeen": True}})
-        self.assertEqual(
-            json.loads(rows["ui"]), {"ui": {"models": ["a"], "tourSeen": True}, "other": 1}
-        )
+        self.assertEqual(json.loads(rows["none"]), {"ui": {}})
+        self.assertEqual(json.loads(rows["ui"]), {"ui": {"models": ["a"]}, "other": 1})
 
 
 if __name__ == "__main__":
