@@ -662,6 +662,3 @@ def register() -> None:
         if active_id:
             schedule_runner_metrics(active_id)
         return {"ids": allowed, "active": active_id}
-
-
-register()
