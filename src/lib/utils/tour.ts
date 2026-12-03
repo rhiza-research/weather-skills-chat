@@ -226,6 +226,8 @@ export const startTour = async (t: (key: string, opts?: object) => string) => {
 		return !!box && box.width > 0;
 	};
 
+	let pulsing: Element | undefined;
+
 	driver({
 		steps: rows
 			// Example chat steps wait for the chat to load. Without a chat, chat is undefined, and
@@ -278,9 +280,13 @@ export const startTour = async (t: (key: string, opts?: object) => string) => {
 		prevBtnText: t('Back'),
 		doneBtnText: t('Done'),
 		onPopoverRender: (popover, { driver }) => {
+			pulsing?.classList.remove('wsc-tour-click');
+			pulsing = undefined;
 			// A click on what the step points at swaps the prompt for what opened, and lets Next on.
 			const after = driver.getActiveStep()?.data?.after;
 			if (after) {
+				pulsing = driver.getActiveElement();
+				pulsing?.classList.add('wsc-tour-click');
 				const note = Object.assign(document.createElement('div'), {
 					className: 'driver-popover-instruction',
 					innerText: t('Click it to continue')
@@ -289,6 +295,7 @@ export const startTour = async (t: (key: string, opts?: object) => string) => {
 				driver.getActiveElement()?.addEventListener(
 					'click',
 					() => {
+						pulsing?.classList.remove('wsc-tour-click');
 						Object.assign(note, { className: 'wsc-tour-after', innerText: after });
 						driver.updatePopover({ disableButtons: [] });
 						// What opened can move the element, as the file preview does.
@@ -311,6 +318,7 @@ export const startTour = async (t: (key: string, opts?: object) => string) => {
 			popover.footer.prepend(skip);
 		},
 		onDestroyed: async () => {
+			pulsing?.classList.remove('wsc-tour-click');
 			// The example chat is only for the tour.
 			if (chatId) {
 				await deleteChatById(localStorage.token, chatId).catch(() => null);
