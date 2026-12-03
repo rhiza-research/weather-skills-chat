@@ -86,12 +86,28 @@
 			<h1 class="text-xl font-medium dark:text-white">
 				{$i18n.t("Sorry, we couldn't find that invitation. It may have been canceled")}
 			</h1>
+			<!-- An older link stops working once a newer one is sent, so its owner may have an account. -->
+			{#if !signedInEmail}
+				<p class="mt-3 text-sm text-body">{$i18n.t('Already have an account?')}</p>
+			{/if}
+			<a
+				class="mt-6 inline-flex px-4 py-2 rounded-full bg-inverse text-on-inverse text-sm font-medium"
+				href={signedInEmail ? '/' : '/auth'}
+			>
+				{signedInEmail ? $i18n.t('Back to chat') : $i18n.t('Sign in')}
+			</a>
 			<HelpContact className="mt-6 text-sm text-gray-500" label={$i18n.t('Need help? Contact')} />
 		{:else if invite.accepted}
 			<h1 class="text-xl font-medium dark:text-white">{$i18n.t('Invitation already used')}</h1>
 			<p class="mt-3 text-sm text-body">
 				{$i18n.t('This invitation has already been accepted.')}
 			</p>
+			<a
+				class="mt-6 inline-flex px-4 py-2 rounded-full bg-inverse text-on-inverse text-sm font-medium"
+				href={signedInEmail ? '/' : '/auth'}
+			>
+				{signedInEmail ? $i18n.t('Back to chat') : $i18n.t('Sign in')}
+			</a>
 			<HelpContact className="mt-6 text-sm text-gray-500" label={$i18n.t('Need help? Contact')} />
 		{:else if invite.expired}
 			<h1 class="text-xl font-medium dark:text-white">{$i18n.t('Invitation expired')}</h1>
