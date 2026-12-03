@@ -89,14 +89,16 @@ def remove_automation_job(automation_id: str) -> None:
 
 
 async def _sync_newsletter() -> None:
-    from open_webui.utils.newsletter import get_provider, sync_newsletter
+    from open_webui.utils.newsletter import get_providers, sync_newsletter
 
-    try:
-        added = await sync_newsletter(get_provider())
-        if added:
-            log.info("Added %d users to the newsletter", added)
-    except Exception:
-        log.exception("Newsletter sync failed")
+    for provider in get_providers():
+        name = type(provider).__name__
+        try:
+            added = await sync_newsletter(provider)
+            if added:
+                log.info("Added %d users to the %s newsletter", added, name)
+        except Exception:
+            log.exception("%s newsletter sync failed", name)
 
 
 async def _delete_expired_share_links() -> None:
@@ -129,9 +131,9 @@ def start_scheduler(app) -> None:
         id="share-link-cleanup",
         replace_existing=True,
     )
-    from open_webui.utils.newsletter import get_provider
+    from open_webui.utils.newsletter import get_providers
 
-    if get_provider():
+    if get_providers():
         # Daily: a new user waits at most a day, and an address the provider
         # keeps refusing costs one request a day against its rate limit.
         scheduler.add_job(

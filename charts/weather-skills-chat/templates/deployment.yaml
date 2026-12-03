@@ -164,6 +164,16 @@ spec:
                   name: {{ include "weather-skills-chat.secretName" . }}
                   key: {{ .Values.secretKeys.buttondownApiKey | quote }}
                   optional: true
+            - name: RESEND_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "weather-skills-chat.secretName" . }}
+                  key: {{ .Values.secretKeys.resendApiKey | quote }}
+                  optional: true
+            {{- with .Values.newsletter.resendSegmentId }}
+            - name: RESEND_NEWSLETTER_SEGMENT_ID
+              value: {{ . | quote }}
+            {{- end }}
             {{- with .Values.openai.apiBaseUrl }}
             - name: OPENAI_API_BASE_URL
               value: {{ . | quote }}

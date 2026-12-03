@@ -59,6 +59,7 @@ Optional keys on the **same** Secret:
 | `OAUTH_CLIENT_SECRET` | Generic OIDC when `oauth.oidc.clientId` is set |
 | `EMAIL_TOOL_SMTP_PASSWORD` | Built-in `send_email` SMTP password |
 | `BUTTONDOWN_API_KEY` | Adds approved users to the Buttondown newsletter once a day. Set it in production only |
+| `RESEND_API_KEY` | Adds approved users to the Resend segment in `newsletter.resendSegmentId` once a day. Needs a full access key. Set it in production only |
 
 If your Secret uses different field names, override `secretKeys` in values.yaml.
 
@@ -262,6 +263,7 @@ Secret key: `OAUTH_CLIENT_SECRET`. Microsoft and GitHub follow the same pattern 
 | `emailTool.smtpHost` / `smtpPort` / `smtpUsername` / `smtpUseTls` / `fromEmail` | `EMAIL_TOOL_SMTP_HOST` / `EMAIL_TOOL_SMTP_PORT` / `EMAIL_TOOL_SMTP_USERNAME` / `EMAIL_TOOL_SMTP_USE_TLS` / `EMAIL_TOOL_FROM_EMAIL` |
 | `webSearch.enabled` / `engine` | `ENABLE_WEB_SEARCH` / `WEB_SEARCH_ENGINE` |
 | `webSearch.tavilyApiKey` | injects `TAVILY_API_KEY` from the external Secret |
+| `newsletter.resendSegmentId` | `RESEND_NEWSLETTER_SEGMENT_ID` |
 
 Empty strings, empty lists, and `null` omit the env var (UI persist / app default). A boolean `true`/`false` pins that flag.
 
