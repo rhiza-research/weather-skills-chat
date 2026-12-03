@@ -232,7 +232,7 @@ class TestApiKeys(AbstractPostgresTest):
             "skills": ("GET", "/api/v1/skills/", {}),
             "config write": ("POST", "/api/v1/tasks/config/update", {"json": {}}),
             "chats": ("GET", "/api/v1/chats/", {}),
-            "chat tags": ("POST", "/api/v1/chats/tags", {"json": {"name": "x"}}),
+            "chat tags": ("GET", "/api/v1/chats/tags?name=x", {}),
             "folders": ("GET", "/api/v1/folders/", {}),
         }
         allowed = {
@@ -274,12 +274,25 @@ class TestApiKeys(AbstractPostgresTest):
 
     def test_admin_settings_paths_are_real_routes(self):
         from open_webui.main import app
-        from open_webui.models.api_keys import ADMIN_SETTINGS_PATHS, READ_ONLY_POSTS
+        from open_webui.models.api_keys import ADMIN_SETTINGS_PATHS
 
         paths = {getattr(route, "path", None) for route in app.routes}
-        assert (ADMIN_SETTINGS_PATHS | READ_ONLY_POSTS) <= paths, (
-            ADMIN_SETTINGS_PATHS | READ_ONLY_POSTS
-        ) - paths
+        assert ADMIN_SETTINGS_PATHS <= paths, ADMIN_SETTINGS_PATHS - paths
+
+    def test_chats_by_tag_is_a_read_and_the_old_post_still_works(self):
+        from open_webui.models.chats import Chats
+
+        Chats.add_chat_tag_by_id_and_user_id_and_tag_name(
+            self.chat.id, self.user.id, "seed"
+        )
+        key = self._key(["chats:read"])
+        got = self._call(key, "GET", "/api/v1/chats/tags?name=seed")
+        assert [c["id"] for c in got.json()] == [self.chat.id]
+        # The POST alias counts as a write.
+        post = ("POST", "/api/v1/chats/tags")
+        assert self._call(key, *post, json={"name": "seed"}).status_code == 403
+        full = self._call(self._key(["full"]), *post, json={"name": "seed"})
+        assert [c["id"] for c in full.json()] == [self.chat.id]
 
 
 class ApiKeysMigrationTest(unittest.TestCase):

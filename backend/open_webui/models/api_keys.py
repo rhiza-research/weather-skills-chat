@@ -81,8 +81,6 @@ ADMIN_SETTINGS_PATHS = {
     "/api/v1/evaluations/config",
     "/api/webhook",
 }
-# Lookups that take their filter as a POST body.
-READ_ONLY_POSTS = {"/api/v1/chats/tags"}
 
 # The id of the key BOOTSTRAP_ADMIN_API_KEY sets, so a changed value replaces it.
 BOOTSTRAP_KEY_ID = "bootstrap-admin"
@@ -105,8 +103,7 @@ def generate_key() -> str:
 def required_scope(route_path: Optional[str], tags: list[str], method: str):
     """The scope a limited key needs for a request, or None if only full access
     covers it."""
-    reads = method in ("GET", "HEAD") or route_path in READ_ONLY_POSTS
-    access = "read" if reads else "write"
+    access = "read" if method in ("GET", "HEAD") else "write"
     if route_path in ADMIN_SETTINGS_PATHS:
         return f"admin:{access}"
     for tag in tags:

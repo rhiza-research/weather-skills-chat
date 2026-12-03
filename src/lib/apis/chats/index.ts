@@ -461,17 +461,14 @@ export const getPinnedChatList = async (token: string = '') => {
 export const getChatListByTagName = async (token: string = '', tagName: string) => {
 	let error = null;
 
-	const res = await fetch(`${WEBUI_API_BASE_URL}/chats/tags`, {
-		method: 'POST',
+	const query = new URLSearchParams({ name: tagName });
+	const res = await fetch(`${WEBUI_API_BASE_URL}/chats/tags?${query}`, {
+		method: 'GET',
 		headers: {
 			Accept: 'application/json',
-			'Content-Type': 'application/json',
 			...organizationHeaders(),
 			...(token && { authorization: `Bearer ${token}` })
-		},
-		body: JSON.stringify({
-			name: tagName
-		})
+		}
 	})
 		.then(async (res) => {
 			if (!res.ok) throw await parseApiError(res);

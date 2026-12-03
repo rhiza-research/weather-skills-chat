@@ -82,7 +82,7 @@ def import_into(local, container):
     # Admin settings are changed in the platform organization; chats go to the admin's own.
     call(local, "/api/v1/configs/import", token, {"config": settings}, headers=PLATFORM)
 
-    chats = staging("/api/v1/chats/tags", {"name": SEED_TAG, "skip": 0, "limit": 50})
+    chats = staging(f"/api/v1/chats/tags?name={SEED_TAG}&skip=0&limit=50")
     for listed in chats:
         source = staging(f"/api/v1/chats/{listed['id']}")
         copy = call(
