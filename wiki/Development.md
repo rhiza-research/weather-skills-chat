@@ -110,7 +110,7 @@ scripts/preview.sh up
 
 A stack is removed, with its data and image, once it has served no request for `--idle` minutes. The default is 60, and `--idle=0` keeps the stack until `down`. Running `up` again starts the count over with the `--idle` it is given.
 
-`up` reads the staging admin's API key from the secret `weather-skills-chat-staging-api-key`, then:
+`up` reads the staging admin's API key from the secret `weather-skills-chat-staging-api-key`. The key needs Read admin settings and Read chats access, or full access, as described on [[API Keys]]. `up` then:
 
 1. Reads staging's platform models and platform skill packs and passes them to the stack as `CATALOG_MODELS` and `SKILL_PACKS`.
 2. Runs `./run-compose.sh --name=NAME --build -q` and waits until the app answers. Skills run on the emulated Kubernetes runners, as on staging, unless the options give another `--isolation`. The first start takes longer while it installs the skill packs.

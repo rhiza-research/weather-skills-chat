@@ -17,18 +17,72 @@ SCOPE_CHATS_READ = "chats:read"
 SCOPE_CHATS_WRITE = "chats:write"
 SCOPE_ARTIFACTS_READ = "artifacts:read"
 SCOPE_ARTIFACTS_WRITE = "artifacts:write"
+SCOPE_USERS_READ = "users:read"
+SCOPE_USERS_WRITE = "users:write"
+SCOPE_ADMIN_READ = "admin:read"
+SCOPE_ADMIN_WRITE = "admin:write"
+# Only platform admins can give a key these, and they stop working if the owner
+# stops being one.
+ADMIN_ONLY_SCOPES = {
+    SCOPE_USERS_READ,
+    SCOPE_USERS_WRITE,
+    SCOPE_ADMIN_READ,
+    SCOPE_ADMIN_WRITE,
+}
 SCOPES = {
     SCOPE_FULL,
     SCOPE_CHATS_READ,
     SCOPE_CHATS_WRITE,
     SCOPE_ARTIFACTS_READ,
     SCOPE_ARTIFACTS_WRITE,
-}
+} | ADMIN_ONLY_SCOPES
 # A scope on chats covers the artifacts of those chats too.
 IMPLIED_SCOPES = {
     SCOPE_CHATS_READ: {SCOPE_ARTIFACTS_READ},
     SCOPE_CHATS_WRITE: {SCOPE_ARTIFACTS_WRITE},
 }
+
+# The scope resource of each router tag. Routes outside these need full access.
+TAG_RESOURCES = {
+    "chats": "chats",
+    "artifacts": "artifacts",
+    "users": "users",
+    "groups": "users",
+    "organizations": "users",
+    "invitations": "users",
+    "configs": "admin",
+    "models": "admin",
+    "skills": "admin",
+}
+# Admin settings routes in routers that also serve other things.
+ADMIN_SETTINGS_PATHS = {
+    "/api/v1/auths/admin/config",
+    "/api/v1/auths/admin/config/ldap",
+    "/api/v1/auths/admin/config/ldap/server",
+    "/api/v1/audio/config",
+    "/api/v1/audio/config/update",
+    "/api/v1/images/config",
+    "/api/v1/images/config/update",
+    "/api/v1/images/config/url/verify",
+    "/api/v1/images/image/config",
+    "/api/v1/images/image/config/update",
+    "/api/v1/retrieval/config",
+    "/api/v1/retrieval/config/update",
+    "/api/v1/retrieval/embedding",
+    "/api/v1/retrieval/embedding/update",
+    "/api/v1/retrieval/reranking",
+    "/api/v1/retrieval/reranking/update",
+    "/openai/config",
+    "/openai/config/update",
+    "/ollama/config",
+    "/ollama/config/update",
+    "/api/v1/tasks/config",
+    "/api/v1/tasks/config/update",
+    "/api/v1/evaluations/config",
+    "/api/webhook",
+}
+# Lookups that take their filter as a POST body.
+READ_ONLY_POSTS = {"/api/v1/chats/tags"}
 
 # The id of the key BOOTSTRAP_ADMIN_API_KEY sets, so a changed value replaces it.
 BOOTSTRAP_KEY_ID = "bootstrap-admin"
@@ -48,8 +102,23 @@ def generate_key() -> str:
     return f"sk-{secrets.token_urlsafe(32)}"
 
 
-def scopes_allow(scopes: list[str], needed: Optional[str]) -> bool:
+def required_scope(route_path: Optional[str], tags: list[str], method: str):
+    """The scope a limited key needs for a request, or None if only full access
+    covers it."""
+    reads = method in ("GET", "HEAD") or route_path in READ_ONLY_POSTS
+    access = "read" if reads else "write"
+    if route_path in ADMIN_SETTINGS_PATHS:
+        return f"admin:{access}"
+    for tag in tags:
+        if tag in TAG_RESOURCES:
+            return f"{TAG_RESOURCES[tag]}:{access}"
+    return None
+
+
+def scopes_allow(scopes: list[str], needed: Optional[str], is_admin: bool) -> bool:
     """needed is None for a request no limited scope covers."""
+    if not is_admin:
+        scopes = [s for s in scopes if s not in ADMIN_ONLY_SCOPES]
     if SCOPE_FULL in scopes:
         return True
     granted = set(scopes)

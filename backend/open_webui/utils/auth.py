@@ -12,7 +12,12 @@ import pytz
 from pytz import UTC
 from typing import Optional, Union, List, Dict
 
-from open_webui.models.api_keys import ApiKeys, scopes_allow
+from open_webui.models.api_keys import (
+    ADMIN_ONLY_SCOPES,
+    ApiKeys,
+    required_scope,
+    scopes_allow,
+)
 from open_webui.models.users import Users
 from open_webui.utils.misc import parse_duration
 
@@ -256,18 +261,17 @@ def _with_effective_role(user, request: Request):
 
 
 def required_key_scope(request: Request) -> Optional[str]:
-    """The scope a limited key needs for this request: the route's resource
-    (from its router tag) and whether the method reads or writes. None means
-    only a full-access key may make it."""
-    tags = getattr(request.scope.get("route"), "tags", None) or []
-    for resource in ("chats", "artifacts"):
-        if resource in tags:
-            access = "read" if request.method in ("GET", "HEAD") else "write"
-            return f"{resource}:{access}"
-    return None
+    route = request.scope.get("route")
+    return required_scope(
+        getattr(route, "path", None),
+        getattr(route, "tags", None) or [],
+        request.method,
+    )
 
 
 def get_current_user_by_api_key(api_key: str, request: Request):
+    from open_webui.utils.organizations import is_platform_admin
+
     key = ApiKeys.get_by_key(api_key)
     user = Users.get_user_by_id(key.user_id) if key and not key.expired else None
     if user is None:
@@ -275,7 +279,10 @@ def get_current_user_by_api_key(api_key: str, request: Request):
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail=ERROR_MESSAGES.INVALID_TOKEN,
         )
-    if not scopes_allow(key.scopes, required_key_scope(request)):
+    needed = required_key_scope(request)
+    # Only a limited key's admin scopes need the owner's admin status checked.
+    is_admin = bool(set(key.scopes) & ADMIN_ONLY_SCOPES) and is_platform_admin(user.id)
+    if not scopes_allow(key.scopes, needed, is_admin):
         raise HTTPException(
             status.HTTP_403_FORBIDDEN, detail=ERROR_MESSAGES.API_KEY_SCOPE_NOT_ALLOWED
         )
