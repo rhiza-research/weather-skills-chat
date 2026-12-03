@@ -103,7 +103,7 @@
 <ArchivedChatsModal bind:show={showArchivedChatsModal} on:change={handleArchivedChatsChange} />
 
 <div class="flex flex-col h-full justify-between space-y-3 text-sm">
-	<div class="settings-pane space-y-2">
+	<div class="settings-pane -ml-3 space-y-2">
 		<div class="flex flex-col">
 			<input
 				id="chat-import-input"
@@ -119,7 +119,7 @@
 					chatImportInputElement.click();
 				}}
 			>
-				<div class=" self-center mr-3">
+				<div class=" self-center">
 					<svg
 						xmlns="http://www.w3.org/2000/svg"
 						viewBox="0 0 16 16"
@@ -141,7 +141,7 @@
 					exportChats();
 				}}
 			>
-				<div class=" self-center mr-3">
+				<div class=" self-center">
 					<svg
 						xmlns="http://www.w3.org/2000/svg"
 						viewBox="0 0 16 16"
@@ -159,7 +159,7 @@
 			</button>
 		</div>
 
-		<hr class="border-line my-2" />
+		<hr class="border-line my-2 ml-3" />
 
 		<div class="flex flex-col">
 			<button
@@ -168,7 +168,7 @@
 					showArchivedChatsModal = true;
 				}}
 			>
-				<div class=" self-center mr-3">
+				<div class=" self-center">
 					<svg
 						xmlns="http://www.w3.org/2000/svg"
 						viewBox="0 0 24 24"
@@ -189,8 +189,8 @@
 			</button>
 
 			{#if showArchiveConfirm}
-				<div class="flex justify-between rounded-md items-center py-2 px-4 w-full transition">
-					<div class="flex items-center space-x-3">
+				<div class="flex justify-between rounded-md items-center py-2 px-3 w-full transition">
+					<div class="flex items-center space-x-2">
 						<ArchiveBoxSolid className="size-4" />
 						<span>{$i18n.t('Are you sure?')}</span>
 					</div>
@@ -222,7 +222,7 @@
 						showArchiveConfirm = true;
 					}}
 				>
-					<div class=" self-center mr-3">
+					<div class=" self-center">
 						<svg
 							xmlns="http://www.w3.org/2000/svg"
 							viewBox="0 0 24 24"
@@ -244,8 +244,8 @@
 			{/if}
 
 			{#if showDeleteConfirm}
-				<div class="flex justify-between rounded-md items-center py-2 px-4 w-full transition">
-					<div class="flex items-center space-x-3">
+				<div class="flex justify-between rounded-md items-center py-2 px-3 w-full transition">
+					<div class="flex items-center space-x-2">
 						<ArchiveBoxSolid className="size-4" />
 						<span>{$i18n.t('Are you sure?')}</span>
 					</div>
@@ -277,7 +277,7 @@
 						showDeleteConfirm = true;
 					}}
 				>
-					<div class=" self-center mr-3">
+					<div class=" self-center">
 						<svg
 							xmlns="http://www.w3.org/2000/svg"
 							viewBox="0 0 16 16"

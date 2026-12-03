@@ -191,9 +191,7 @@
 				checked={speechAutoSend === true}
 				on:click={toggleSpeechAutoSend}
 			/>
-		</div>
 
-		<div>
 			<h3 class="setting-group">{$i18n.t('TTS Settings')}</h3>
 
 			<SettingRow label={$i18n.t('Text-to-Speech Engine')}>

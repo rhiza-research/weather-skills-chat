@@ -2,8 +2,8 @@
 
 Tasks without one run in UTC.
 
-Revision ID: x4y5z6a7b8c9
-Revises: w3x4y5z6a7b8
+Revision ID: e7f8a9b0c1d2
+Revises: z6a7b8c9d0e1
 Create Date: 2026-12-01 00:00:00.000000
 
 """
@@ -11,8 +11,8 @@ Create Date: 2026-12-01 00:00:00.000000
 from alembic import op
 import sqlalchemy as sa
 
-revision = "x4y5z6a7b8c9"
-down_revision = "w3x4y5z6a7b8"
+revision = "e7f8a9b0c1d2"
+down_revision = "z6a7b8c9d0e1"
 branch_labels = None
 depends_on = None
 

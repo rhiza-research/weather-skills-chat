@@ -358,16 +358,16 @@
 		<div
 			class="flex flex-col lg:flex-row w-full {layout === 'page'
 				? 'h-full pb-2 lg:space-x-4'
-				: 'px-4 pt-1 pb-4 md:space-x-4'}"
+				: 'px-4 pt-1 pb-4 lg:space-x-4'}"
 		>
 			<div
 				id="settings-tabs-container"
-				class="tabs flex flex-row overflow-x-auto gap-2.5 lg:gap-1 lg:flex-col flex-1 lg:flex-none lg:w-40 dark:text-gray-200 text-sm font-medium text-left mb-1 lg:mb-0 {layout ===
+				class="tabs flex flex-row overflow-x-auto gap-2.5 lg:gap-1 lg:flex-col flex-1 lg:flex-none lg:w-40 dark:text-gray-200 text-sm font-medium text-left mb-3 lg:mb-0 {layout ===
 				'modal'
 					? '-translate-y-1'
 					: 'scrollbar-none'}"
 			>
-				<div class="hidden md:flex w-full rounded-xl -mb-1 px-2 gap-2" id="settings-search">
+				<div class="hidden md:flex w-full rounded-xl px-2 gap-2" id="settings-search">
 					<div class="self-center rounded-l-xl bg-transparent">
 						<Search className="size-4" />
 					</div>
@@ -482,7 +482,7 @@
 				{/if}
 			</div>
 			<div
-				class="flex-1 {layout === 'page'
+				class="flex-1 pl-2 lg:pl-0 {layout === 'page'
 					? 'mt-1 lg:mt-0 overflow-y-scroll min-h-0'
 					: 'md:min-h-[32rem] max-h-[32rem]'}"
 			>
