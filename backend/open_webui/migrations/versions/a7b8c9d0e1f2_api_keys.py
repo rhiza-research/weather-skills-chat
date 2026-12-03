@@ -4,7 +4,7 @@ Each user's existing key becomes a full-access key that expires 365 days
 after this migration, and the plain-text user.api_key column is dropped.
 
 Revision ID: a7b8c9d0e1f2
-Revises: z6a7b8c9d0e1
+Revises: f8a9b0c1d2e3
 Create Date: 2026-12-02 00:00:00.000000
 
 """
@@ -19,7 +19,7 @@ from alembic import op
 import sqlalchemy as sa
 
 revision = "a7b8c9d0e1f2"
-down_revision = "z6a7b8c9d0e1"
+down_revision = "f8a9b0c1d2e3"
 branch_labels = None
 depends_on = None
 
