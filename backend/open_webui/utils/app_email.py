@@ -260,10 +260,11 @@ def deliver_signup_approval(
     sign_in = base or app_name
     subject = f"Welcome to {app_name}"
     training = "🌦️ Weather Skills Training"
+    training_url = "https://rhizaresearch.notion.site/weather-skills-training"
     body = (
         f"Welcome to {app_name}! {approver} approved your signup request. "
         f"You can now sign in at {sign_in}.\n\n"
-        f"Get started: Take our self-paced training to learn how to get the most out of the tool: {training}\n\n"
+        f"Get started: Take our self-paced training to learn how to get the most out of the tool: {training} ({training_url})\n\n"
         f"Stay in the loop: You’ve been added to the {app_name} newsletter. "
         "It goes out every two weeks with updates on new features, bug fixes, and more. "
         "You can unsubscribe at any time.\n\n"
@@ -286,7 +287,7 @@ def deliver_signup_approval(
         + f"<p>Welcome to {html.escape(app_name)}! {html.escape(approver)} approved your signup request. "
         + f"You can now sign in at {sign_in_html}.</p>"
         + "<p><strong>Get started:</strong> Take our self-paced training to learn how to get the most out of the tool: "
-        + f"{html.escape(training)}</p>"
+        + f'<a href="{training_url}">{html.escape(training)}</a></p>'
         + f"<p><strong>Stay in the loop:</strong> You’ve been added to the {html.escape(app_name)} newsletter. "
         + "It goes out every two weeks with updates on new features, bug fixes, and more. "
         + "You can unsubscribe at any time.</p>"
