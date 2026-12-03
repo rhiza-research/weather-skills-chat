@@ -3,6 +3,7 @@ import resourcesToBackend from 'i18next-resources-to-backend';
 import LanguageDetector from 'i18next-browser-languagedetector';
 import type { i18n as i18nType } from 'i18next';
 import { writable } from 'svelte/store';
+import languages from './locales/languages.json';
 
 const createI18nStore = (i18n: i18nType) => {
 	const i18nWritable = writable(i18n);
@@ -38,6 +39,11 @@ const createIsLoadingStore = (i18n: i18nType) => {
 };
 
 export const initI18n = (defaultLocale?: string | undefined) => {
+	// Locale folders left out of languages.json are kept for later but never load.
+	const supportedLngs = languages.map((language) => language.code);
+	// A saved choice that has left the picker gives way to the browser's languages.
+	if (defaultLocale && !supportedLngs.includes(defaultLocale)) defaultLocale = undefined;
+
 	let detectionOrder = defaultLocale
 		? ['querystring', 'localStorage']
 		: ['querystring', 'localStorage', 'navigator'];
@@ -57,6 +63,7 @@ export const initI18n = (defaultLocale?: string | undefined) => {
 				lookupQuerystring: 'lang',
 				lookupLocalStorage: 'locale'
 			},
+			supportedLngs,
 			fallbackLng: {
 				default: fallbackDefaultLocale
 			},
@@ -74,10 +81,7 @@ export const initI18n = (defaultLocale?: string | undefined) => {
 const i18n = createI18nStore(i18next);
 const isLoadingStore = createIsLoadingStore(i18next);
 
-export const getLanguages = async () => {
-	const languages = (await import(`./locales/languages.json`)).default;
-	return languages;
-};
+export const getLanguages = async () => languages;
 export const changeLanguage = (lang: string) => {
 	document.documentElement.setAttribute('lang', lang);
 	i18next.changeLanguage(lang);

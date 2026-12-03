@@ -17,6 +17,7 @@
 - [[Queued Messages]]
 - [[Chat Compaction]]
 - [[Notifications]]
+- [[Languages]]
 - [[Banners]]
 - [[Getting Help]]
 - [[Welcome Tour]]
