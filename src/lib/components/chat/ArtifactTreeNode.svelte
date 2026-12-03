@@ -13,6 +13,7 @@
 	import ProvenanceStamp from '../icons/ProvenanceStamp.svelte';
 	import ChevronDown from '../icons/ChevronDown.svelte';
 	import ChevronRight from '../icons/ChevronRight.svelte';
+	import FolderOpen from '../icons/FolderOpen.svelte';
 	import ArrowsPointingOut from '../icons/ArrowsPointingOut.svelte';
 	import ArrowDownTray from '../icons/ArrowDownTray.svelte';
 	import Spinner from '../common/Spinner.svelte';
@@ -138,6 +139,7 @@
 				{:else}
 					<ChevronRight className="size-3 shrink-0 text-subtle" />
 				{/if}
+				<FolderOpen className="size-3.5 shrink-0" />
 				<span class="truncate min-w-0" title={node.name}>{node.name}</span>
 				<span class="text-subtle shrink-0">{kindLabel(file)}</span>
 			</button>
