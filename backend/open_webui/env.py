@@ -117,6 +117,12 @@ WEBUI_HELP_EMAIL = (
     os.environ.get("WEBUI_HELP_EMAIL", "").strip() or "help@weather-skills.org"
 )
 
+# When both are set, approved users are added to this Resend segment once a day.
+RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "").strip()
+RESEND_NEWSLETTER_SEGMENT_ID = os.environ.get(
+    "RESEND_NEWSLETTER_SEGMENT_ID", ""
+).strip()
+
 TRUSTED_SIGNATURE_KEY = os.environ.get("TRUSTED_SIGNATURE_KEY", "")
 
 ####################################

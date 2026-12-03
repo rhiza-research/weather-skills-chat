@@ -19,6 +19,7 @@
 - [[Notifications]]
 - [[Languages]]
 - [[Banners]]
+- [[Newsletter]]
 - [[Getting Help]]
 - [[Welcome Tour]]
 - [[Tracing]]

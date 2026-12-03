@@ -88,6 +88,17 @@ def remove_automation_job(automation_id: str) -> None:
         scheduler.remove_job(job_id)
 
 
+async def _sync_newsletter() -> None:
+    from open_webui.utils.newsletter import get_provider, sync_newsletter
+
+    try:
+        added = await sync_newsletter(get_provider())
+        if added:
+            log.info("Added %d users to the newsletter", added)
+    except Exception:
+        log.exception("Newsletter sync failed")
+
+
 async def _delete_expired_share_links() -> None:
     from open_webui.models.chats import Chats
     from open_webui.utils.artifacts import empty_trash
@@ -118,6 +129,18 @@ def start_scheduler(app) -> None:
         id="share-link-cleanup",
         replace_existing=True,
     )
+    from open_webui.utils.newsletter import get_provider
+
+    if get_provider():
+        # Daily: a new user waits at most a day, and each run reads every
+        # contact the provider holds.
+        scheduler.add_job(
+            _sync_newsletter,
+            trigger="cron",
+            hour=3,
+            id="newsletter-sync",
+            replace_existing=True,
+        )
     # A run left running by a restart will never finish. This holds only while
     # one process runs tasks: with more, another one may still be running it.
     interrupted = AutomationRuns.mark_interrupted()
