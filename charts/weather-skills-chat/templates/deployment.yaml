@@ -158,6 +158,12 @@ spec:
                   name: {{ include "weather-skills-chat.secretName" . }}
                   key: {{ .Values.secretKeys.emailToolSmtpPassword | quote }}
                   optional: true
+            - name: BUTTONDOWN_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "weather-skills-chat.secretName" . }}
+                  key: {{ .Values.secretKeys.buttondownApiKey | quote }}
+                  optional: true
             {{- with .Values.openai.apiBaseUrl }}
             - name: OPENAI_API_BASE_URL
               value: {{ . | quote }}

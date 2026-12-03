@@ -58,6 +58,7 @@ Optional keys on the **same** Secret:
 | `GITHUB_CLIENT_SECRET` | GitHub OAuth when `oauth.github.clientId` is set |
 | `OAUTH_CLIENT_SECRET` | Generic OIDC when `oauth.oidc.clientId` is set |
 | `EMAIL_TOOL_SMTP_PASSWORD` | Built-in `send_email` SMTP password |
+| `BUTTONDOWN_API_KEY` | Adds approved users to the Buttondown newsletter once a day. Set it in production only |
 
 If your Secret uses different field names, override `secretKeys` in values.yaml.
 
