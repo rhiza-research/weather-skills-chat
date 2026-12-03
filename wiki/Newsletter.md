@@ -4,7 +4,7 @@ The app can add its users to an email newsletter list kept in [Resend](https://r
 
 ## Who is added
 
-Once a day the app compares its users with the segment and adds every user who is not in it. This covers the people who already had an account when the sync was turned on and everyone who joins later.
+Each time the app starts, and once a day after that, it compares its users with the segment and adds every user who is not in it. This covers the people who already had an account when the sync was turned on and everyone who joins later.
 
 - An account waiting for approval (see [[Requesting Access]]) is added after it is approved.
 - A user is added as a subscribed contact. They are not sent an email asking them to confirm.

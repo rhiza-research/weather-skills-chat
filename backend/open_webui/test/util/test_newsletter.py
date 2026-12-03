@@ -1,13 +1,14 @@
 """Approved users the newsletter list has never held are added to it, once."""
 
 import unittest
+from datetime import datetime, timedelta
 from types import SimpleNamespace
 from unittest.mock import patch
 
 from aiohttp import web
 from aiohttp.test_utils import TestServer
 
-from open_webui.utils import newsletter
+from open_webui.utils import automation_scheduler, newsletter
 
 
 def _user(email, role="user"):
@@ -276,3 +277,39 @@ class ProviderChoiceTest(unittest.TestCase):
         self.assertIsNone(self._provider(key="k"))
         self.assertIsNone(self._provider(segment="s"))
         self.assertIsInstance(self._provider(key="k", segment="s"), newsletter.Resend)
+
+
+class ScheduleTest(unittest.TestCase):
+    def _start(self, provider):
+        scheduler = automation_scheduler.scheduler
+        self.addCleanup(
+            lambda: scheduler.get_job("newsletter-sync")
+            and scheduler.remove_job("newsletter-sync")
+        )
+        with (
+            patch.object(scheduler, "start"),
+            patch.object(newsletter, "get_provider", return_value=provider),
+            patch.object(
+                automation_scheduler.AutomationRuns, "mark_interrupted", return_value=0
+            ),
+            patch.object(
+                automation_scheduler.Automations,
+                "get_enabled_scheduled",
+                return_value=[],
+            ),
+        ):
+            automation_scheduler.start_scheduler(app=None)
+        return scheduler.get_job("newsletter-sync")
+
+    def test_the_sync_runs_at_startup_and_then_daily_at_three(self):
+        job = self._start(FakeProvider())
+        now = datetime.now(job.next_run_time.tzinfo)
+        self.assertLess(abs(job.next_run_time - now), timedelta(seconds=5))
+        # A late start must not skip the run: the loop is busy at startup.
+        self.assertIsNone(job.misfire_grace_time)
+        following = job.trigger.get_next_fire_time(None, now)
+        self.assertEqual((following.hour, following.minute), (3, 0))
+        self.assertLessEqual(following - now, timedelta(days=1))
+
+    def test_nothing_is_scheduled_when_the_sync_is_off(self):
+        self.assertIsNone(self._start(None))
