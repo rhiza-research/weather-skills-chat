@@ -224,7 +224,8 @@ webui:
   enableSignup: null
   defaultUserRole: pending
 
-# Newsletter sync. Approved users are added to this Resend segment once a day
+# Newsletter sync. Approved users are added to this Resend segment at startup
+# and once a day
 # when the Secret holds RESEND_API_KEY and resendSegmentId is set. Production only.
 newsletter:
   resendSegmentId: ""

@@ -1,5 +1,6 @@
 import asyncio
 import logging
+from datetime import datetime
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
@@ -133,13 +134,18 @@ def start_scheduler(app) -> None:
 
     if get_provider():
         # Daily: a new user waits at most a day, and each run reads every
-        # contact the provider holds.
+        # contact the provider holds. The first run is at startup, so turning
+        # the sync on does not wait for 03:00.
         scheduler.add_job(
             _sync_newsletter,
             trigger="cron",
             hour=3,
             id="newsletter-sync",
             replace_existing=True,
+            next_run_time=datetime.now(scheduler.timezone),
+            # The loop is busy while the app starts; without this a run that
+            # starts over a second late is skipped.
+            misfire_grace_time=None,
         )
     # A run left running by a restart will never finish. This holds only while
     # one process runs tasks: with more, another one may still be running it.
