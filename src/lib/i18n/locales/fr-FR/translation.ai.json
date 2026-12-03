@@ -4303,8 +4303,8 @@
 		},
 		"A scheduled task runs an analysis on a schedule, such as every morning. Get the result right in the chat first, because the task repeats any mistake every time it runs. Scheduled tasks run in your time zone, and each run uses credits. A green status icon means a run finished, not that the result is correct, so check the new file and its date. Turn off scheduled tasks you no longer need with the switch on the Scheduled tasks page.": {
 			"ai_generated": true,
-			"model": "claude-opus-5-5",
-			"translated_at": "2026-12-01T23:37:18Z"
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-03T01:06:56Z"
 		},
 		"Add your own files, such as a CSV of station rainfall or a NetCDF forecast. In a private chat only you can see them. In a shared chat, everyone in your organization can.": {
 			"ai_generated": true,
