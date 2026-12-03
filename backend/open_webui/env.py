@@ -117,8 +117,6 @@ WEBUI_HELP_EMAIL = (
     os.environ.get("WEBUI_HELP_EMAIL", "").strip() or "help@weather-skills.org"
 )
 
-# When set, approved users are added to this Buttondown newsletter once a day.
-BUTTONDOWN_API_KEY = os.environ.get("BUTTONDOWN_API_KEY", "").strip()
 # When both are set, approved users are added to this Resend segment once a day.
 RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "").strip()
 RESEND_NEWSLETTER_SEGMENT_ID = os.environ.get(

@@ -72,84 +72,6 @@ class SyncTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(added, 0)
 
 
-class ButtondownTest(unittest.IsolatedAsyncioTestCase):
-    """Against a local server that answers as Buttondown's API spec describes."""
-
-    async def asyncSetUp(self):
-        self.requests = []
-        self.post_reply = (201, {"email_address": "x"})
-
-        async def list_subscribers(request):
-            self.requests.append(request)
-            page = int(request.query["page"])
-            pages = {
-                1: (["A@example.com", "b@example.com"], "more"),
-                2: (["gone@example.com"], None),
-            }
-            emails, next_url = pages[page]
-            return web.json_response(
-                {
-                    "results": [{"email_address": e} for e in emails],
-                    "next": next_url,
-                    "count": 3,
-                }
-            )
-
-        async def create_subscriber(request):
-            self.requests.append(request)
-            self.body = await request.json()
-            status, body = self.post_reply
-            return web.json_response(body, status=status)
-
-        app = web.Application()
-        app.router.add_get("/subscribers", list_subscribers)
-        app.router.add_post("/subscribers", create_subscriber)
-        self.server = TestServer(app)
-        await self.server.start_server()
-        self.addAsyncCleanup(self.server.close)
-        self.provider = newsletter.Buttondown("key-1")
-        self.provider.URL = str(self.server.make_url("/subscribers"))
-
-    async def test_lists_every_page_in_lower_case(self):
-        self.assertEqual(
-            await self.provider.list_emails(),
-            {"a@example.com", "b@example.com", "gone@example.com"},
-        )
-        self.assertEqual(self.requests[0].headers["Authorization"], "Token key-1")
-
-    async def test_subscribes_without_confirmation_or_collision_header(self):
-        await self.provider.subscribe("new@example.com")
-        self.assertEqual(
-            self.body, {"email_address": "new@example.com", "type": "regular"}
-        )
-        headers = self.requests[0].headers
-        self.assertEqual(headers["Authorization"], "Token key-1")
-        self.assertNotIn("X-Buttondown-Collision-Behavior", headers)
-
-    async def test_an_existing_address_is_refused(self):
-        self.post_reply = (400, {"code": "email_already_exists", "detail": "x"})
-        with self.assertRaises(newsletter.Rejected):
-            await self.provider.subscribe("old@example.com")
-
-    async def test_rate_limits_are_recognised(self):
-        for reply in [
-            (429, {"detail": "slow down"}),
-            (400, {"code": "rate_limited", "detail": "x"}),
-            (400, {"code": "newsletter_not_accepting_subscribers", "detail": "x"}),
-        ]:
-            self.post_reply = reply
-            with self.assertRaises(newsletter.RateLimited, msg=reply):
-                await self.provider.subscribe("new@example.com")
-
-    async def test_other_failures_raise(self):
-        self.post_reply = (401, {"detail": "bad key"})
-        with self.assertRaises(Exception) as caught:
-            await self.provider.subscribe("new@example.com")
-        self.assertNotIsInstance(
-            caught.exception, (newsletter.Rejected, newsletter.RateLimited)
-        )
-
-
 class ResendTest(unittest.IsolatedAsyncioTestCase):
     """Against a local server that behaves as the live Resend API was seen to:
     creating a contact it already holds resets the unsubscribed flag, addresses
@@ -342,22 +264,15 @@ class ResendTest(unittest.IsolatedAsyncioTestCase):
 
 
 class ProviderChoiceTest(unittest.TestCase):
-    def _providers(self, buttondown="", resend="", segment=""):
+    def _provider(self, key="", segment=""):
         with (
-            patch.object(newsletter, "BUTTONDOWN_API_KEY", buttondown),
-            patch.object(newsletter, "RESEND_API_KEY", resend),
+            patch.object(newsletter, "RESEND_API_KEY", key),
             patch.object(newsletter, "RESEND_NEWSLETTER_SEGMENT_ID", segment),
         ):
-            return [type(p) for p in newsletter.get_providers()]
+            return newsletter.get_provider()
 
-    def test_each_newsletter_that_is_set_up_is_synced(self):
-        self.assertEqual(self._providers(), [])
-        self.assertEqual(self._providers(buttondown="k"), [newsletter.Buttondown])
-        self.assertEqual(self._providers(resend="k", segment="s"), [newsletter.Resend])
-        self.assertEqual(
-            self._providers(buttondown="k", resend="k", segment="s"),
-            [newsletter.Buttondown, newsletter.Resend],
-        )
-
-    def test_resend_needs_a_segment(self):
-        self.assertEqual(self._providers(resend="k"), [])
+    def test_the_sync_is_off_unless_the_key_and_segment_are_both_set(self):
+        self.assertIsNone(self._provider())
+        self.assertIsNone(self._provider(key="k"))
+        self.assertIsNone(self._provider(segment="s"))
+        self.assertIsInstance(self._provider(key="k", segment="s"), newsletter.Resend)

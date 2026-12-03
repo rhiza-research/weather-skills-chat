@@ -18,7 +18,7 @@ strategy:
 #   DATABASE_URL, LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY, OPENAI_API_KEY,
 #   BOOTSTRAP_ADMIN_PASSWORD, GOOGLE_CLIENT_SECRET, MICROSOFT_CLIENT_SECRET,
 #   GITHUB_CLIENT_SECRET, OAUTH_CLIENT_SECRET, EMAIL_TOOL_SMTP_PASSWORD,
-#   TAVILY_API_KEY, SECRETS_ENCRYPTION_KEY, BUTTONDOWN_API_KEY, RESEND_API_KEY
+#   TAVILY_API_KEY, SECRETS_ENCRYPTION_KEY, RESEND_API_KEY
 secretName: ""
 
 # Override Secret data key names if your Secret uses different field names.
@@ -36,7 +36,6 @@ secretKeys:
   emailToolSmtpPassword: EMAIL_TOOL_SMTP_PASSWORD
   tavilyApiKey: TAVILY_API_KEY
   secretsEncryptionKey: SECRETS_ENCRYPTION_KEY
-  buttondownApiKey: BUTTONDOWN_API_KEY
   resendApiKey: RESEND_API_KEY
 
 image:
@@ -225,9 +224,8 @@ webui:
   enableSignup: null
   defaultUserRole: pending
 
-# Newsletter sync. Approved users are added to each newsletter that is set up:
-# Buttondown when the Secret holds BUTTONDOWN_API_KEY, Resend when the Secret
-# holds RESEND_API_KEY and resendSegmentId is set. Production only.
+# Newsletter sync. Approved users are added to this Resend segment once a day
+# when the Secret holds RESEND_API_KEY and resendSegmentId is set. Production only.
 newsletter:
   resendSegmentId: ""
 
