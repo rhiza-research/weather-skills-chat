@@ -52,6 +52,7 @@ class ArtifactRoutesTest(unittest.TestCase):
         app = FastAPI()
         app.include_router(artifacts_router.router, prefix="/api/v1/chats")
         app.dependency_overrides[get_verified_user] = lambda: MagicMock(id="u1")
+        app.dependency_overrides[artifacts_router.file_read_access] = lambda: None
         for exc in (StarletteHTTPException, RequestValidationError):
             app.add_exception_handler(exc, artifacts_router.artifact_link_exception_handler)
         self.app = app
@@ -130,7 +131,8 @@ class ArtifactRoutesTest(unittest.TestCase):
             artifacts_router.view_html_artifact,
             artifacts_router.get_artifact_archive,
             artifacts_router.get_artifact_size,
-            artifacts_router.zarr_meta,
+            artifacts_router.read_artifact_file,
+            artifacts_router.file_read_access,
         ):
             self.assertFalse(inspect.iscoroutinefunction(handler), handler.__name__)
 

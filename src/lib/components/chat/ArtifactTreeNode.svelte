@@ -18,15 +18,17 @@
 	import ArrowDownTray from '../icons/ArrowDownTray.svelte';
 	import Spinner from '../common/Spinner.svelte';
 	import DocumentDuplicate from '../icons/DocumentDuplicate.svelte';
+	import CommandLine from '../icons/CommandLine.svelte';
 	import Tooltip from '../common/Tooltip.svelte';
 	import ConfirmDialog from '../common/ConfirmDialog.svelte';
 	import {
 		getArtifactArchiveUrl,
 		getArtifactContentUrl,
 		getArtifactSize,
-		getArtifactViewUrl
+		getArtifactViewUrl,
+		zarrPythonSnippet
 	} from '$lib/apis/artifacts';
-	import { chatId, user } from '$lib/stores';
+	import { chatId, sharedChatId, user } from '$lib/stores';
 	import { copyToClipboard, formatFileSize } from '$lib/utils';
 	import { toast } from 'svelte-sonner';
 
@@ -102,6 +104,11 @@
 			kind === 'html' ? getArtifactViewUrl($chatId, path) : getArtifactContentUrl($chatId, path);
 		const url = new URL(href, window.location.origin).href;
 		if (await copyToClipboard(url)) toast.success($i18n.t('Copied link to clipboard'));
+	};
+
+	const copyPython = async (path: string) => {
+		if (await copyToClipboard(zarrPythonSnippet($chatId, path)))
+			toast.success($i18n.t('Copied Python code to clipboard'));
 	};
 
 	// The stamp and the crumbs open the provenance in the panel's top viewer.
@@ -194,6 +201,19 @@
 							on:click={openProvenance}
 						>
 							<ProvenanceStamp className="size-3.5" />
+						</button>
+					</Tooltip>
+				{/if}
+				<!-- Share links have no chunk route: the code reads the chat with the user's API key. -->
+				{#if $user && $chatId !== $sharedChatId}
+					<Tooltip content={$i18n.t('Copy code to open in Python')}>
+						<button
+							type="button"
+							class={iconButton}
+							aria-label={$i18n.t('Copy code to open in Python')}
+							on:click={() => copyPython(file.path)}
+						>
+							<CommandLine className="size-3.5" />
 						</button>
 					</Tooltip>
 				{/if}

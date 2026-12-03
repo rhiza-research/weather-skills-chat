@@ -14,7 +14,7 @@ The file list shows every file and folder in the chat. Some kinds of entries are
 - HTML pages, such as interactive Plotly figures, which open in the side panel and full screen, where the user can zoom and hover. They run in a sandbox: the page cannot read the user's login or act in the chat as them. A Plotly figure saved with `include_plotlyjs='cdn'` is a few kilobytes and loads plotly.js from Plotly's CDN in the user's browser. In a reply, a markdown link to an HTML file, such as `[SST](plots/sst.html)`, opens it full screen, and image syntax, such as `![SST](plots/sst.html)`, shows it in the message.
 - Zarr stores, the gridded datasets most weather skills read and write. A Zarr store is shown as one entry, not as the folders inside it.
 
-Each file in the list has icon buttons beside its name: Open and Copy link for images and HTML pages, and Download for every file, folder, and Zarr store. Hovering over an icon names it. Copy link copies an address that opens the file in a browser tab for anyone signed in who can read the chat's files. Opening a copied link that is malformed, whose file, chat, or share link no longer exists, or that the signed-in person cannot read, shows a message saying the item does not exist and goes to the home page. A dead link copied from a share link does the same for someone not signed in, ending on the sign-in page. Opening a copied chat link without being signed in asks the person to sign in and then opens the file.
+Each file in the list has icon buttons beside its name: Open and Copy link for images and HTML pages, Copy code to open in Python for Zarr stores (see [Reading a chat's files from scripts](#reading-a-chats-files-from-scripts)), and Download for every file, folder, and Zarr store. Hovering over an icon names it. Copy link copies an address that opens the file in a browser tab for anyone signed in who can read the chat's files. Opening a copied link that is malformed, whose file, chat, or share link no longer exists, or that the signed-in person cannot read, shows a message saying the item does not exist and goes to the home page. A dead link copied from a share link does the same for someone not signed in, ending on the sign-in page. Opening a copied chat link without being signed in asks the person to sign in and then opens the file.
 
 A long name is cut short in the list; hovering over it shows the full name. The name of the open file is shown in full above the list.
 
@@ -32,6 +32,16 @@ The provenance shows first as a graph, read left to right: the data each step st
 `tar.gz` archive downloads have a size limit, and so do the files copied into and out of code run in the browser on [[Built-in Tools]]. Without JuiceFS, a folder with many files counts as over these limits.
 
 Anyone who can read a chat can list and download its files. Only the chat's owner can add or change them. Who can read a chat is described on [[Organizations]].
+
+## Reading a chat's files from scripts
+
+A script can read a chat's files over HTTP with an API key from **Settings > Account**, the same way it would read from a plain web file server. Requesting a folder lists what is in it, a missing file is reported as not found, and a script can read part of a file without downloading all of it. Every file is sent as a download, never shown as a page. Names starting with a dot at the top of a chat's files belong to the sandbox and are not served; dot-names further down, such as those inside a Zarr store, are.
+
+A key can read the files of any chat its owner can read. When someone loses access to a chat or deletes their key, a script that is already reading the chat's files can keep reading for up to a minute.
+
+**Copy code to open in Python**, an icon button on each Zarr store in a chat's file list, copies Python code that opens the store with xarray over HTTP. The user pastes in their API key, and the code reads only the parts of the store the script uses. It needs the `xarray`, `zarr`, `fsspec` and `aiohttp` Python packages. The button is not shown on share links.
+
+API keys are on unless an admin turns off `ENABLE_API_KEY`. When an admin limits API keys to a list of endpoints (`ENABLE_API_KEY_ENDPOINT_RESTRICTIONS` and `API_KEY_ALLOWED_ENDPOINTS`), the list must include `/api/v1/chats` for this to work.
 
 ## Copying, sharing, and deleting chats
 
