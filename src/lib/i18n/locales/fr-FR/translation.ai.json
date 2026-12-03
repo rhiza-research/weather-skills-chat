@@ -4301,7 +4301,7 @@
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-12-01T23:37:18Z"
 		},
-		"A scheduled task runs an analysis on a schedule, such as every morning. Get the result right in the chat first, because the task repeats any mistake every time it runs. Schedules use UTC, and each run uses credits. A green status icon means a run finished, not that the result is correct, so check the new file and its date. Turn off scheduled tasks you no longer need with the switch on the Scheduled tasks page.": {
+		"A scheduled task runs an analysis on a schedule, such as every morning. Get the result right in the chat first, because the task repeats any mistake every time it runs. Schedules use your time zone, and each run uses credits. A green status icon means a run finished, not that the result is correct, so check the new file and its date. Turn off scheduled tasks you no longer need with the switch on the Scheduled tasks page.": {
 			"ai_generated": true,
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-12-01T23:37:18Z"
