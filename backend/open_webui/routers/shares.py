@@ -120,9 +120,3 @@ def get_share_artifact_archive(
     _require_live_share(share_id)
     _require_sign_in_to_zip(user)
     return artifacts.get_artifact_archive(share_id, path, format, user=None)
-
-
-@router.get("/{share_id}/artifacts/zarr/meta")
-def get_share_zarr_meta(share_id: str, path: str):
-    _require_live_share(share_id)
-    return artifacts.zarr_meta(share_id, path, user=None)

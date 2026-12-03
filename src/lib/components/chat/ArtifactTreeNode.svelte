@@ -206,11 +206,11 @@
 				{/if}
 				<!-- Share links have no chunk route: the code reads the chat with the user's API key. -->
 				{#if $user && $chatId !== $sharedChatId}
-					<Tooltip content={$i18n.t('Open in Python')}>
+					<Tooltip content={$i18n.t('Copy code to open in Python')}>
 						<button
 							type="button"
 							class={iconButton}
-							aria-label={$i18n.t('Open in Python')}
+							aria-label={$i18n.t('Copy code to open in Python')}
 							on:click={() => copyPython(file.path)}
 						>
 							<CommandLine className="size-3.5" />

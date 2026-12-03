@@ -4526,10 +4526,10 @@
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-12-03T00:44:33Z"
 		},
-		"Open in Python": {
+		"Copy code to open in Python": {
 			"ai_generated": true,
 			"model": "claude-opus-5-5",
-			"translated_at": "2026-12-03T00:44:33Z"
+			"translated_at": "2026-12-03T22:46:51Z"
 		}
 	}
 }
