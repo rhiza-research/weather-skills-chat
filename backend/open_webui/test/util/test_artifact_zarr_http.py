@@ -189,7 +189,7 @@ class XarrayOverHttpTest(ZarrHttpBase):
             url, storage_options={"headers": {"Authorization": f"Bearer {KEY}"}}, **kw
         )
 
-    def write(self, rel, consolidated):
+    def write(self, rel, consolidated, zarr_format=3):
         import numpy as np
         import xarray as xr
 
@@ -199,14 +199,18 @@ class XarrayOverHttpTest(ZarrHttpBase):
             attrs={"title": "t"},
         )
         ds.to_zarr(
-            self.root / rel, consolidated=consolidated, encoding={"precip": {"chunks": (2, 5)}}
+            self.root / rel,
+            consolidated=consolidated,
+            zarr_format=zarr_format,
+            encoding={"precip": {"chunks": (2, 5)}},
         )
         return ds
 
-    def test_open_and_slice_consolidated_and_not(self):
-        for rel, consolidated in (("c.zarr", True), ("sub/u.zarr", False)):
+    def test_open_and_slice_v2_and_v3_consolidated_and_not(self):
+        cases = (("v2c.zarr", True, 2), ("sub/v2u.zarr", False, 2), ("v3u.zarr", False, 3))
+        for rel, consolidated, zarr_format in cases:
             with self.subTest(rel=rel):
-                ds = self.write(rel, consolidated)
+                ds = self.write(rel, consolidated, zarr_format)
                 got = self.open(rel, consolidated=consolidated)
                 self.assertEqual(got.attrs["title"], "t")
                 self.assertEqual(
@@ -215,9 +219,9 @@ class XarrayOverHttpTest(ZarrHttpBase):
                 )
 
     def test_missing_chunks_read_as_the_fill_value(self):
-        self.write("m.zarr", True)
-        (self.root / "m.zarr" / "precip" / "0.0").unlink()
-        got = self.open("m.zarr", consolidated=True)
+        self.write("m.zarr", False)
+        (self.root / "m.zarr" / "precip" / "c" / "0" / "0").unlink()
+        got = self.open("m.zarr", consolidated=False)
         self.assertTrue(got.precip.isel(time=0).isnull().all())
 
 
