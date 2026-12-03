@@ -18,6 +18,7 @@ from open_webui.models.auths import (
     UserResponse,
 )
 from open_webui.models.api_keys import (
+    ADMIN_ONLY_SCOPES,
     MAX_TTL_DAYS,
     SCOPE_FULL,
     SCOPES,
@@ -1097,6 +1098,13 @@ async def create_api_key(
         )
     if SCOPE_FULL in scopes:
         scopes = [SCOPE_FULL]
+    from open_webui.utils.organizations import is_platform_admin
+
+    if set(scopes) & ADMIN_ONLY_SCOPES and not is_platform_admin(user.id):
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            detail="Only admins can give a key access to users or admin settings.",
+        )
     key, secret = ApiKeys.create(user.id, name, scopes, form_data.expires_in_days)
     return CreatedApiKey(**key.model_dump(), key=secret)
 

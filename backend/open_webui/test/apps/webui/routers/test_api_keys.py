@@ -37,13 +37,13 @@ class TestApiKeys(AbstractPostgresTest):
         self.user = _new_user()
         self.chat = Chats.insert_new_chat(self.user.id, ChatForm(chat={"title": "t"}))
 
-    def _key(self, scopes, expires_at=None):
+    def _key(self, scopes, expires_at=None, user=None):
         from open_webui.models.api_keys import ApiKeys
 
         key = f"sk-{uuid.uuid4().hex}{uuid.uuid4().hex}"
         ApiKeys.put(
             str(uuid.uuid4()),
-            self.user.id,
+            (user or self.user).id,
             "test",
             key,
             scopes,
@@ -51,14 +51,24 @@ class TestApiKeys(AbstractPostgresTest):
         )
         return key
 
-    def _call(self, key, method, path, **kwargs):
-        return self.fast_api_client.request(
-            method, path, headers={"Authorization": f"Bearer {key}"}, **kwargs
-        )
+    def _call(self, key, method, path, platform=False, **kwargs):
+        headers = {"Authorization": f"Bearer {key}"}
+        if platform:
+            # Admin routes need the platform organization, as staging.py sends.
+            headers["X-Organization-Id"] = "platform"
+        return self.fast_api_client.request(method, path, headers=headers, **kwargs)
 
-    def _create(self, **body):
+    def _platform_admin(self):
+        from open_webui.models.organizations import PLATFORM_ORG_ID, Organizations
+
+        admin = _new_user(role="admin")
+        Organizations.ensure_platform()
+        Organizations.add_member(PLATFORM_ORG_ID, admin.id, "admin")
+        return admin
+
+    def _create(self, user=None, **body):
         body = {"name": "CI", "scopes": ["chats:read"], "expires_in_days": 30, **body}
-        with mock_webui_user(id=self.user.id):
+        with mock_webui_user(id=(user or self.user).id):
             return self.fast_api_client.post(self.create_url("/api_keys"), json=body)
 
     def test_the_key_is_shown_once_and_stored_only_as_a_salted_hash(self):
@@ -199,6 +209,77 @@ class TestApiKeys(AbstractPostgresTest):
                 )
             )
             assert got == statuses, (scopes, got)
+
+    def test_only_admins_can_give_a_key_admin_scopes(self):
+        # self.user, the first account, is the platform owner.
+        regular = _new_user()
+        admin = self._platform_admin()
+        for scope in ("users:read", "users:write", "admin:read", "admin:write"):
+            assert self._create(user=regular, scopes=[scope]).status_code == 403
+            assert self._create(user=admin, scopes=[scope]).status_code == 200
+
+    def test_admin_scopes(self):
+        from open_webui.constants import ERROR_MESSAGES
+
+        admin = self._platform_admin()
+        routes = {
+            "users": ("GET", "/api/v1/users/", {}),
+            "groups": ("GET", "/api/v1/groups/", {}),
+            "users write": ("POST", "/api/v1/groups/create", {"json": {}}),
+            "config": ("GET", "/api/v1/auths/admin/config", {}),
+            "export": ("GET", "/api/v1/configs/export", {}),
+            "models": ("GET", "/api/v1/models/", {}),
+            "skills": ("GET", "/api/v1/skills/", {}),
+            "config write": ("POST", "/api/v1/tasks/config/update", {"json": {}}),
+            "chats": ("GET", "/api/v1/chats/", {}),
+            "chat tags": ("POST", "/api/v1/chats/tags", {"json": {"name": "x"}}),
+            "folders": ("GET", "/api/v1/folders/", {}),
+        }
+        allowed = {
+            ("users:read",): {"users", "groups"},
+            ("users:write",): {"users write"},
+            ("admin:read",): {"config", "export", "models", "skills"},
+            ("admin:write",): {"config write"},
+            ("admin:read", "chats:read"): {
+                "config",
+                "export",
+                "models",
+                "skills",
+                "chats",
+                "chat tags",
+            },
+        }
+        for scopes, expected in allowed.items():
+            key = self._key(list(scopes), user=admin)
+            got = set()
+            for name, (method, path, kwargs) in routes.items():
+                response = self._call(key, method, path, platform=True, **kwargs)
+                assert response.status_code != 401, (scopes, name, response.text)
+                body = response.json()
+                denied = (
+                    isinstance(body, dict)
+                    and body.get("detail") == ERROR_MESSAGES.API_KEY_SCOPE_NOT_ALLOWED
+                )
+                if not denied:
+                    got.add(name)
+            assert got == expected, (scopes, got)
+
+    def test_admin_scopes_stop_working_when_the_owner_is_not_an_admin(self):
+        # A route any signed-in user may call, so only the scope can refuse it.
+        key = self._key(["users:read"], user=_new_user())
+        assert self._call(key, "GET", "/api/v1/users/user/settings").status_code == 403
+        admin = self._platform_admin()
+        key = self._key(["users:read"], user=admin)
+        assert self._call(key, "GET", "/api/v1/users/user/settings").status_code == 200
+
+    def test_admin_settings_paths_are_real_routes(self):
+        from open_webui.main import app
+        from open_webui.models.api_keys import ADMIN_SETTINGS_PATHS, READ_ONLY_POSTS
+
+        paths = {getattr(route, "path", None) for route in app.routes}
+        assert (ADMIN_SETTINGS_PATHS | READ_ONLY_POSTS) <= paths, (
+            ADMIN_SETTINGS_PATHS | READ_ONLY_POSTS
+        ) - paths
 
 
 class ApiKeysMigrationTest(unittest.TestCase):

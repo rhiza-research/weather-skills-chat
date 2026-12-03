@@ -20,6 +20,17 @@ The key is shown once, right after it is made. Copy it then: the app keeps only 
 | Write chats     | Create, change, and delete chats and their artifacts |
 | Write artifacts | Add and change chat artifacts, but not the chats     |
 
+Platform admins can also give a key admin access:
+
+| Access               | What the key may do                                                   |
+| -------------------- | --------------------------------------------------------------------- |
+| Read users           | View users, groups, organizations, and invitations                    |
+| Write users          | Add, change, and remove users, groups, organizations, and invitations |
+| Read admin settings  | View the admin panel's settings, models, and skill packs              |
+| Write admin settings | Change the admin panel's settings, models, and skill packs            |
+
+Admin settings access does not cover downloading the database, the delete-all actions, or Pipelines; those need full access. Admin access stops working if the person who made the key stops being a platform admin.
+
 A key can have more than one of these. Write access does not include read access, so a key that needs both gets both. A key without full access can't be used for anything outside its list, such as chatting with a model; that needs full access.
 
 A key never reaches more than the person who made it can: it sees only the chats that person can see, and it has admin powers only if that person is an admin.

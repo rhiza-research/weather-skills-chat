@@ -10,7 +10,9 @@
     getAPIKeys,
     type ApiKey,
   } from "$lib/apis/auths";
+  import { organizations } from "$lib/stores";
   import { copyToClipboard } from "$lib/utils";
+  import { platformAdminMembership } from "$lib/utils/organizationContext";
   import Checkbox from "$lib/components/common/Checkbox.svelte";
   import ConfirmDialog from "$lib/components/common/ConfirmDialog.svelte";
   import Clipboard from "$lib/components/icons/Clipboard.svelte";
@@ -44,7 +46,31 @@
       hint: $i18n.t("Includes their artifacts"),
     },
     { id: "artifacts:write", label: $i18n.t("Write artifacts"), hint: "" },
+    {
+      id: "users:read",
+      label: $i18n.t("Read users"),
+      hint: $i18n.t("Includes groups, organizations, and invitations"),
+    },
+    {
+      id: "users:write",
+      label: $i18n.t("Write users"),
+      hint: $i18n.t("Includes groups, organizations, and invitations"),
+    },
+    {
+      id: "admin:read",
+      label: $i18n.t("Read admin settings"),
+      hint: $i18n.t("Includes models and skill packs"),
+    },
+    {
+      id: "admin:write",
+      label: $i18n.t("Write admin settings"),
+      hint: $i18n.t("Includes models and skill packs"),
+    },
   ];
+  // Only platform admins can give a key these.
+  const ADMIN_ONLY = ["users:read", "users:write", "admin:read", "admin:write"];
+  $: isAdmin = !!platformAdminMembership($organizations);
+  $: offered = SCOPES.filter((s) => isAdmin || !ADMIN_ONLY.includes(s.id));
 
   let show = false;
   let keys: ApiKey[] = [];
@@ -236,7 +262,7 @@
 
       <fieldset class="flex flex-col gap-1.5">
         <legend class="mb-1 text-muted">{$i18n.t("Access")}</legend>
-        {#each SCOPES as scope (scope.id)}
+        {#each offered as scope (scope.id)}
           {@const covered = coveredBy(scope.id, scopes)}
           <div class="flex items-center gap-2">
             <Checkbox
