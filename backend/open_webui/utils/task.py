@@ -55,6 +55,9 @@ def prompt_template(
         "{{CURRENT_DATETIME}}", f"{formatted_date} {formatted_time}"
     )
     template = template.replace("{{CURRENT_WEEKDAY}}", formatted_weekday)
+    template = template.replace(
+        "{{CURRENT_TIMEZONE}}", current_date.astimezone().tzname()
+    )
 
     if user_name:
         # Replace {{USER_NAME}} in the template with the user's name
