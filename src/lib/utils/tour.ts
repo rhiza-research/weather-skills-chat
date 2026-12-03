@@ -226,9 +226,20 @@ export const startTour = async (t: (key: string, opts?: object) => string) => {
 		return !!box && box.width > 0;
 	};
 
+	// The overlay takes the wheel, so a step's element scrolled away, such as by scrolling over the
+	// provenance, could not be scrolled back. Scroll what holds the element instead.
+	const wheel = (e: WheelEvent) => {
+		const element = tour.getActiveElement();
+		if (!element || element.contains(e.target as Node)) return;
+		const scrolls = (box: HTMLElement) =>
+			box.scrollHeight > box.clientHeight && /auto|scroll/.test(getComputedStyle(box).overflowY);
+		let box = element.parentElement;
+		while (box && !scrolls(box)) box = box.parentElement;
+		box?.scrollBy(e.deltaX, e.deltaY);
+	};
 	let pulsing: Element | undefined;
 
-	driver({
+	const tour = driver({
 		steps: rows
 			// Example chat steps wait for the chat to load. Without a chat, chat is undefined, and
 			// open === chat would keep every step that has no open path.
@@ -319,6 +330,7 @@ export const startTour = async (t: (key: string, opts?: object) => string) => {
 		},
 		onDestroyed: async () => {
 			pulsing?.classList.remove('wsc-tour-click');
+			window.removeEventListener('wheel', wheel);
 			// The example chat is only for the tour.
 			if (chatId) {
 				await deleteChatById(localStorage.token, chatId).catch(() => null);
@@ -328,5 +340,7 @@ export const startTour = async (t: (key: string, opts?: object) => string) => {
 			settings.set({ ...get(settings), tourSeen: true });
 			await updateUserSettings(localStorage.token, { ui: get(settings) });
 		}
-	}).drive();
+	});
+	window.addEventListener('wheel', wheel, { passive: true });
+	tour.drive();
 };
