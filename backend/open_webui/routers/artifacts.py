@@ -464,19 +464,20 @@ async def upload_artifact(
     return await list_artifacts_async(chat_id)
 
 
-# Reads a Zarr store key by key, so `xr.open_zarr(url)` works against the chat's
-# files. A store has thousands of chunks, so the access check is cached.
+# Serves the chat's artifact folder like a plain file server, so tools that read
+# over HTTP (`xr.open_zarr(url)`, fsspec) work against it. A Zarr store has
+# thousands of chunks, so the access check is cached.
 # shortcut: per-process, allow-only cache; access removed elsewhere (a revoked
 # key, a chat made private, a removed member) keeps working for up to
-# ZARR_ACCESS_TTL seconds, and an admin's API-key allowlist entry narrower than
+# FILE_ACCESS_TTL seconds, and an admin's API-key allowlist entry narrower than
 # a chat is only checked on a miss. Upgrade to explicit invalidation if that
 # delay is ever too long.
-ZARR_ACCESS_TTL = 60.0
-ZARR_ACCESS_MAX = 10_000
-_zarr_access: dict[tuple[str, str, str], float] = {}
+FILE_ACCESS_TTL = 60.0
+FILE_ACCESS_MAX = 10_000
+_file_access: dict[tuple[str, str, str], float] = {}
 
 
-def zarr_read_access(
+def file_read_access(
     chat_id: str,
     request: Request,
     background_tasks: BackgroundTasks,
@@ -491,29 +492,22 @@ def zarr_read_access(
         request.headers.get("X-Organization-Id", ""),
     )
     now = time.monotonic()
-    if _zarr_access.get(key, 0.0) > now:
+    if _file_access.get(key, 0.0) > now:
         return
     user = get_verified_user(get_current_user(request, background_tasks, auth_token))
     require_chat_files_read(chat_id, user)
-    if len(_zarr_access) >= ZARR_ACCESS_MAX:
-        _zarr_access.clear()  # atomic, unlike evicting while other threads insert
-    _zarr_access[key] = now + ZARR_ACCESS_TTL
+    if len(_file_access) >= FILE_ACCESS_MAX:
+        _file_access.clear()  # atomic, unlike evicting while other threads insert
+    _file_access[key] = now + FILE_ACCESS_TTL
 
 
-def _in_zarr_store(chat_id: str, target: Path) -> bool:
-    root = resolve_in_sandbox(chat_id, "")
-    parts = target.relative_to(root).parts
-    return any(
-        is_zarr_store(root.joinpath(*parts[: i + 1])) for i in range(len(parts))
-    )
-
-
-def _folder_listing(target: Path) -> Response:
+def _folder_listing(target: Path, is_root: bool) -> Response:
     # fsspec lists a folder by reading the links on its page; a trailing slash
-    # marks a subfolder. Needed for stores without consolidated metadata.
+    # marks a subfolder. Needed for Zarr stores without consolidated metadata.
     links = "".join(
         f'<a href="{quote(e.name)}{"/" if e.is_dir() else ""}">{html.escape(e.name)}</a>\n'
         for e in sorted(target.iterdir(), key=lambda e: e.name)
+        if not (is_root and e.name.startswith("."))
     )
     return Response(
         f"<!doctype html><html><body>\n{links}</body></html>",
@@ -525,29 +519,37 @@ def _folder_listing(target: Path) -> Response:
     )
 
 
-@router.api_route("/{chat_id}/artifacts/zarr/{path:path}", methods=["GET", "HEAD"])
-def read_zarr_key(chat_id: str, path: str, _access: None = Depends(zarr_read_access)):
+@router.api_route("/{chat_id}/artifacts/files/{path:path}", methods=["GET", "HEAD"])
+def read_artifact_file(
+    chat_id: str, path: str, _access: None = Depends(file_read_access)
+):
     try:
         target = resolve_in_sandbox(chat_id, path)
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    root = resolve_in_sandbox(chat_id, "")
+    # Dot entries at the root are the sandbox's own (uv cache, HOME scratch).
+    # Checked on the resolved path, so a symlink cannot reach them either.
+    parts = target.relative_to(root).parts
     # Zarr reads a 404 as "no such key" and uses the fill value for a chunk.
-    if not _in_zarr_store(chat_id, target):
+    if parts and parts[0].startswith("."):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=ERROR_MESSAGES.NOT_FOUND
         )
     if target.is_dir():
-        return _folder_listing(target)
+        return _folder_listing(target, is_root=not parts)
     if not target.is_file():
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=ERROR_MESSAGES.NOT_FOUND
         )
-    # FileResponse answers HEAD and Range requests, which sharded stores use.
+    # Every file is a download on this origin: an HTML or SVG artifact must not
+    # run as the user. FileResponse answers HEAD and Range (sharded stores).
     return FileResponse(
         target,
         media_type="application/octet-stream",
         headers={
             "Cache-Control": "private, no-cache",
+            "Content-Security-Policy": "sandbox",
             "X-Content-Type-Options": "nosniff",
         },
     )

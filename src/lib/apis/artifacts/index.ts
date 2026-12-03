@@ -104,7 +104,7 @@ export const getArtifactSize = async (token: string, chatId: string, path: strin
 export const zarrPythonSnippet = (chatId: string, path: string) => {
 	const rel = path.split('/').map(encodeURIComponent).join('/');
 	const url = new URL(
-		`${WEBUI_API_BASE_URL}/chats/${chatId}/artifacts/zarr/${rel}`,
+		`${WEBUI_API_BASE_URL}/chats/${chatId}/artifacts/files/${rel}`,
 		window.location.origin
 	).href;
 	return `import xarray as xr
