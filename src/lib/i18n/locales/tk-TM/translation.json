@@ -5,7 +5,7 @@
 	"(Ollama)": "",
 	"A finished example chat is now in your chats. Open it to see how a chat works.": "",
 	"A good request names the dataset, place, time period, how to summarize it, the units and the output. For example: \"Show weekly CHIRPS rainfall totals in mm for Ghana for the last 4 complete weeks, as one map per week.\"": "",
-	"A scheduled task runs an analysis on a schedule, such as every morning. Get the result right in the chat first, because the task repeats any mistake every time it runs. Schedules use your time zone, and each run uses credits. A green status icon means a run finished, not that the result is correct, so check the new file and its date. Turn off scheduled tasks you no longer need with the switch on the Scheduled tasks page.": "",
+	"A scheduled task runs an analysis on a schedule, such as every morning. Get the result right in the chat first, because the task repeats any mistake every time it runs. Scheduled tasks run in your time zone, and each run uses credits. A green status icon means a run finished, not that the result is correct, so check the new file and its date. Turn off scheduled tasks you no longer need with the switch on the Scheduled tasks page.": "",
 	"Add your own files, such as a CSV of station rainfall or a NetCDF forecast. In a private chat only you can see them. In a shared chat, everyone in your organization can.": "",
 	"An example chat": "",
 	"Artifacts Panel": "",

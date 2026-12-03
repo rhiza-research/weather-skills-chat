@@ -148,7 +148,7 @@ export const startTour = async (t: (key: string, opts?: object) => string) => {
 			'a[href="/scheduled-tasks"]',
 			t('Scheduled tasks'),
 			t(
-				'A scheduled task runs an analysis on a schedule, such as every morning. Get the result right in the chat first, because the task repeats any mistake every time it runs. Schedules use your time zone, and each run uses credits. A green status icon means a run finished, not that the result is correct, so check the new file and its date. Turn off scheduled tasks you no longer need with the switch on the Scheduled tasks page.'
+				'A scheduled task runs an analysis on a schedule, such as every morning. Get the result right in the chat first, because the task repeats any mistake every time it runs. Scheduled tasks run in your time zone, and each run uses credits. A green status icon means a run finished, not that the result is correct, so check the new file and its date. Turn off scheduled tasks you no longer need with the switch on the Scheduled tasks page.'
 			),
 			'right'
 		],
