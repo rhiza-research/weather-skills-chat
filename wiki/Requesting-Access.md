@@ -12,7 +12,7 @@ Each platform admin gets an email with the person's name, email address, and des
 
 ## Approving a request
 
-A platform admin (see [[Organizations]]) activates the account as a user from the users list in the admin panel. The person then gets an email saying their access is approved. Adding the person to an organization, or accepting a platform invitation, also activates the account, without that email.
+A platform admin (see [[Organizations]]) activates the account as a user from the users list in the admin panel. The person then gets an email saying their access is approved, with a pointer to the self-paced training and a note that they are on the [[Newsletter]]. Adding the person to an organization, or accepting a platform invitation, also activates the account, without that email.
 
 ## Settings
 

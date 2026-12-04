@@ -443,6 +443,11 @@ class TestInvitations(AbstractPostgresTest):
             in approval_body
         )
         assert "You can now sign in at http://localhost:3000." in approval_body
+        assert (
+            "Weather Skills Training (https://rhizaresearch.notion.site/weather-skills-training)"
+            in approval_body
+        )
+        assert "added to the Weather Skills newsletter" in approval_body
         assert "help@weather-skills.org" in approval_body
         for _, kwargs in calls:
             assert 'src="cid:favicon"' in kwargs["html"]
