@@ -74,8 +74,16 @@ function detailsTokenizer(src: string) {
 	}
 }
 
+// marked asks for the next block start before each paragraph, to cut the paragraph
+// there. A paragraph ends at the next blank line, so a start past it changes nothing,
+// and searching for one rescans the rest of the message for every paragraph.
+export function untilBlankLine(src: string): string {
+	const end = src.indexOf('\n\n');
+	return end === -1 ? src : src.slice(0, end);
+}
+
 function detailsStart(src: string) {
-	const match = src.match(/<details(?:\s|>)/);
+	const match = untilBlankLine(src).match(/<details(?:\s|>)/);
 	return match ? match.index : -1;
 }
 
