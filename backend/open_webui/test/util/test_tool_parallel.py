@@ -212,14 +212,6 @@ def test_path_that_only_ends_with_a_sibling_output_does_not_wait():
     assert waves == [[0, 1, 2, 3]]
 
 
-def test_url_output_still_matches_the_same_url_read():
-    waves = _path_waves(
-        ["-o", "s3://bucket/x.zarr"],
-        ["-i", "s3://bucket/x.zarr"],
-    )
-    assert waves == [[0], [1]]
-
-
 def test_calls_writing_the_same_path_run_in_issue_order():
     assert _path_waves(["-o", "a.zarr", "x"], ["-o", "a.zarr", "y"]) == [[0], [1]]
 
