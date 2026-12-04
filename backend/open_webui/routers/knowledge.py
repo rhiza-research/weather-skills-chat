@@ -43,6 +43,7 @@ from open_webui.utils.organizations import (
     can_read_org_resource,
     can_write_org_resource,
     get_active_organization_id,
+    is_member,
     is_org_admin,
     is_personal_org,
     is_platform_admin,
@@ -69,7 +70,30 @@ def _can_read(user, knowledge, organization_id: Optional[str] = None) -> bool:
             if is_visible(oid, RESOURCE_KNOWLEDGE, knowledge):
                 return True
         return False
-    return is_visible(knowledge.organization_id, RESOURCE_KNOWLEDGE, knowledge)
+    return is_member(knowledge.organization_id, user.id)
+
+
+def _uploaded_file(user, file_id: str):
+    """A file the caller may put into a knowledge base: one they uploaded."""
+    file = Files.get_file_by_id(file_id)
+    if not file or (file.user_id != user.id and user.role != "admin"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=ERROR_MESSAGES.NOT_FOUND,
+        )
+    return file
+
+
+def _knowledge_file(knowledge, file_id: str):
+    """A file that is already in this knowledge base."""
+    file_ids = (knowledge.data or {}).get("file_ids") or []
+    file = Files.get_file_by_id(file_id) if file_id in file_ids else None
+    if not file:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=ERROR_MESSAGES.NOT_FOUND,
+        )
+    return file
 
 
 def _can_write(user, knowledge, organization_id: Optional[str] = None) -> bool:
@@ -428,12 +452,7 @@ def add_file_to_knowledge_by_id(
             detail=ERROR_MESSAGES.ACCESS_PROHIBITED,
         )
 
-    file = Files.get_file_by_id(form_data.file_id)
-    if not file:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=ERROR_MESSAGES.NOT_FOUND,
-        )
+    file = _uploaded_file(user, form_data.file_id)
     if not file.data:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -509,12 +528,7 @@ def update_file_from_knowledge_by_id(
             detail=ERROR_MESSAGES.ACCESS_PROHIBITED,
         )
 
-    file = Files.get_file_by_id(form_data.file_id)
-    if not file:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=ERROR_MESSAGES.NOT_FOUND,
-        )
+    file = _knowledge_file(knowledge, form_data.file_id)
 
     # Remove content from the vector database
     VECTOR_DB_CLIENT.delete(
@@ -575,12 +589,7 @@ def remove_file_from_knowledge_by_id(
             detail=ERROR_MESSAGES.ACCESS_PROHIBITED,
         )
 
-    file = Files.get_file_by_id(form_data.file_id)
-    if not file:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=ERROR_MESSAGES.NOT_FOUND,
-        )
+    file = _knowledge_file(knowledge, form_data.file_id)
 
     # Remove content from the vector database
     try:
@@ -763,13 +772,7 @@ def add_files_to_knowledge_batch(
     log.info(f"files/batch/add - {len(form_data)} files")
     files: List[FileModel] = []
     for form in form_data:
-        file = Files.get_file_by_id(form.file_id)
-        if not file:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"File {form.file_id} not found",
-            )
-        files.append(file)
+        files.append(_uploaded_file(user, form.file_id))
 
     # Process files
     try:

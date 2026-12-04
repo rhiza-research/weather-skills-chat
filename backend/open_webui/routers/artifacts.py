@@ -454,34 +454,3 @@ async def upload_artifact(
 
     schedule_artifacts(chat_id)
     return await list_artifacts_async(chat_id)
-
-
-@router.get("/{chat_id}/artifacts/zarr/meta")
-def zarr_meta(chat_id: str, path: str, user=Depends(get_verified_user)):
-    require_chat_files_read(chat_id, user)
-    try:
-        target = resolve_in_sandbox(chat_id, path)
-    except ValueError as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
-    if not is_zarr_store(target):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail="Not a zarr store"
-        )
-    try:
-        import xarray as xr
-
-        ds = xr.open_zarr(target, consolidated=False)
-        return {
-            "variables": {
-                name: {
-                    "dims": list(da.dims),
-                    "shape": list(da.shape),
-                    "attrs": {k: str(v) for k, v in da.attrs.items()},
-                }
-                for name, da in ds.data_vars.items()
-            },
-            "dims": {name: int(size) for name, size in ds.sizes.items()},
-            "attrs": {k: str(v) for k, v in ds.attrs.items()},
-        }
-    except Exception as e:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))

@@ -68,7 +68,7 @@ Settings that hold a list or a group of values take JSON. When such a variable i
 
 ## Model providers
 
-The app reaches models through OpenAI-compatible providers and Ollama servers, which admins set up in the admin settings or in the environment. Connections are numbered from `0` in the order of their addresses. A second provider can serve as a backup when the first stops answering. See [[Model Fallback]].
+The app reaches models through OpenAI-compatible providers, which admins set up in the admin settings or in the environment, and Ollama servers, which are set up in the environment only. Connections are numbered from `0` in the order of their addresses. A second provider can serve as a backup when the first stops answering. See [[Model Fallback]].
 
 | Env var | Default | Effect |
 |-|-|-|
@@ -82,7 +82,7 @@ The app reaches models through OpenAI-compatible providers and Ollama servers, w
 
 `OPENAI_API_BASE_URLS`, `OPENAI_API_KEYS`, and `OLLAMA_BASE_URLS` are read the same way from their own variable and from their alias: the value is split at `;` and spaces around each entry are removed. A key may be empty, which means a connection with no key; an empty `OPENAI_API_KEYS` value means no key for every address. Otherwise, when both the addresses and the keys are set, they must have the same number of entries. An address may not be empty, so an empty address value, a stray `;` in an address list, or an Ollama address of only `/` stops the app from starting. In the two `_CONFIGS` settings, a connection number must belong to an address the app has.
 
-The Helm chart sets `ENABLE_OLLAMA_API` from `ollama.enabled`, which is `false` by default. In a chart deployment the chart therefore decides whether the Ollama API is on, and turning it on or off in the admin settings has no effect.
+The Helm chart sets `ENABLE_OLLAMA_API` from `ollama.enabled`, which is `false` by default.
 
 ## Prompt caching
 

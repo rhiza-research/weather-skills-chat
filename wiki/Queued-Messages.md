@@ -24,4 +24,4 @@ If a reply fails, nothing more is sent. The queued messages go back into the cha
 
 The queue belongs to its chat and is kept in the browser, not on the server. It stays when the user opens another chat or reloads the page, and shows again when the user comes back. Queued messages are sent only while their chat is open: if a reply finished while the user was in another chat, the next queued message is sent when they open that chat again.
 
-A queue in a temporary chat is dropped when the user leaves the chat. A queue does not follow the user to another browser or device.
+A queue does not follow the user to another browser or device.

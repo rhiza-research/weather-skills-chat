@@ -162,6 +162,7 @@ class OutletTest(unittest.IsolatedAsyncioTestCase):
 
 
 class SkillRunTest(unittest.IsolatedAsyncioTestCase):
+    @patch("open_webui.utils.skill_runtime.SKILL_SANDLOCK", False)
     async def test_setup_runs_on_a_worker_thread(self):
         loop_thread = threading.current_thread()
         ran_on = {}

@@ -1238,7 +1238,18 @@ async def process_chat_payload(request, form_data, user, metadata, model):
     sources = []
 
     user_message = get_last_user_message(form_data["messages"])
-    model_knowledge = model.get("info", {}).get("meta", {}).get("knowledge", False)
+    if form_data.get("files"):
+        from open_webui.routers.files import readable_chat_files
+
+        form_data["files"] = await asyncio.to_thread(
+            readable_chat_files, user, form_data["files"]
+        )
+    # A direct model's settings come from the browser, so they grant no knowledge.
+    model_knowledge = (
+        False
+        if getattr(request.state, "direct", False)
+        else model.get("info", {}).get("meta", {}).get("knowledge", False)
+    )
 
     if model_knowledge:
         await event_emitter(

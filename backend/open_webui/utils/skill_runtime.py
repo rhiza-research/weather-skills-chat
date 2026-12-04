@@ -300,6 +300,14 @@ def prepare_skill_run(
     metadata = __metadata__ or {}
     chat_id = metadata.get("chat_id")
     use_chat_sandbox = bool(chat_id and chat_id != "local")
+    # Isolation is per saved chat. Without one the skill would run on the
+    # chat server itself, unconfined and with the server's environment.
+    if not use_chat_sandbox and (tool_runner_enabled() or SKILL_SANDLOCK):
+        return _error_result(
+            "Skills run only in a saved chat, not a temporary one.",
+            script=script_path.name,
+            argv=args,
+        )
     if use_chat_sandbox:
         cwd = chat_sandbox(str(chat_id))
         intermediate = intermediate_results_dir(str(chat_id))

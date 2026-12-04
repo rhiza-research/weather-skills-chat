@@ -40,8 +40,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.openapi.docs import get_swagger_ui_html
 
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, RedirectResponse
-from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -67,7 +66,6 @@ from open_webui.socket.main import (
 from open_webui.routers import (
     audio,
     images,
-    ollama,
     openai,
     retrieval,
     pipelines,
@@ -441,10 +439,10 @@ from open_webui.utils.oauth import OAuthManager
 from open_webui.utils.security_headers import SecurityHeadersMiddleware
 
 from open_webui.tasks import (
+    chat_id_for_task,
     create_task,
     list_task_ids_by_chat_id,
     stop_task,
-    list_tasks,
 )  # Import from tasks.py
 
 from open_webui.utils.redis import get_sentinels_from_env
@@ -1098,7 +1096,6 @@ app.add_middleware(
 app.mount("/ws", socket_app)
 
 
-app.include_router(ollama.router, prefix="/ollama", tags=["ollama"])
 app.include_router(openai.router, prefix="/openai", tags=["openai"])
 
 
@@ -1645,16 +1642,21 @@ async def chat_action(
 
 @app.post("/api/tasks/stop/{task_id}")
 async def stop_task_endpoint(task_id: str, user=Depends(get_verified_user)):
+    # A reply can be stopped by the owner of its chat, or a platform admin.
+    chat_id = chat_id_for_task(task_id)
+    chat = (
+        await asyncio.to_thread(Chats.get_chat_access_row, chat_id) if chat_id else None
+    )
+    if user.role != "admin" and (chat is None or chat.user_id != user.id):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Task with ID {task_id} not found.",
+        )
     try:
         result = await stop_task(task_id)
         return result
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
-
-
-@app.get("/api/tasks")
-async def list_tasks_endpoint(user=Depends(get_verified_user)):
-    return {"tasks": list_tasks()}
 
 
 @app.get("/api/tasks/chat/{chat_id}")
@@ -1778,7 +1780,7 @@ async def update_webhook_url(form_data: UrlForm, user=Depends(get_admin_user)):
 
 
 @app.get("/api/version")
-async def get_app_version():
+async def get_app_version(user=Depends(get_verified_user)):
     return {
         "version": VERSION,
     }
@@ -1791,7 +1793,7 @@ async def get_app_latest_release_version(user=Depends(get_verified_user)):
 
 
 @app.get("/api/changelog")
-async def get_app_changelog():
+async def get_app_changelog(user=Depends(get_verified_user)):
     return {key: CHANGELOG[key] for idx, key in enumerate(CHANGELOG) if idx < 5}
 
 
@@ -1887,7 +1889,17 @@ def healthcheck_with_db():
 
 
 app.mount("/static", ImageCachedStaticFiles(directory=STATIC_DIR), name="static")
-app.mount("/cache", StaticFiles(directory=CACHE_DIR), name="cache")
+
+
+# Only code-interpreter plot images are fetched from the cache; uploads kept
+# elsewhere under CACHE_DIR are not served. The <img> request carries the
+# sign-in cookie.
+@app.get("/cache/images/{name}")
+def get_cache_image(name: str, user=Depends(get_verified_user)):
+    path = CACHE_DIR / "images" / name
+    if not path.is_file():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
+    return FileResponse(path)
 
 
 def swagger_ui_html(*args, **kwargs):

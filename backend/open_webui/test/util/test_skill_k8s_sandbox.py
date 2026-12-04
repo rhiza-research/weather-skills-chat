@@ -1564,6 +1564,21 @@ class SkillTimeoutLimitTest(TestCase):
 
         self.assertIn("at most 1800", skill_argument_guidance())
 
+    def test_generated_skill_tool_refuses_names_that_are_not_plain_text(self):
+        from open_webui.utils.skills import SkillInstallError, generate_tool_content
+
+        for name, version in (
+            ('x\n"""\nimport os\n"""', "1"),
+            ("x\nrequirements: evil", "1"),
+            ("x", '1\n"""'),
+            ("", "1"),
+        ):
+            with self.assertRaises(SkillInstallError):
+                generate_tool_content(
+                    method_name="run_x", skill_name=name, description="d", usage="u",
+                    skill_dir=Path("/tmp"), version=version,
+                )
+
 
 class RunSkillTimeoutTest(IsolatedAsyncioTestCase):
     async def test_requested_timeout_is_capped_before_the_runner(self):

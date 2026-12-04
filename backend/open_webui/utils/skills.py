@@ -18,7 +18,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 import yaml
 
@@ -158,10 +158,74 @@ def tool_id_for_skill(skill_name: str, pack_slug: str, existing_ids: set[str]) -
         n += 1
 
 
+def _require_public_host(url: str) -> None:
+    """Refuse a git address that resolves to anything but public addresses."""
+    from open_webui.retrieval.web.utils import validate_url
+
+    try:
+        validate_url(url)
+    except Exception as e:
+        raise SkillInstallError(
+            "The git URL must be a public https:// address"
+        ) from e
+
+
+GIT_DISCOVERY = "/info/refs?service=git-upload-pack"
+MAX_GIT_REDIRECTS = 5
+
+
+def _public_remote(url: str) -> str:
+    """The address git should use for ``url``: redirects followed here, each hop checked.
+
+    Git is run with its own redirect-following off, so a repository that moved
+    is found by asking for its ref listing the way git would and following
+    the redirects ourselves, refusing any hop that is not a public https address.
+    """
+    import requests
+
+    for _ in range(MAX_GIT_REDIRECTS + 1):
+        if urlparse(url).scheme != "https":
+            raise SkillInstallError("The git URL must be a public https:// address")
+        _require_public_host(url)
+        try:
+            response = requests.get(
+                url + GIT_DISCOVERY, allow_redirects=False, timeout=15, stream=True
+            )
+            response.close()
+        except requests.RequestException as e:
+            raise SkillInstallError(f"Could not reach the git URL: {type(e).__name__}") from e
+        location = response.headers.get("Location")
+        if response.status_code not in (301, 302, 303, 307, 308) or not location:
+            return url
+        location = urljoin(url + GIT_DISCOVERY, location)
+        if not location.endswith(GIT_DISCOVERY):
+            raise SkillInstallError("The git URL redirects somewhere that is not a repository")
+        url = location[: -len(GIT_DISCOVERY)]
+    raise SkillInstallError("The git URL redirects too many times")
+
+
+def _clean_ref(git_ref: str) -> str:
+    git_ref = (git_ref or "").strip()
+    if not git_ref:
+        raise SkillInstallError("git ref (branch/tag/commit) is required")
+    # A ref is passed to git as an argument, so it must not look like an option.
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/@+-]*", git_ref):
+        raise SkillInstallError(f"Invalid git ref {git_ref[:80]!r}")
+    return git_ref
+
+
+# Only https, and no redirect of git's own: _public_remote follows them.
+GIT_OPTIONS = [
+    "-c", "http.followRedirects=false",
+    "-c", "protocol.allow=never",
+    "-c", "protocol.https.allow=always",
+]
+
+
 def _run_git(args: list[str], cwd: Optional[Path] = None) -> str:
     try:
         result = subprocess.run(
-            ["git", *args],
+            ["git", *GIT_OPTIONS, *args],
             cwd=str(cwd) if cwd else None,
             capture_output=True,
             text=True,
@@ -202,13 +266,12 @@ def parse_ls_remote(output: str) -> Optional[str]:
 
 def resolve_remote_sha(git_url: str, git_ref: str) -> str:
     """Resolve a branch/tag/sha to a commit without downloading the tree."""
-    git_ref = (git_ref or "").strip()
-    if not git_ref:
-        raise SkillInstallError("git ref (branch/tag/commit) is required")
+    git_ref = _clean_ref(git_ref)
     if re.fullmatch(r"[0-9a-f]{40}", git_ref, re.I):
         return git_ref.lower()
+    remote = _public_remote(git_url)
     for spec in (git_ref, f"refs/heads/{git_ref}", f"refs/tags/{git_ref}"):
-        sha = parse_ls_remote(_run_git(["ls-remote", git_url, spec]))
+        sha = parse_ls_remote(_run_git(["ls-remote", remote, spec]))
         if sha:
             return sha
     raise SkillInstallError(f"Could not resolve git ref {git_ref!r} on {git_url}")
@@ -229,8 +292,6 @@ def _skipped_rel(rel: Path) -> bool:
 
 
 def _file_digest(path: Path) -> str:
-    if path.is_symlink():
-        return f"symlink:{path.readlink().as_posix()}"
     digest = hashlib.sha256()
     with path.open("rb") as handle:
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
@@ -246,6 +307,11 @@ def _staging_manifest(staging: Path) -> dict[str, str]:
         rel = path.relative_to(staging)
         if _skipped_rel(rel):
             continue
+        # A link would be read from, and later run against, the server's own files.
+        if path.is_symlink():
+            raise SkillInstallError(
+                f"Skill packs cannot contain symbolic links: {rel.as_posix()}"
+            )
         files[rel.as_posix()] = _file_digest(path)
     return files
 
@@ -301,15 +367,6 @@ def _run_parallel(label: str, items: list, fn) -> None:
             future.result()
 
 
-def _remove_path(dest: Path) -> None:
-    try:
-        dest.unlink()
-    except FileNotFoundError:
-        return
-    except IsADirectoryError:
-        shutil.rmtree(dest)
-
-
 def _copy_regular_file(src: Path, dest: Path) -> None:
     """Truncate-or-create dest without following a dest-side symlink.
 
@@ -331,10 +388,6 @@ def _copy_regular_file(src: Path, dest: Path) -> None:
 
 def _copy_file(src: Path, dest: Path) -> None:
     """Overwrite dest with src. ``dest.parent`` must already exist."""
-    if src.is_symlink():
-        _remove_path(dest)
-        dest.symlink_to(src.readlink())
-        return
     try:
         _copy_regular_file(src, dest)
     except IsADirectoryError:
@@ -439,16 +492,14 @@ def checkout_ref(local_path: Path, git_url: str, git_ref: str) -> str:
     """
     local_path = Path(local_path)
     local_path.parent.mkdir(parents=True, exist_ok=True)
-    git_ref = (git_ref or "").strip()
-    if not git_ref:
-        raise SkillInstallError("git ref (branch/tag/commit) is required")
+    git_ref = _clean_ref(git_ref)
 
     t0 = time.monotonic()
     with tempfile.TemporaryDirectory(prefix="skill-pack-") as tmp:
         staging = Path(tmp) / "repo"
         staging.mkdir()
         _run_git(["init"], cwd=staging)
-        _run_git(["remote", "add", "origin", git_url], cwd=staging)
+        _run_git(["remote", "add", "origin", _public_remote(git_url)], cwd=staging)
         _run_git(["fetch", "--depth", "1", "origin", git_ref], cwd=staging)
         _run_git(["checkout", "--force", "FETCH_HEAD"], cwd=staging)
         sha = _run_git(["rev-parse", "HEAD"], cwd=staging)
@@ -535,6 +586,18 @@ def discover_skills(root: Path) -> list[DiscoveredSkill]:
     return found
 
 
+# Name and version are written into the generated tool's source header.
+_HEADER_VALUE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._@ +-]{0,79}")
+
+
+def _header_value(kind: str, value: str) -> str:
+    if not _HEADER_VALUE.fullmatch(value):
+        raise SkillInstallError(
+            f"Skill {kind} {value[:80]!r} must be letters, digits, spaces and . _ @ + - only"
+        )
+    return value
+
+
 def _escape_triple_quotes(text: str) -> str:
     return (text or "").replace('"""', "'''")
 
@@ -606,8 +669,8 @@ __DOC__
 '''
     doc_indented = textwrap.indent(doc, "        ")
     return (
-        template.replace("__SKILL_NAME__", skill_name)
-        .replace("__VERSION__", version or "0")
+        template.replace("__SKILL_NAME__", _header_value("name", skill_name))
+        .replace("__VERSION__", _header_value("version", version or "0"))
         .replace("__SKILL_DIR__", skill_dir_literal)
         .replace("__METHOD_NAME__", method_name)
         .replace("__DOC__", doc_indented)

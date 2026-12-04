@@ -102,16 +102,23 @@ async def update_secret(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Cannot share secrets in the personal organization",
         )
-    if form_data.name and form_data.name != row.name:
+    becomes_shared = visibility == "organization" and row.visibility != "organization"
+    if becomes_shared and not is_org_admin(row.organization_id, user.id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=ERROR_MESSAGES.ACCESS_PROHIBITED,
+        )
+    name = form_data.name or row.name
+    if becomes_shared or name != row.name:
         if visibility == "organization" and Secrets.get_shared(
-            row.organization_id, form_data.name
+            row.organization_id, name
         ):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="An organization secret with that name already exists",
             )
-        if visibility == "private" and Secrets.get_private(
-            row.organization_id, user.id, form_data.name
+        if visibility == "private" and name != row.name and Secrets.get_private(
+            row.organization_id, user.id, name
         ):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,

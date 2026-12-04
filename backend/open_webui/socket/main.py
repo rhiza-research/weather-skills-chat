@@ -188,6 +188,8 @@ async def connect(sid, environ, auth):
             # print(f"user {user.name}({user.id}) connected with session ID {sid}")
             await sio.emit("user-list", {"user_ids": list(USER_POOL.keys())})
             await sio.emit("usage", {"models": get_models_in_use()})
+    # The app opens its socket only after sign-in; anyone else is disconnected.
+    return user is not None
 
 
 @sio.on("user-join")
