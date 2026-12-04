@@ -77,6 +77,15 @@ class ToolNameHintTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn(HINT + "`imerg_fetch`, `plot`.", before)
         self.assertIn(HINT + "`clip_region`, `imerg_fetch`, `plot`.", after)
 
+    async def test_skills_on_demand_are_listed_apart_from_tools(self):
+        tools = _tools(["plot", "list_artifacts"])
+        tools["plot"].update(kind="skill", description="Draw a\n figure.", callable=None)
+        with patch.object(middleware, "SKILLS_ON_DEMAND", True):
+            system = await self._system(tools)
+
+        self.assertIn(HINT + "`list_artifacts`, `read_skill`, `run_skill`.", system)
+        self.assertIn("Skills, run with `run_skill` after reading them with `read_skill`: `plot` (Draw a figure.).", system)
+
     async def test_no_line_when_no_tool_has_a_name(self):
         messages = await self._messages({"nameless": {"spec": {}}})
 

@@ -1,0 +1,106 @@
+"""Send skills on demand: the model reads a skill's instructions with
+``read_skill`` and runs it with ``run_skill``.
+
+Both tools are fixed for the chat, so the tool list never changes and the
+prompt cache is kept; a skill's instructions arrive as a tool result at the end
+of the conversation. Skills stay in the chat's tools for execution.
+"""
+
+import difflib
+from functools import partial
+
+READ_SKILL = "read_skill"
+RUN_SKILL = "run_skill"
+
+READ_SKILL_SPEC = {
+    "name": READ_SKILL,
+    "description": (
+        "Read skills' instructions before running them. Every skill this chat has "
+        "is listed in the system prompt; name all the skills you need in one call."
+    ),
+    "parameters": {
+        "type": "object",
+        "properties": {
+            "names": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "Skill names, e.g. ['imerg_fetch', 'plot']",
+            }
+        },
+        "required": ["names"],
+    },
+}
+
+
+def _builtin(fn, spec: dict) -> dict:
+    return {
+        "toolkit_id": "builtin",
+        "callable": fn,
+        "spec": spec,
+        "pydantic_model": None,
+        "file_handler": False,
+        "citation": False,
+    }
+
+
+def add_skill_tools(tools_dict: dict, messages: list[dict] = ()) -> set[str]:
+    """Add ``read_skill`` and ``run_skill``; return the skills they serve."""
+    # Only skills share one schema; tool servers and workspace tools keep their own.
+    skills = {name for name, tool in tools_dict.items() if tool.get("kind") == "skill"}
+    if not skills:
+        return skills
+
+    def unknown(name: str) -> str:
+        close = difflib.get_close_matches(name or "", sorted(skills), n=3)
+        hint = f" Did you mean {', '.join(close)}?" if close else ""
+        return f"No skill `{name}` in this chat.{hint} Skills it has are listed in the system prompt."
+
+    # Skills whose instructions earlier tool results hold, as plain or JSON-escaped text.
+    seen = "\n".join(str(m.get("content")) for m in messages if m.get("role") == "tool")
+    explained = {s for s in skills if f"## {s}\n" in seen or f"## {s}\\n" in seen}
+    callables = {s: tools_dict[s]["callable"] for s in skills}
+
+    def instructions(name: str) -> str:
+        return f"## {name}\n{(tools_dict[name]['spec'].get('description') or '').strip()}"
+
+    async def read_skill(names: list[str] = [], **_ignored) -> str:
+        names = [names] if isinstance(names, str) else names or [""]
+        explained.update(names)
+        return "\n\n".join(instructions(name) if name in skills else unknown(name) for name in names)
+
+    async def run_skill(skill: str = "", **kwargs):
+        if skill not in skills:
+            return unknown(skill)
+        result = await callables[skill](**kwargs)
+        # The first usage error from a skill the model never read: send its instructions.
+        if skill not in explained and isinstance(result, dict) and str(result.get("stderr")).startswith("usage:"):
+            explained.add(skill)
+            result = {**result, "instructions": instructions(skill)}
+        return result
+
+    # A skill called by its own name, though not sent as a tool, runs as run_skill runs it.
+    for name in skills:
+        tools_dict[name] = {**tools_dict[name], "callable": partial(run_skill, name)}
+
+    # Every skill takes the same arguments; run_skill adds which skill to run.
+    params = tools_dict[min(skills)]["spec"].get("parameters") or {}
+    run_spec = {
+        "name": RUN_SKILL,
+        "description": "Run a skill. Read its instructions with read_skill first; argv follows its usage.",
+        "parameters": {
+            **params,
+            "properties": {
+                "skill": {"type": "string", "description": "Skill name, e.g. 'plot'"},
+                **(params.get("properties") or {}),
+            },
+            "required": ["skill", *(params.get("required") or [])],
+        },
+    }
+    tools_dict[READ_SKILL] = _builtin(read_skill, READ_SKILL_SPEC)
+    tools_dict[RUN_SKILL] = _builtin(run_skill, run_spec)
+    return skills
+
+
+def call_name(name: str, params: dict) -> str:
+    """A ``run_skill`` call goes by its skill's name (``depends_on``, traces)."""
+    return params.get("skill") or name if name == RUN_SKILL else name

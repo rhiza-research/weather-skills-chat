@@ -81,6 +81,7 @@ from open_webui.utils.tool_parallel import (
     with_implicit_depends_on,
     with_path_depends_on,
 )
+from open_webui.utils.skill_tools import add_skill_tools, call_name
 from open_webui.utils.plugin import load_function_module_by_id
 from open_webui.utils.filter import (
     get_sorted_filter_ids,
@@ -105,6 +106,7 @@ from open_webui.env import (
     SRC_LOG_LEVELS,
     GLOBAL_LOG_LEVEL,
     BYPASS_MODEL_ACCESS_CONTROL,
+    SKILLS_ON_DEMAND,
     ENABLE_REALTIME_CHAT_SAVE,
 )
 from open_webui.constants import TASKS
@@ -1383,11 +1385,14 @@ async def process_chat_payload(request, form_data, user, metadata, model):
     if tools_dict:
         if metadata.get("function_calling") == "native":
             # If the function calling is native, then call the tools function calling handler
+            on_demand = add_skill_tools(tools_dict, form_data["messages"]) if SKILLS_ON_DEMAND else set()
             metadata["tools"] = tools_dict
+            # Skills served by read_skill / run_skill are not sent as tools.
             form_data["tools"] = sorted(
                 [
                     {"type": "function", "function": inject_depends_on_spec(tool.get("spec", {}))}
-                    for tool in tools_dict.values()
+                    for name, tool in tools_dict.items()
+                    if name not in on_demand
                 ],
                 key=lambda t: ((t.get("function") or {}).get("name") or ""),
             )
@@ -1400,9 +1405,16 @@ async def process_chat_payload(request, form_data, user, metadata, model):
                 # do not depend on the order the client sends tool_ids in.
                 tool_names = sorted(
                     (tool.get("spec") or {}).get("name")
-                    for tool in tools_dict.values()
-                    if (tool.get("spec") or {}).get("name")
+                    for key, tool in tools_dict.items()
+                    if key not in on_demand and (tool.get("spec") or {}).get("name")
                 )
+                # A skill not sent as a tool has no schema, so say what it does and how to run it.
+                if on_demand:
+                    hints.append(
+                        "Skills, run with `run_skill` after reading them with `read_skill`: "
+                        + ", ".join(sorted(f"`{k}` ({' '.join((tools_dict[k].get('description') or '').split())})" for k in on_demand))
+                        + "."
+                    )
                 if tool_names:
                     shown = ", ".join(f"`{n}`" for n in tool_names)
                     hints.append(
@@ -3006,7 +3018,7 @@ async def process_chat_response(
 
                                 else:
                                     lf_tool = start_tool_observation(
-                                        tool_name,
+                                        call_name(tool_name, tool_function_params),
                                         tool_function_params,
                                         version=tool.get("version"),
                                     )
@@ -3077,8 +3089,8 @@ async def process_chat_response(
                         tool_call.get("id", "") for tool_call, _ in prepared_calls
                     ]
                     call_names = [
-                        tool_call.get("function", {}).get("name", "")
-                        for tool_call, _ in prepared_calls
+                        call_name(tool_call.get("function", {}).get("name", ""), params)
+                        for tool_call, params in prepared_calls
                     ]
                     for wave in execution_waves(
                         call_ids,
