@@ -7,7 +7,6 @@ from aiohttp import ClientSession
 
 from open_webui.models.auths import (
     AddUserForm,
-    ApiKey,
     Auths,
     Token,
     LdapForm,
@@ -17,6 +16,14 @@ from open_webui.models.auths import (
     UpdatePasswordForm,
     UpdateProfileForm,
     UserResponse,
+)
+from open_webui.models.api_keys import (
+    ADMIN_ONLY_SCOPES,
+    MAX_TTL_DAYS,
+    SCOPE_FULL,
+    SCOPES,
+    ApiKeyModel,
+    ApiKeys,
 )
 from open_webui.models.password_resets import PasswordResets
 from open_webui.models.users import Users
@@ -33,10 +40,9 @@ from open_webui.env import (
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from fastapi.responses import RedirectResponse, Response
 from open_webui.config import OPENID_PROVIDER_URL, ENABLE_OAUTH_SIGNUP, ENABLE_LDAP
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from open_webui.utils.misc import validate_email_format
 from open_webui.utils.auth import (
-    create_api_key,
     create_token,
     decode_token,
     get_admin_user,
@@ -44,6 +50,7 @@ from open_webui.utils.auth import (
     get_verified_user,
     get_current_user,
     get_password_hash,
+    get_signed_in_user,
     token_lifetime,
     validate_new_password,
 )
@@ -82,6 +89,12 @@ class SessionUserResponse(Token, UserResponse):
 def get_session_user(
     request: Request, response: Response, user=Depends(get_current_user)
 ):
+    # A key would get a sign-in with no expiry of its own, which could make
+    # new keys. Not get_signed_in_user: pending users need this route.
+    if getattr(request.state, "api_key_id", None):
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, detail=ERROR_MESSAGES.API_KEY_NOT_ALLOWED_HERE
+        )
     # The new token keeps the presented token's expiry, so a valid token
     # can't be renewed forever; only signing in starts a new period.
     cred = get_http_authorization_cred(request.headers.get("Authorization"))
@@ -1049,40 +1062,55 @@ async def update_ldap_config(
 ############################
 
 
-# create api key
-@router.post("/api_key", response_model=ApiKey)
-async def generate_api_key(request: Request, user=Depends(get_current_user)):
+class ApiKeyForm(BaseModel):
+    name: str = Field(max_length=100)
+    scopes: list[str]
+    expires_in_days: int = Field(ge=1, le=MAX_TTL_DAYS)
+
+
+class CreatedApiKey(ApiKeyModel):
+    key: str
+
+
+@router.get("/api_keys", response_model=list[ApiKeyModel])
+async def list_api_keys(user=Depends(get_signed_in_user)):
+    return ApiKeys.list_by_user(user.id)
+
+
+@router.post("/api_keys", response_model=CreatedApiKey)
+async def create_api_key(
+    request: Request, form_data: ApiKeyForm, user=Depends(get_signed_in_user)
+):
+    """The response holds the key itself, which is never shown again."""
     if not request.app.state.config.ENABLE_API_KEY:
         raise HTTPException(
             status.HTTP_403_FORBIDDEN,
             detail=ERROR_MESSAGES.API_KEY_CREATION_NOT_ALLOWED,
         )
+    name = form_data.name.strip()
+    scopes = sorted(set(form_data.scopes))
+    if not name:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, detail="Give the key a name.")
+    if not scopes or not set(scopes) <= SCOPES:
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            detail=f"Choose scopes from: {', '.join(sorted(SCOPES))}.",
+        )
+    if SCOPE_FULL in scopes:
+        scopes = [SCOPE_FULL]
+    from open_webui.utils.organizations import is_platform_admin
 
-    api_key = create_api_key()
-    success = Users.update_user_api_key_by_id(user.id, api_key)
-
-    if success:
-        return {
-            "api_key": api_key,
-        }
-    else:
-        raise HTTPException(500, detail=ERROR_MESSAGES.CREATE_API_KEY_ERROR)
+    if set(scopes) & ADMIN_ONLY_SCOPES and not is_platform_admin(user.id):
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            detail="Only admins can give a key access to users or admin settings.",
+        )
+    key, secret = ApiKeys.create(user.id, name, scopes, form_data.expires_in_days)
+    return CreatedApiKey(**key.model_dump(), key=secret)
 
 
-# delete api key
-@router.delete("/api_key", response_model=bool)
-async def delete_api_key(user=Depends(get_current_user)):
-    success = Users.update_user_api_key_by_id(user.id, None)
-    return success
-
-
-# get api key
-@router.get("/api_key", response_model=ApiKey)
-async def get_api_key(user=Depends(get_current_user)):
-    api_key = Users.get_user_api_key_by_id(user.id)
-    if api_key:
-        return {
-            "api_key": api_key,
-        }
-    else:
-        raise HTTPException(404, detail=ERROR_MESSAGES.API_KEY_NOT_FOUND)
+@router.delete("/api_keys/{key_id}", response_model=bool)
+async def delete_api_key(key_id: str, user=Depends(get_signed_in_user)):
+    if not ApiKeys.delete(key_id, user_id=user.id):
+        raise HTTPException(404, detail="Sorry, we couldn't find that API key.")
+    return True

@@ -4,6 +4,7 @@ import asyncio
 import json
 import os
 import tempfile
+import time
 import unittest
 import uuid
 from pathlib import Path
@@ -21,7 +22,7 @@ from open_webui.models.organizations import (
 from open_webui.models.skill_packs import SkillPacks
 from open_webui.models.users import Users
 from open_webui.utils import bootstrap
-from open_webui.utils.auth import get_current_user_by_api_key
+from open_webui.models.api_keys import BOOTSTRAP_KEY_ID, ApiKeys
 from open_webui.utils.bootstrap import provision_from_env
 from open_webui.utils.skills import SkillInstallError, delete_skill_pack
 
@@ -347,15 +348,37 @@ class ProvisionFromEnvTest(unittest.TestCase):
                     provision_from_env({})
                 self.assertIsNone(Models.get_model_by_id(model_id))
 
-    def test_api_key_is_set_on_every_start_and_authenticates(self):
+    def test_api_key_is_a_full_access_key_renewed_on_every_start(self):
         key = f"sk-{uuid.uuid4().hex}"
         os.environ["BOOTSTRAP_ADMIN_API_KEY"] = key
         provision_from_env({})
-        Users.update_user_api_key_by_id(self.owner.id, f"sk-{uuid.uuid4().hex}")
         provision_from_env({})
 
-        self.assertEqual(Users.get_user_api_key_by_id(self.owner.id), key)
-        self.assertEqual(get_current_user_by_api_key(key).id, self.owner.id)
+        stored = ApiKeys.get_by_key(key)
+        self.assertEqual(stored.id, BOOTSTRAP_KEY_ID)
+        self.assertEqual(stored.user_id, self.owner.id)
+        self.assertEqual(stored.scopes, ["full"])
+        self.assertAlmostEqual(stored.expires_at, time.time() + 365 * 86400, delta=60)
+
+    def test_a_new_api_key_value_replaces_the_old_key(self):
+        old = f"sk-{uuid.uuid4().hex}"
+        os.environ["BOOTSTRAP_ADMIN_API_KEY"] = old
+        provision_from_env({})
+        new = f"sk-{uuid.uuid4().hex}"
+        os.environ["BOOTSTRAP_ADMIN_API_KEY"] = new
+        provision_from_env({})
+
+        self.assertIsNone(ApiKeys.get_by_key(old))
+        self.assertEqual(ApiKeys.get_by_key(new).id, BOOTSTRAP_KEY_ID)
+
+    def test_the_owners_own_copy_of_the_api_key_is_taken_over(self):
+        key = f"sk-{uuid.uuid4().hex}"
+        ApiKeys.put(str(uuid.uuid4()), self.owner.id, "API key", key, ["full"], 0)
+        os.environ["BOOTSTRAP_ADMIN_API_KEY"] = key
+        provision_from_env({})
+
+        self.assertEqual(ApiKeys.get_by_key(key).id, BOOTSTRAP_KEY_ID)
+        self.assertEqual(len(ApiKeys.list_by_user(self.owner.id)), 1)
 
     def test_malformed_api_key_stops_startup(self):
         for value in ("not-a-key", "", "sk-", "sk-has space", "sk-tab\there", " sk-x"):
@@ -375,11 +398,11 @@ class ProvisionFromEnvTest(unittest.TestCase):
     def test_api_key_held_by_another_account_stops_startup(self):
         other = _new_user(self)
         key = f"sk-{uuid.uuid4().hex}"
-        Users.update_user_api_key_by_id(other.id, key)
+        ApiKeys.put(str(uuid.uuid4()), other.id, "theirs", key, ["full"], 0)
         os.environ["BOOTSTRAP_ADMIN_API_KEY"] = key
         with self.assertRaisesRegex(RuntimeError, "BOOTSTRAP_ADMIN_API_KEY"):
             provision_from_env({})
-        self.assertEqual(Users.get_user_api_key_by_id(other.id), key)
+        self.assertEqual(ApiKeys.get_by_key(key).user_id, other.id)
 
     def test_missing_owner_stops_startup(self):
         os.environ["BOOTSTRAP_ADMIN_EMAIL"] = f"nobody-{uuid.uuid4().hex[:8]}@example.com"

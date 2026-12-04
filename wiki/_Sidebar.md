@@ -10,6 +10,7 @@
 - [[Requesting Access]]
 - [[Invitations]]
 - [[Signing In and Out]]
+- [[API Keys]]
 - [[Scheduled Tasks]]
 - [[Secrets]]
 - [[Preferences]]

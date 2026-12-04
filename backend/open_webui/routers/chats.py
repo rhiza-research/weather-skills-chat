@@ -552,17 +552,26 @@ class TagFilterForm(TagForm):
     limit: Optional[int] = 50
 
 
-@router.post("/tags", response_model=list[ChatTitleIdResponse])
+@router.get("/tags", response_model=list[ChatTitleIdResponse])
 async def get_user_chat_list_by_tag_name(
-    form_data: TagFilterForm, user=Depends(get_verified_user)
+    name: str, skip: int = 0, limit: int = 50, user=Depends(get_verified_user)
 ):
-    chats = Chats.get_chat_list_by_user_id_and_tag_name(
-        user.id, form_data.name, form_data.skip, form_data.limit
-    )
+    chats = Chats.get_chat_list_by_user_id_and_tag_name(user.id, name, skip, limit)
     if len(chats) == 0:
-        Tags.delete_tag_by_name_and_user_id(form_data.name, user.id)
+        Tags.delete_tag_by_name_and_user_id(name, user.id)
 
     return chats
+
+
+# shortcut: older checkouts' scripts/preview-seed/staging.py still POST here;
+# remove once every branch has the GET version.
+@router.post("/tags", response_model=list[ChatTitleIdResponse])
+async def post_user_chat_list_by_tag_name(
+    form_data: TagFilterForm, user=Depends(get_verified_user)
+):
+    return await get_user_chat_list_by_tag_name(
+        form_data.name, form_data.skip or 0, form_data.limit or 50, user
+    )
 
 
 ############################
