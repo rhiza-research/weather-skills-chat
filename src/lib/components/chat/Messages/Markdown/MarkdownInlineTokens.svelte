@@ -41,6 +41,10 @@
 	export let id: string;
 	export let tokens: Token[];
 	export let onSourceClick: Function = () => {};
+
+	// $chatId switches before the old chat's messages unmount; their files stay on their own chat.
+	let ownChatId = '';
+	$: if (!ownChatId && $chatId) ownChatId = $chatId;
 </script>
 
 {#each tokens as token}
@@ -55,11 +59,11 @@
 		{:else}
 			{@html html}
 		{/if}
-	{:else if token.type === 'link' && isHtmlArtifact(artifactPathForChat(token.href ?? '', $chatId))}
-		{@const htmlPath = artifactPathForChat(token.href ?? '', $chatId) ?? ''}
+	{:else if token.type === 'link' && isHtmlArtifact(artifactPathForChat(token.href ?? '', ownChatId))}
+		{@const htmlPath = artifactPathForChat(token.href ?? '', ownChatId) ?? ''}
 		<HtmlArtifactLink
-			src={getArtifactViewUrl($chatId, htmlPath)}
-			downloadUrl={getArtifactContentUrl($chatId, htmlPath)}
+			src={getArtifactViewUrl(ownChatId, htmlPath)}
+			downloadUrl={getArtifactContentUrl(ownChatId, htmlPath)}
 			title={htmlPath}
 			linkTitle={token.title ?? undefined}
 		>
@@ -82,7 +86,7 @@
 			{/if}
 		</button>
 	{:else if token.type === 'link'}
-		{@const sandboxHref = artifactHrefForChat(token.href ?? '', $chatId)}
+		{@const sandboxHref = artifactHrefForChat(token.href ?? '', ownChatId)}
 		{@const href = sandboxHref ?? safeLinkUrl(token.href)}
 		{@const internalLink = !sandboxHref && isInternalAppPath(token.href ?? '')}
 		{#if token.tokens}
@@ -104,15 +108,15 @@
 				title={token.title}>{token.text}</a
 			>
 		{/if}
-	{:else if token.type === 'image' && isHtmlArtifact(artifactPathForChat(token.href ?? '', $chatId))}
-		{@const htmlPath = artifactPathForChat(token.href ?? '', $chatId) ?? ''}
+	{:else if token.type === 'image' && isHtmlArtifact(artifactPathForChat(token.href ?? '', ownChatId))}
+		{@const htmlPath = artifactPathForChat(token.href ?? '', ownChatId) ?? ''}
 		<HtmlArtifactInline
-			src={getArtifactViewUrl($chatId, htmlPath)}
-			downloadUrl={getArtifactContentUrl($chatId, htmlPath)}
+			src={getArtifactViewUrl(ownChatId, htmlPath)}
+			downloadUrl={getArtifactContentUrl(ownChatId, htmlPath)}
 			title={token.text || htmlPath}
 		/>
 	{:else if token.type === 'image'}
-		<Image src={artifactHrefForChat(token.href ?? '', $chatId) ?? token.href} alt={token.text} />
+		<Image src={artifactHrefForChat(token.href ?? '', ownChatId) ?? token.href} alt={token.text} />
 	{:else if token.type === 'strong'}
 		<strong><svelte:self id={`${id}-strong`} tokens={token.tokens} {onSourceClick} /></strong>
 	{:else if token.type === 'em'}
