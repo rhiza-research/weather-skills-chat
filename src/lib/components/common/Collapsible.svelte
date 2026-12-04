@@ -336,8 +336,8 @@
 	let displayProvenanceKey = '';
 	let displayProvenanceLoading = false;
 	$: displayProvenanceWant =
-		$chatId && displayImagePath && (displayImageSrc || displayHtmlShown)
-			? `${$chatId}::${displayImagePath}`
+		cardChatId && displayImagePath && (displayImageSrc || displayHtmlShown)
+			? `${cardChatId}::${displayImagePath}`
 			: '';
 	$: if (displayProvenanceWant !== displayProvenanceKey) {
 		displayProvenanceKey = displayProvenanceWant;
@@ -346,7 +346,7 @@
 		displayProvenanceOpen = false;
 		if (displayProvenanceWant) {
 			const key = displayProvenanceWant;
-			getArtifactProvenance(localStorage.token, $chatId, displayImagePath, true)
+			getArtifactProvenance(localStorage.token, cardChatId, displayImagePath, true)
 				.then((res) => {
 					if (key === displayProvenanceKey) displayProvenanceCrumbs = res?.crumbs ?? [];
 				})
@@ -359,7 +359,7 @@
 		if (!displayProvenanceOpen || displayProvenance.length || displayProvenanceLoading) return;
 		const key = displayProvenanceKey;
 		displayProvenanceLoading = true;
-		getArtifactProvenance(localStorage.token, $chatId, displayImagePath)
+		getArtifactProvenance(localStorage.token, cardChatId, displayImagePath)
 			.then((res) => {
 				if (key === displayProvenanceKey) displayProvenance = res?.branches ?? [];
 			})

@@ -13,21 +13,25 @@ const displayImage = (id: string, path: string) => {
 	return `<details type="tool_calls" done="true" id="${id}" name="display_image" arguments="${attr({ path })}" result="${attr(`Showing ${path}`)}">\n<summary>Tool Executed</summary>\n</details>`;
 };
 
-test('display_image cards never load from the chat opened after theirs', async ({ page }) => {
+test('a chat never loads its files from the chat opened after it', async ({ page }) => {
 	const shown = await seedChat(
 		'display image source',
-		['Here it is.', displayImage('call-1', 'plot.png'), displayImage('call-2', 'plot.png')].join(
-			'\n'
-		)
+		[
+			'Here it is. ![inline](plot.png)',
+			displayImage('call-1', 'plot.png'),
+			displayImage('call-2', 'plot.png'),
+			displayImage('call-3', 'page.html')
+		].join('\n')
 	);
 	await uploadArtifact(shown.token, shown.id, 'plot.png', PNG, 'image/png');
+	await uploadArtifact(shown.token, shown.id, 'page.html', Buffer.from('<p>page</p>'), 'text/html');
 	const other = await seedChat('display image other', 'No images here.');
 
 	const wrongChat: string[] = [];
 	page.on('request', (request) => {
 		if (
 			request.url().includes(`/chats/${other.id}/artifacts`) &&
-			request.url().includes('plot.png')
+			/plot\.png|page\.html/.test(request.url())
 		) {
 			wrongChat.push(request.url());
 		}
@@ -39,6 +43,8 @@ test('display_image cards never load from the chat opened after theirs', async (
 	await expect(page.locator('img[alt="plot.png"]')).toHaveCount(2, {
 		timeout: 15_000
 	});
+	await expect(page.locator('img[alt="inline"]')).toBeVisible();
+	await expect(page.locator('iframe[src*="page.html"]')).toBeVisible();
 
 	await openSidebar(page);
 	await page.locator(`a[href="/c/${other.id}"]`).click();
