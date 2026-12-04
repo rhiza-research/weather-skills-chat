@@ -166,6 +166,21 @@ def test_reader_listed_before_its_writer_still_waits():
     assert _path_waves(["chirps.zarr"], ["-o", "chirps.zarr"]) == [[1], [0]]
 
 
+def test_plot_layer_reading_a_sibling_output_waits_for_it():
+    waves = _path_waves(
+        ["-i", "week.zarr", "-o", "intermediate_results/clipped.zarr"],
+        [
+            "--layer",
+            "heatmap:intermediate_results/clipped.zarr=rain",
+            "--layer",
+            "outline:intermediate_results/senegal.geojson",
+            "-o",
+            "map.png",
+        ],
+    )
+    assert waves == [[0], [1]]
+
+
 def test_calls_writing_the_same_path_run_in_issue_order():
     assert _path_waves(["-o", "a.zarr", "x"], ["-o", "a.zarr", "y"]) == [[0], [1]]
 

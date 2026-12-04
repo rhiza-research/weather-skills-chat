@@ -144,7 +144,13 @@ def with_path_depends_on(
     out: list[list[str]] = []
     for i, deps in enumerate(depends_on):
         deps = list(deps)
-        reads = set(tokens[i]) - writes[i]
+        # plot's ``--layer KIND:PATH[=NAME]`` puts the path after a colon.
+        prefixed = {
+            os.path.normpath(t.split(":", 1)[1])
+            for t in tokens[i]
+            if ":" in t and "://" not in t and t.split(":", 1)[1]
+        }
+        reads = (set(tokens[i]) | prefixed) - writes[i]
         for j, call_id in enumerate(call_ids):
             if j != i and call_id not in deps:
                 if writes[j] & reads or (j < i and writes[j] & writes[i]):
