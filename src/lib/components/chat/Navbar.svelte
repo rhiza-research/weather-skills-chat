@@ -1,4 +1,5 @@
 <script lang="ts">
+	import EllipsisHorizontal from '$lib/components/icons/EllipsisHorizontal.svelte';
 	import { getContext } from 'svelte';
 	import { toast } from 'svelte-sonner';
 
@@ -24,6 +25,7 @@
 
 	import ModelSelector from '../chat/ModelSelector.svelte';
 	import ShareChatModal from '$lib/components/chat/ShareChatModal.svelte';
+	import CloneToOrganizationModal from '$lib/components/chat/CloneToOrganizationModal.svelte';
 	import Tooltip from '../common/Tooltip.svelte';
 	import Menu from '$lib/components/layout/Navbar/Menu.svelte';
 	import UserMenu from '$lib/components/layout/Sidebar/UserMenu.svelte';
@@ -40,14 +42,18 @@
 	export let initNewChat: Function;
 	export let title: string = $WEBUI_NAME;
 	export let shareEnabled: boolean = false;
+	export let onVisibilityChange: (visibility: string) => void = () => {};
 
 	export let chat;
 	export let history;
+	export let compacting = false;
+	export let onCompact: (() => void) | null = null;
 	export let selectedModels;
 	export let showModelSelector = true;
 
 	let showDownloadChatModal = false;
 	let showShareChatModal = false;
+	let showCloneToOrgModal = false;
 
 	$: artifactsPanelOpen = $showControls && $showArtifacts;
 
@@ -69,6 +75,11 @@
 </script>
 
 <ShareChatModal bind:show={showShareChatModal} chatId={$chatId} />
+<CloneToOrganizationModal
+	bind:show={showCloneToOrgModal}
+	chatId={$chatId}
+	title={chat?.chat?.title ?? ''}
+/>
 
 <nav class="sticky top-0 z-30 w-full py-1.5 -mb-8 flex flex-col items-center drag-region">
 	<div class="flex items-center w-full px-1.5">
@@ -85,11 +96,11 @@
 				>
 					<button
 						id="sidebar-toggle-button"
-						class="cursor-pointer px-2 py-2 flex rounded-xl hover:bg-gray-50 dark:hover:bg-gray-850 transition"
+						class="cursor-pointer px-2 py-2 flex rounded-xl hover:bg-tint transition"
 						on:click={() => {
 							showSidebar.set(!$showSidebar);
 						}}
-						aria-label="Toggle Sidebar"
+						aria-label={$i18n.t('Toggle Sidebar')}
 					>
 						<div class=" m-auto self-center">
 							<MenuLines />
@@ -107,44 +118,36 @@
 					{/if}
 				</div>
 
-				<div class="self-start flex flex-none items-center text-gray-600 dark:text-gray-400">
+				<div class="self-start flex flex-none items-center gap-1 text-body">
 					<div class="self-center flex">
-						<ContextRing {history} />
+						<ContextRing {history} {compacting} {onCompact} />
 					</div>
 					<div class="self-center">
 						<ToolRunnerBand />
 					</div>
-					<!-- <div class="md:hidden flex self-center w-[1px] h-5 mx-2 bg-gray-300 dark:bg-stone-700" /> -->
+					<!-- <div class="md:hidden flex self-center w-[1px] h-5 mx-2 bg-gray-300 dark:bg-gray-700" /> -->
 					{#if shareEnabled && chat && (chat.id || $temporaryChatEnabled)}
 						<Menu
 							{chat}
 							{shareEnabled}
+							{onVisibilityChange}
 							shareHandler={() => {
 								showShareChatModal = true;
+							}}
+							cloneToOrgHandler={() => {
+								showCloneToOrgModal = true;
 							}}
 							downloadHandler={() => {
 								showDownloadChatModal = !showDownloadChatModal;
 							}}
 						>
 							<button
-								class="flex cursor-pointer px-2 py-2 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-850 transition"
+								class="flex cursor-pointer px-2 py-2 rounded-xl hover:bg-tint transition"
 								id="chat-context-menu-button"
+								aria-label={$i18n.t('Chat Menu')}
 							>
 								<div class=" m-auto self-center">
-									<svg
-										xmlns="http://www.w3.org/2000/svg"
-										fill="none"
-										viewBox="0 0 24 24"
-										stroke-width="1.5"
-										stroke="currentColor"
-										class="size-5"
-									>
-										<path
-											stroke-linecap="round"
-											stroke-linejoin="round"
-											d="M6.75 12a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0ZM12.75 12a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0ZM18.75 12a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z"
-										/>
-									</svg>
+									<EllipsisHorizontal className="size-5" />
 								</div>
 							</button>
 						</Menu>
@@ -152,11 +155,11 @@
 
 					<Tooltip content={artifactsPanelOpen ? $i18n.t('Hide artifacts') : $i18n.t('Show artifacts')}>
 						<button
-							class="flex cursor-pointer items-center gap-1.5 rounded-xl transition {artifactsPanelOpen
-								? 'px-2 py-2 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-850'
-								: 'px-2.5 py-1.5 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white shadow-sm hover:bg-gray-50 dark:hover:bg-gray-750 font-medium'}"
+							class="btn-ghost {artifactsPanelOpen
+							? ''
+							: 'border border-line-strong bg-panel px-2.5 py-1.5 font-medium text-strong shadow-lg hover:bg-tint'}"
 							on:click={toggleArtifactsPanel}
-							aria-label="Artifacts"
+							aria-label={$i18n.t('Artifacts')}
 							aria-pressed={artifactsPanelOpen}
 							id="artifacts-toggle-button"
 						>
@@ -172,11 +175,11 @@
 							id="new-chat-button"
 							class=" flex {$showSidebar
 								? 'md:hidden'
-								: ''} cursor-pointer px-2 py-2 rounded-xl text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-850 transition"
+								: ''} cursor-pointer px-2 py-2 rounded-xl text-gray-600 dark:text-gray-400 hover:bg-tint transition"
 							on:click={() => {
 								initNewChat();
 							}}
-							aria-label="New Chat"
+							aria-label={$i18n.t('New Chat')}
 						>
 							<div class=" m-auto self-center">
 								<PencilSquare className=" size-5" strokeWidth="2" />
@@ -186,7 +189,7 @@
 
 					{#if $user !== undefined && $user !== null}
 						<UserMenu
-							className="max-w-[200px]"
+							className="max-w-[200px]!"
 							role={$user?.role}
 							on:show={(e) => {
 								if (e.detail === 'archived-chat') {
@@ -195,8 +198,8 @@
 							}}
 						>
 							<button
-								class="select-none flex rounded-xl p-1.5 w-full hover:bg-gray-50 dark:hover:bg-gray-850 transition"
-								aria-label="User Menu"
+								class="select-none flex rounded-xl p-1.5 w-full hover:bg-tint transition"
+								aria-label={$i18n.t('User Menu')}
 							>
 								<div class=" self-center">
 									<img

@@ -50,8 +50,10 @@ The chat server answers every request, socket, and health check from one event l
 - Each stall: a hold at least as long as the stall threshold, with how long it lasted.
 - The code holding the loop, as a stack trace taken while the stall is still happening.
 - Once a minute, a summary: the longest hold and the share of that minute the loop was held.
+- Each slow garbage-collection pass, with how long it took and which thread ran it. A full pass holds the whole server, whichever thread runs it.
+- Once an hour, a heap summary: how many objects the garbage collector scans, how many it skips because they were frozen at startup, and the most common object types.
 
-It costs about 0.2% of one CPU core when the server is idle, and adds no delay that could be measured under load, so it is meant to stay on in production.
+It costs about 0.2% of one CPU core when the server is idle, and adds no delay that could be measured under load, so it is meant to stay on in production. The hourly heap summary holds the server for about a quarter as long as one full garbage-collection pass.
 
 | Env var | Default | Effect |
 |-|-|-|
@@ -66,7 +68,7 @@ Settings that hold a list or a group of values take JSON. When such a variable i
 
 ## Model providers
 
-The app reaches models through OpenAI-compatible providers and Ollama servers, which admins set up in the admin settings or in the environment. Connections are numbered from `0` in the order of their addresses. A second provider can serve as a backup when the first stops answering. See [[Model Fallback]].
+The app reaches models through OpenAI-compatible providers, which admins set up in the admin settings or in the environment, and Ollama servers, which are set up in the environment only. Connections are numbered from `0` in the order of their addresses. A second provider can serve as a backup when the first stops answering. See [[Model Fallback]].
 
 | Env var | Default | Effect |
 |-|-|-|
@@ -80,13 +82,13 @@ The app reaches models through OpenAI-compatible providers and Ollama servers, w
 
 `OPENAI_API_BASE_URLS`, `OPENAI_API_KEYS`, and `OLLAMA_BASE_URLS` are read the same way from their own variable and from their alias: the value is split at `;` and spaces around each entry are removed. A key may be empty, which means a connection with no key; an empty `OPENAI_API_KEYS` value means no key for every address. Otherwise, when both the addresses and the keys are set, they must have the same number of entries. An address may not be empty, so an empty address value, a stray `;` in an address list, or an Ollama address of only `/` stops the app from starting. In the two `_CONFIGS` settings, a connection number must belong to an address the app has.
 
-The Helm chart sets `ENABLE_OLLAMA_API` from `ollama.enabled`, which is `false` by default. In a chart deployment the chart therefore decides whether the Ollama API is on, and turning it on or off in the admin settings has no effect.
+The Helm chart sets `ENABLE_OLLAMA_API` from `ollama.enabled`, which is `false` by default.
 
 ## Prompt caching
 
 Calls to an Anthropic model on any OpenAI-compatible connection ask the provider to cache the conversation. A later call that starts with the same conversation reads it from the cache, which costs much less than sending it again. The provider keeps a cached conversation for five minutes from the start of the last call that wrote or read it.
 
-To keep a chat's cache from expiring, the app re-sends the chat's last model call with the reply cut to one token when 4.5 minutes pass without a new call. While the chat's reply is running, such as during a long tool run, it keeps doing this. After the reply has ended or been stopped, it does this at most a set number of times, while the user reads and answers. The chat's next model call starts the count again. A [[Scheduled Tasks]] run gets none after it ends.
+To keep a chat's cache from expiring, the app re-sends the chat's last model call with the reply cut to one token when 4.5 minutes pass without a new call. While the chat's reply is running, such as during a long tool run, it keeps doing this. After the reply has ended or been stopped, it does this at most a set number of times, while the user reads and answers. The chat's next model call starts the count again. A [[Scheduled Tasks]] run gets none after it ends. A chat gets no more once it is compacted, until its next model call, because that call sends the summary and not the cached conversation (see [[Chat Compaction]]).
 
 These keep-alive calls are never shown or saved in the chat. They are recorded as usage and count toward [[Usage and Spending Caps]].
 
@@ -145,7 +147,7 @@ In one reply, the model can call tools, read their results, and call more, round
 
 | Env var | Default | Effect |
 |-|-|-|
-| `MAX_TOOL_CALL_RETRIES` | `100` | Most tool rounds the model can take in one reply |
+| `MAX_TOOL_CALL_RETRIES` | `1000` | Most tool rounds the model can take in one reply |
 
 ## Other admin settings
 

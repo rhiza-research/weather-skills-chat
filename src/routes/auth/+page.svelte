@@ -8,7 +8,7 @@
 	import { getUserConfig, mergeConfig } from '$lib/apis';
 	import { ldapUserSignIn, getSessionUser, userSignIn, userSignUp } from '$lib/apis/auths';
 
-	import { WEBUI_API_BASE_URL, WEBUI_BASE_URL } from '$lib/constants';
+	import { MIN_PASSWORD_LENGTH, WEBUI_API_BASE_URL, WEBUI_BASE_URL } from '$lib/constants';
 	import { WEBUI_NAME, config, user } from '$lib/stores';
 	import { connectSocket } from '$lib/utils/socket';
 	import { revealApp } from '$lib/utils/splash';
@@ -58,11 +58,19 @@
 			const userConfig = await userConfigReady.catch(() => null);
 			if (userConfig) config.update((current) => mergeConfig(current, userConfig));
 
-			const redirectPath = querystringValue('redirect') || '/';
+			const redirectPath = querystringValue('redirect') || sessionStorage.authRedirect || '/';
+			sessionStorage.removeItem('authRedirect');
 			// A file link is served by the API, not by a page of the app.
 			if (redirectPath.startsWith('/api/')) window.location.assign(redirectPath);
 			else goto(redirectPath);
 		}
+	};
+
+	// The provider returns to /auth without the query, so keep where to go next.
+	const oauthSignIn = (/** @type {string} */ provider) => {
+		const redirect = querystringValue('redirect');
+		if (redirect) sessionStorage.authRedirect = redirect;
+		window.location.href = `${WEBUI_BASE_URL}/oauth/${provider}/login`;
 	};
 
 	const signInHandler = async () => {
@@ -242,7 +250,7 @@
 		</div>
 
 		<div
-			class="fixed bg-transparent min-h-screen w-full flex justify-center font-primary z-50 text-black dark:text-white"
+			class="fixed bg-transparent min-h-screen w-full flex justify-center font-primary z-50 text-strong"
 		>
 			<div class="w-full sm:max-w-md px-10 min-h-screen flex flex-col text-center">
 				{#if ($config?.features.auth_trusted_header ?? false) || $config?.features.auth === false}
@@ -262,11 +270,11 @@
 				{:else if requestSent}
 					<div class="my-auto pb-10 w-full dark:text-gray-100">
 						<div class="text-2xl font-medium">{$i18n.t('Request sent')}</div>
-						<div class="mt-2 text-sm text-gray-500 dark:text-gray-400">
+						<div class="mt-2 text-sm text-muted">
 							{$i18n.t("You'll get an email once your access is approved.")}
 						</div>
 						<button
-							class="mt-5 bg-gray-700/5 hover:bg-gray-700/10 dark:bg-gray-100/5 dark:hover:bg-gray-100/10 dark:text-gray-300 dark:hover:text-white transition w-full rounded-full font-medium text-sm py-2.5"
+							class="mt-5 btn-tonal"
 							type="button"
 							on:click={() => {
 								requestSent = false;
@@ -299,7 +307,7 @@
 								</div>
 
 								{#if $config?.onboarding ?? false}
-									<div class=" mt-1 text-xs font-medium text-gray-500">
+									<div class="mt-1 text-xs font-medium text-muted">
 										ⓘ {$WEBUI_NAME}
 										{$i18n.t(
 											'does not make any external connections, and your data stays securely on your locally hosted server.'
@@ -316,7 +324,7 @@
 											<input
 												bind:value={name}
 												type="text"
-												class="my-0.5 w-full text-sm outline-hidden bg-transparent"
+												class="field-bare my-0.5 text-sm"
 												autocomplete="name"
 												placeholder={$i18n.t('Enter Your Full Name')}
 												required
@@ -330,7 +338,7 @@
 											<input
 												bind:value={ldapUsername}
 												type="text"
-												class="my-0.5 w-full text-sm outline-hidden bg-transparent"
+												class="field-bare my-0.5 text-sm"
 												autocomplete="username"
 												name="username"
 												placeholder={$i18n.t('Enter Your Username')}
@@ -343,7 +351,7 @@
 											<input
 												bind:value={email}
 												type="email"
-												class="my-0.5 w-full text-sm outline-hidden bg-transparent"
+												class="field-bare my-0.5 text-sm"
 												autocomplete="email"
 												name="email"
 												placeholder={$i18n.t('Enter Your Email')}
@@ -359,7 +367,7 @@
 											</div>
 											<textarea
 												bind:value={description}
-												class="my-0.5 w-full text-sm outline-hidden bg-transparent resize-none"
+												class="field-bare my-0.5 text-sm resize-none"
 												rows="3"
 												placeholder={$i18n.t(
 													'Tell us who you are and why you would like access'
@@ -375,12 +383,18 @@
 										<input
 											bind:value={password}
 											type="password"
-											class="my-0.5 w-full text-sm outline-hidden bg-transparent"
+											class="field-bare my-0.5 text-sm"
 											placeholder={$i18n.t('Enter Your Password')}
 											autocomplete="current-password"
 											name="current-password"
+											minlength={mode === 'signup' ? MIN_PASSWORD_LENGTH : undefined}
 											required
 										/>
+										{#if mode === 'signin' && $config?.features.enable_password_reset}
+											<a class="block mt-1 text-xs text-right text-gray-500 underline" href="/auth/forgot">
+												{$i18n.t('Forgot password?')}
+											</a>
+										{/if}
 									</div>
 								</div>
 							{/if}
@@ -388,14 +402,14 @@
 								{#if $config?.features.enable_login_form || $config?.features.enable_ldap}
 									{#if mode === 'ldap'}
 										<button
-											class="bg-gray-700/5 hover:bg-gray-700/10 dark:bg-gray-100/5 dark:hover:bg-gray-100/10 dark:text-gray-300 dark:hover:text-white transition w-full rounded-full font-medium text-sm py-2.5"
+											class="btn-tonal"
 											type="submit"
 										>
 											{$i18n.t('Authenticate')}
 										</button>
 									{:else}
 										<button
-											class="bg-gray-700/5 hover:bg-gray-700/10 dark:bg-gray-100/5 dark:hover:bg-gray-100/10 dark:text-gray-300 dark:hover:text-white transition w-full rounded-full font-medium text-sm py-2.5"
+											class="btn-tonal"
 											type="submit"
 										>
 											{mode === 'signin'
@@ -433,7 +447,7 @@
 
 						{#if mode !== 'signup' && Object.keys($config?.oauth?.providers ?? {}).length > 0}
 							<div class="inline-flex items-center justify-center w-full">
-								<hr class="w-32 h-px my-4 border-0 dark:bg-gray-100/10 bg-gray-700/10" />
+								<hr class="border-line w-32 my-4" />
 								{#if $config?.features.enable_login_form || $config?.features.enable_ldap}
 									<span
 										class="px-3 text-sm font-medium text-gray-900 dark:text-white bg-transparent"
@@ -441,15 +455,13 @@
 									>
 								{/if}
 
-								<hr class="w-32 h-px my-4 border-0 dark:bg-gray-100/10 bg-gray-700/10" />
+								<hr class="border-line w-32 my-4" />
 							</div>
 							<div class="flex flex-col space-y-2">
 								{#if $config?.oauth?.providers?.google}
 									<button
-										class="flex justify-center items-center bg-gray-700/5 hover:bg-gray-700/10 dark:bg-gray-100/5 dark:hover:bg-gray-100/10 dark:text-gray-300 dark:hover:text-white transition w-full rounded-full font-medium text-sm py-2.5"
-										on:click={() => {
-											window.location.href = `${WEBUI_BASE_URL}/oauth/google/login`;
-										}}
+										class="flex justify-center items-center btn-tonal"
+										on:click={() => oauthSignIn('google')}
 									>
 										<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" class="size-6 mr-3">
 											<path
@@ -471,10 +483,8 @@
 								{/if}
 								{#if $config?.oauth?.providers?.microsoft}
 									<button
-										class="flex justify-center items-center bg-gray-700/5 hover:bg-gray-700/10 dark:bg-gray-100/5 dark:hover:bg-gray-100/10 dark:text-gray-300 dark:hover:text-white transition w-full rounded-full font-medium text-sm py-2.5"
-										on:click={() => {
-											window.location.href = `${WEBUI_BASE_URL}/oauth/microsoft/login`;
-										}}
+										class="flex justify-center items-center btn-tonal"
+										on:click={() => oauthSignIn('microsoft')}
 									>
 										<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 21 21" class="size-6 mr-3">
 											<rect x="1" y="1" width="9" height="9" fill="#f25022" /><rect
@@ -496,10 +506,8 @@
 								{/if}
 								{#if $config?.oauth?.providers?.github}
 									<button
-										class="flex justify-center items-center bg-gray-700/5 hover:bg-gray-700/10 dark:bg-gray-100/5 dark:hover:bg-gray-100/10 dark:text-gray-300 dark:hover:text-white transition w-full rounded-full font-medium text-sm py-2.5"
-										on:click={() => {
-											window.location.href = `${WEBUI_BASE_URL}/oauth/github/login`;
-										}}
+										class="flex justify-center items-center btn-tonal"
+										on:click={() => oauthSignIn('github')}
 									>
 										<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="size-6 mr-3">
 											<path
@@ -512,10 +520,8 @@
 								{/if}
 								{#if $config?.oauth?.providers?.oidc}
 									<button
-										class="flex justify-center items-center bg-gray-700/5 hover:bg-gray-700/10 dark:bg-gray-100/5 dark:hover:bg-gray-100/10 dark:text-gray-300 dark:hover:text-white transition w-full rounded-full font-medium text-sm py-2.5"
-										on:click={() => {
-											window.location.href = `${WEBUI_BASE_URL}/oauth/oidc/login`;
-										}}
+										class="flex justify-center items-center btn-tonal"
+										on:click={() => oauthSignIn('oidc')}
 									>
 										<svg
 											xmlns="http://www.w3.org/2000/svg"

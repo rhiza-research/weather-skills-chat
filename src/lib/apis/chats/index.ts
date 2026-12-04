@@ -654,7 +654,12 @@ export const newChatWithArtifacts = async (token: string, id: string) => {
 	return res.json();
 };
 
-export const cloneChatById = async (token: string, id: string, title?: string) => {
+export const cloneChatById = async (
+	token: string,
+	id: string,
+	title?: string,
+	organizationId?: string
+) => {
 	let error = null;
 
 	const res = await fetch(`${WEBUI_API_BASE_URL}/chats/${id}/clone`, {
@@ -666,7 +671,8 @@ export const cloneChatById = async (token: string, id: string, title?: string) =
 			...(token && { authorization: `Bearer ${token}` })
 		},
 		body: JSON.stringify({
-			...(title && { title: title })
+			...(title && { title: title }),
+			...(organizationId && { organization_id: organizationId })
 		})
 	})
 		.then(async (res) => {
@@ -694,6 +700,22 @@ export const cloneChatById = async (token: string, id: string, title?: string) =
 	}
 
 	return res;
+};
+
+/** The user's copy of the welcome tour's example chat, made if they don't have one. */
+export const getWelcomeChat = async (token: string, models: string[], language: string) => {
+	const res = await fetch(`${WEBUI_API_BASE_URL}/chats/welcome`, {
+		method: 'POST',
+		headers: {
+			Accept: 'application/json',
+			'Content-Type': 'application/json',
+			...organizationHeaders(),
+			...(token && { authorization: `Bearer ${token}` })
+		},
+		body: JSON.stringify({ models, language })
+	});
+	if (!res.ok) throw await parseApiError(res);
+	return res.json();
 };
 
 export const cloneSharedChatById = async (token: string, id: string) => {
@@ -1280,4 +1302,21 @@ export const archiveAllChats = async (token: string) => {
 	}
 
 	return res;
+};
+
+/** Summarize the chat up to this reply. Resolves to the compaction's outcome. */
+export const compactChat = async (token: string, id: string, messageId: string) => {
+	const res = await fetch(`${WEBUI_API_BASE_URL}/chats/${id}/messages/${messageId}/compact`, {
+		method: 'POST',
+		headers: {
+			Accept: 'application/json',
+			...organizationHeaders(),
+			...(token && { authorization: `Bearer ${token}` })
+		}
+	});
+	if (!res.ok) {
+		const err = await parseApiError(res);
+		throw err?.detail ?? err;
+	}
+	return res.json();
 };

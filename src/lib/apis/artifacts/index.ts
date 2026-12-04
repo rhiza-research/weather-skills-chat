@@ -27,10 +27,15 @@ export const getArtifactCopyState = async (
 	return (await res.json()).state;
 };
 
-/** Full provenance branches for one entry. Listings carry only its crumbs. */
-export const getArtifactProvenance = async (token: string, chatId: string, path: string) => {
+/** Full provenance branches for one entry, or with crumbsOnly just its crumbs. */
+export const getArtifactProvenance = async (
+	token: string,
+	chatId: string,
+	path: string,
+	crumbsOnly = false
+) => {
 	const res = await fetch(
-		`${artifactsBase(chatId)}/provenance?path=${encodeURIComponent(path)}`,
+		`${artifactsBase(chatId)}/provenance?path=${encodeURIComponent(path)}${crumbsOnly ? '&crumbs=true' : ''}`,
 		{ headers: { authorization: `Bearer ${token}` } }
 	);
 	if (!res.ok) throw await parseApiError(res);
@@ -85,13 +90,14 @@ export const artifactPathForChat = (href: string, chatId: string | null | undefi
 export const getArtifactArchiveUrl = (chatId: string, path: string) =>
 	`${artifactsBase(chatId)}/archive?path=${encodeURIComponent(path)}&format=zip`;
 
-export const getZarrMeta = async (token: string, chatId: string, path: string) => {
+/** Total bytes of a file or folder, to warn before a large download; null if unsizable. */
+export const getArtifactSize = async (token: string, chatId: string, path: string) => {
 	const res = await fetch(
-		`${artifactsBase(chatId)}/zarr/meta?path=${encodeURIComponent(path)}`,
+		`${artifactsBase(chatId)}/size?path=${encodeURIComponent(path)}`,
 		{ headers: { authorization: `Bearer ${token}` } }
 	);
 	if (!res.ok) throw await parseApiError(res);
-	return res.json();
+	return (await res.json()).size as number | null;
 };
 
 export const fileFromDataUrl = async (dataUrl: string, name: string) => {

@@ -1,4 +1,7 @@
 <script lang="ts">
+	import PlusSolid from '$lib/components/icons/PlusSolid.svelte';
+	import XMarkSolid from '$lib/components/icons/XMarkSolid.svelte';
+	import ArrowUpSolid from '$lib/components/icons/ArrowUpSolid.svelte';
 	import { toast } from 'svelte-sonner';
 	import { v4 as uuidv4 } from 'uuid';
 
@@ -29,7 +32,8 @@
 		blobToFile,
 		compressImage,
 		createMessagesList,
-		extractCurlyBraceWords
+		extractCurlyBraceWords,
+		isUnsupportedArchive
 	} from '$lib/utils';
 	import { transcribeAudio } from '$lib/apis/audio';
 	import { generateAutoCompletion } from '$lib/apis';
@@ -80,6 +84,7 @@
 
 	export let history;
 	export let taskIds = null;
+	export let compacting = false;
 
 	export let prompt = '';
 	export let files = [];
@@ -121,6 +126,7 @@
 	let isComposing = false;
 	// The chat's files are still being copied in from another chat; sending waits.
 	$: copyingArtifacts = $artifactCopy?.chatId === $chatId && $artifactCopy?.state === 'copying';
+	$: sendBlocked = copyingArtifacts || compacting;
 
 	let chatInputContainerElement;
 	let chatInputElement;
@@ -288,6 +294,15 @@
 				return;
 			}
 
+			if (isUnsupportedArchive(file.name)) {
+				toast.error(
+					$i18n.t('{{name}} is an archive the agent cannot open. Unzip it and upload the files inside.', {
+						name: file.name
+					})
+				);
+				return;
+			}
+
 			if (
 				['image/gif', 'image/webp', 'image/jpeg', 'image/png', 'image/avif'].includes(file['type'])
 			) {
@@ -412,7 +427,7 @@
 									xmlns="http://www.w3.org/2000/svg"
 									viewBox="0 0 20 20"
 									fill="currentColor"
-									class="w-5 h-5 shrink-0"
+									class="size-5 shrink-0"
 								>
 									<path
 										fill-rule="evenodd"
@@ -432,7 +447,7 @@
 						>
 							{#if atSelectedModel !== undefined}
 								<div class="flex items-center justify-between w-full">
-									<div class="pl-[1px] flex items-center gap-2 text-sm dark:text-gray-500">
+									<div class="pl-px flex items-center gap-2 text-sm dark:text-gray-500">
 										<img
 											crossorigin="anonymous"
 											alt="model profile"
@@ -444,7 +459,7 @@
 													: `${WEBUI_BASE_URL}/static/favicon.png`)}
 										/>
 										<div class="translate-y-[0.5px]">
-											Talking to <span class=" font-medium">{atSelectedModel.name}</span>
+											{$i18n.t('Talking to')} <span class=" font-medium">{atSelectedModel.name}</span>
 										</div>
 									</div>
 									<div>
@@ -484,7 +499,7 @@
 			</div>
 		</div>
 
-		<div class="{transparentBackground ? 'bg-transparent' : 'bg-white dark:bg-gray-900'} ">
+		<div class="{transparentBackground ? 'bg-transparent' : 'bg-page'} ">
 			<div
 				class="{($settings?.widescreenMode ?? null)
 					? 'max-w-full'
@@ -512,9 +527,9 @@
 					{#if queuedSends.length > 0}
 						<div
 							id="queued-sends"
-							class="mx-1 mb-1.5 rounded-2xl border border-gray-100 dark:border-gray-850 bg-gray-50 dark:bg-gray-850 px-3 py-2 text-sm"
+							class="mx-1 mb-1.5 rounded-2xl border border-line bg-surface px-3 py-2 text-sm"
 						>
-							<div class="text-xs font-medium text-gray-500 dark:text-gray-400">
+							<div class="text-xs font-medium text-muted">
 								{$i18n.t('Queued — sends one at a time as each reply is done')}
 							</div>
 							{#each queuedSends as queued, idx}
@@ -527,7 +542,7 @@
 									<Tooltip content={$i18n.t('Stop the reply and send this now')}>
 										<button
 											type="button"
-											class="shrink-0 rounded-full px-2 py-0.5 text-xs font-medium text-gray-600 hover:bg-gray-100 hover:text-gray-800 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-gray-100 transition"
+											class="shrink-0 rounded-full px-2 py-0.5 text-xs font-medium text-body hover:bg-tint hover:text-gray-800 dark:hover:text-gray-100 transition"
 											on:click={() => onSendQueuedNow(idx)}
 										>
 											{$i18n.t('Send now')}
@@ -536,7 +551,7 @@
 									<Tooltip content={$i18n.t('Delete queued send')}>
 										<button
 											type="button"
-											class="shrink-0 rounded-full p-1 text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-gray-800 dark:hover:text-gray-200 transition"
+											class="shrink-0 rounded-full p-1 text-muted hover:bg-tint hover:text-gray-700 dark:hover:text-gray-200 transition"
 											aria-label={$i18n.t('Delete queued send')}
 											on:click={() => onDeleteQueuedSend(idx)}
 										>
@@ -580,7 +595,8 @@
 							}}
 						>
 							<div
-								class="flex-1 flex flex-col relative w-full shadow-lg rounded-3xl border border-gray-50 dark:border-gray-850 hover:border-gray-100 focus-within:border-gray-100 hover:dark:border-gray-800 focus-within:dark:border-gray-800 transition px-1 bg-white/90 dark:bg-gray-400/5 dark:text-gray-100"
+								data-tour="composer"
+								class="flex-1 flex flex-col relative w-full shadow-lg rounded-3xl border border-line hover:border-gray-100 focus-within:border-gray-100 hover:dark:border-gray-800 focus-within:dark:border-gray-800 transition px-1 bg-white/90 dark:bg-gray-400/5 dark:text-gray-100"
 								dir={$settings?.chatDirection ?? 'auto'}
 							>
 								{#if files.length > 0}
@@ -642,16 +658,7 @@
 																files = files;
 															}}
 														>
-															<svg
-																xmlns="http://www.w3.org/2000/svg"
-																viewBox="0 0 20 20"
-																fill="currentColor"
-																class="size-4"
-															>
-																<path
-																	d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z"
-																/>
-															</svg>
+															<XMarkSolid className="size-4" />
 														</button>
 													</div>
 												</div>
@@ -685,10 +692,10 @@
 									</div>
 								{/if}
 
-								<div class="px-2.5">
+								<div class="px-3">
 									{#if $settings?.richTextInput ?? true}
 										<div
-											class="scrollbar-hidden text-left bg-transparent dark:text-gray-100 outline-hidden w-full pt-3 px-1 resize-none h-fit max-h-80 overflow-auto"
+											class="scrollbar-hidden text-left bg-transparent dark:text-gray-100 outline-hidden w-full pt-3 resize-none h-fit max-h-80 overflow-auto"
 											id="chat-input-container"
 										>
 											<RichTextInput
@@ -828,7 +835,7 @@
 
 															if (enterPressed) {
 																e.preventDefault();
-																if ((prompt !== '' || files.length > 0) && !copyingArtifacts) {
+																if ((prompt !== '' || files.length > 0) && !sendBlocked) {
 																	dispatch('submit', prompt);
 																}
 															}
@@ -883,7 +890,7 @@
 											id="chat-input"
 											dir="auto"
 											bind:this={chatInputElement}
-											class="scrollbar-hidden bg-transparent dark:text-gray-100 outline-hidden w-full pt-3 px-1 resize-none"
+											class="scrollbar-hidden field-bare dark:text-gray-100 pt-3 resize-none"
 											placeholder={placeholder ? placeholder : $i18n.t('Send a Message')}
 											bind:value={prompt}
 											on:compositionstart={() => (isComposing = true)}
@@ -990,7 +997,7 @@
 														}
 
 														// Submit the prompt when Enter key is pressed
-														if ((prompt !== '' || files.length > 0) && enterPressed && !copyingArtifacts) {
+														if ((prompt !== '' || files.length > 0) && enterPressed && !sendBlocked) {
 															dispatch('submit', prompt);
 														}
 													}
@@ -1124,20 +1131,12 @@
 											}}
 										>
 											<button
-												class="bg-transparent hover:bg-gray-100 text-gray-800 dark:text-white dark:hover:bg-gray-800 transition rounded-full p-1.5 outline-hidden focus:outline-hidden"
+												class="bg-transparent hover:bg-tint text-gray-800 dark:text-white transition rounded-full p-1.5 outline-hidden focus:outline-hidden"
 												type="button"
-												aria-label="More"
+												data-tour="upload"
+												aria-label={$i18n.t('More')}
 											>
-												<svg
-													xmlns="http://www.w3.org/2000/svg"
-													viewBox="0 0 20 20"
-													fill="currentColor"
-													class="size-5"
-												>
-													<path
-														d="M10.75 4.75a.75.75 0 0 0-1.5 0v4.5h-4.5a.75.75 0 0 0 0 1.5h4.5v4.5a.75.75 0 0 0 1.5 0v-4.5h4.5a.75.75 0 0 0 0-1.5h-4.5v-4.5Z"
-													/>
-												</svg>
+												<PlusSolid className="size-5" />
 											</button>
 										</InputMenu>
 
@@ -1149,8 +1148,9 @@
 													})}
 												>
 													<button
-														class="translate-y-[0.5px] flex gap-1 items-center text-gray-600 dark:text-gray-300 hover:text-gray-700 dark:hover:text-gray-200 rounded-lg p-1 self-center transition shrink-0"
-														aria-label="Available Tools"
+														class="translate-y-[0.5px] flex gap-1 items-center text-body hover:text-gray-700 dark:hover:text-gray-200 rounded-lg p-1 self-center transition shrink-0"
+														data-tour="tools"
+														aria-label={$i18n.t('Available Tools')}
 														type="button"
 														on:click={() => {
 															showTools = !showTools;
@@ -1158,7 +1158,7 @@
 													>
 														<Wrench className="size-4" strokeWidth="1.75" />
 
-														<span class="text-sm font-medium text-gray-600 dark:text-gray-300">
+														<span class="text-sm font-medium text-body">
 															{toolServers.length + selectedToolIds.length}
 														</span>
 													</button>
@@ -1178,6 +1178,7 @@
 														<button
 															on:click|preventDefault={() => (webSearchEnabled = !webSearchEnabled)}
 															type="button"
+															data-tour="web-search"
 															class="px-1.5 @xl:px-2.5 py-1.5 flex gap-1.5 items-center text-sm rounded-full font-medium transition-colors duration-300 focus:outline-hidden shrink-0 border {webSearchOn
 																? 'bg-blue-100 dark:bg-blue-500/20 border-blue-400/20 text-blue-500 dark:text-blue-400'
 																: 'bg-transparent border-transparent text-gray-600 dark:text-gray-300 border-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800'}"
@@ -1197,8 +1198,8 @@
 																(imageGenerationEnabled = !imageGenerationEnabled)}
 															type="button"
 															class="px-1.5 @xl:px-2.5 py-1.5 flex gap-1.5 items-center text-sm rounded-full font-medium transition-colors duration-300 focus:outline-hidden shrink-0 border {imageGenerationEnabled
-																? 'bg-gray-50 dark:bg-gray-400/10 border-gray-100 dark:border-gray-700 text-gray-600 dark:text-gray-400'
-																: 'bg-transparent border-transparent text-gray-600 dark:text-gray-300  hover:bg-gray-100 dark:hover:bg-gray-800 '}"
+																? 'bg-gray-50 dark:bg-gray-400/10 border-line text-gray-600 dark:text-gray-400'
+																: 'bg-transparent border-transparent text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800'}"
 														>
 															<Photo className="size-5" strokeWidth="1.75" />
 															<span
@@ -1245,6 +1246,7 @@
 														on:click|preventDefault={() =>
 															(readArtifactsEnabled = !readArtifactsEnabled)}
 														type="button"
+														data-tour="read-files"
 														aria-pressed={readArtifactsEnabled}
 														class="px-1.5 @xl:px-2.5 py-1.5 flex gap-1.5 items-center text-sm rounded-full font-medium transition-colors duration-300 focus:outline-hidden shrink-0 border {readArtifactsEnabled
 															? 'bg-blue-100 dark:bg-blue-500/20 border-blue-400/20 text-blue-500 dark:text-blue-400'
@@ -1271,7 +1273,7 @@
 											<Tooltip content={$i18n.t('Record voice')}>
 												<button
 													id="voice-input-button"
-													class=" text-gray-600 dark:text-gray-300 hover:text-gray-700 dark:hover:text-gray-200 transition rounded-full p-1.5 mr-0.5 self-center"
+													class="text-body hover:text-gray-700 dark:hover:text-gray-200 transition rounded-full p-1.5 mr-0.5 self-center"
 													type="button"
 													on:click={async () => {
 														try {
@@ -1299,13 +1301,13 @@
 															toast.error($i18n.t('Permission denied when accessing microphone'));
 														}
 													}}
-													aria-label="Voice Input"
+													aria-label={$i18n.t('Voice Input')}
 												>
 													<svg
 														xmlns="http://www.w3.org/2000/svg"
 														viewBox="0 0 20 20"
 														fill="currentColor"
-														class="w-5 h-5 translate-y-[0.5px]"
+														class="size-5 translate-y-[0.5px]"
 													>
 														<path d="M7 4a3 3 0 016 0v6a3 3 0 11-6 0V4z" />
 														<path
@@ -1322,22 +1324,11 @@
 													<Tooltip content={$i18n.t('Queue send')}>
 														<button
 															id="queue-send-button"
-															class="bg-black text-white hover:bg-gray-900 dark:bg-white dark:text-black dark:hover:bg-gray-100 transition rounded-full p-1.5"
+															class="bg-inverse text-on-inverse hover:bg-gray-900 dark:hover:bg-gray-100 transition rounded-full p-1.5"
 															type="submit"
 															aria-label={$i18n.t('Queue send')}
 														>
-															<svg
-																xmlns="http://www.w3.org/2000/svg"
-																viewBox="0 0 16 16"
-																fill="currentColor"
-																class="size-5"
-															>
-																<path
-																	fill-rule="evenodd"
-																	d="M8 14a.75.75 0 0 1-.75-.75V4.56L4.03 7.78a.75.75 0 0 1-1.06-1.06l4.5-4.5a.75.75 0 0 1 1.06 0l4.5 4.5a.75.75 0 0 1-1.06 1.06L8.75 4.56v8.69A.75.75 0 0 1 8 14Z"
-																	clip-rule="evenodd"
-																/>
-															</svg>
+															<ArrowUpSolid className="size-5" />
 														</button>
 													</Tooltip>
 												{/if}
@@ -1370,28 +1361,19 @@
 												<Tooltip
 													content={copyingArtifacts
 														? $i18n.t('Artifact copy in progress...')
-														: $i18n.t('Send message')}
+														: compacting
+															? $i18n.t('Wait for compaction to finish')
+															: $i18n.t('Send message')}
 												>
 													<button
 														id="send-message-button"
-														class="{!(prompt === '' && files.length === 0) && !copyingArtifacts
-															? 'bg-black text-white hover:bg-gray-900 dark:bg-white dark:text-black dark:hover:bg-gray-100 '
-															: 'text-white bg-gray-200 dark:text-gray-900 dark:bg-gray-700 disabled'} transition rounded-full p-1.5 self-center"
+														class="{!(prompt === '' && files.length === 0) && !sendBlocked
+															? 'bg-inverse text-on-inverse hover:bg-gray-900 dark:hover:bg-gray-100'
+															: 'text-on-inverse bg-gray-200 dark:bg-gray-700 disabled'} transition rounded-full p-1.5 self-center"
 														type="submit"
-														disabled={(prompt === '' && files.length === 0) || copyingArtifacts}
+														disabled={(prompt === '' && files.length === 0) || sendBlocked}
 													>
-														<svg
-															xmlns="http://www.w3.org/2000/svg"
-															viewBox="0 0 16 16"
-															fill="currentColor"
-															class="size-5"
-														>
-															<path
-																fill-rule="evenodd"
-																d="M8 14a.75.75 0 0 1-.75-.75V4.56L4.03 7.78a.75.75 0 0 1-1.06-1.06l4.5-4.5a.75.75 0 0 1 1.06 0l4.5 4.5a.75.75 0 0 1-1.06 1.06L8.75 4.56v8.69A.75.75 0 0 1 8 14Z"
-																clip-rule="evenodd"
-															/>
-														</svg>
+														<ArrowUpSolid className="size-5" />
 													</button>
 												</Tooltip>
 											</div>

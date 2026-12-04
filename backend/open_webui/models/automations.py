@@ -2,12 +2,13 @@ import logging
 import time
 import uuid
 from typing import Optional
+from zoneinfo import ZoneInfo
 
 from open_webui.env import SRC_LOG_LEVELS
 from open_webui.internal.db import Base, JSONField, get_db
 from open_webui.models.tools import Tools
 from open_webui.utils.skill_version import tool_ids_with_skill_names
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, field_validator
 from sqlalchemy import BigInteger, Boolean, Column, Integer, LargeBinary, Text, func, or_
 
 log = logging.getLogger(__name__)
@@ -28,6 +29,8 @@ class Automation(Base):
     prompt = Column(Text, nullable=False)
     model = Column(Text, nullable=True)
     cron = Column(Text, nullable=True)
+    # The time zone the schedule runs in; UTC when empty.
+    timezone = Column(Text, nullable=True)
     enabled = Column(Boolean, nullable=False, default=True)
     user_id = Column(Text, nullable=False)
     organization_id = Column(Text, nullable=False)
@@ -99,6 +102,7 @@ class AutomationModel(BaseModel):
     prompt: str
     model: Optional[str] = None
     cron: Optional[str] = None
+    timezone: Optional[str] = None
     enabled: bool = True
     user_id: str
     organization_id: Optional[str] = None
@@ -129,11 +133,23 @@ class AutomationRunModel(BaseModel):
     chat_title: Optional[str] = None
 
 
+def known_timezone(value: Optional[str]) -> Optional[str]:
+    """An IANA time zone name, such as Africa/Nairobi, or None for UTC."""
+    if not value:
+        return None
+    try:
+        ZoneInfo(value)
+    except Exception:
+        raise ValueError(f"Unknown time zone: {value}")
+    return value
+
+
 class AutomationForm(BaseModel):
     name: str
     prompt: str
     model: Optional[str] = None
     cron: Optional[str] = None
+    timezone: Optional[str] = None
     enabled: bool = True
     organization_id: Optional[str] = None
     visibility: Optional[str] = None
@@ -143,12 +159,15 @@ class AutomationForm(BaseModel):
     timeout_minutes: Optional[int] = None
     runner_type: Optional[str] = None
 
+    _timezone = field_validator("timezone")(known_timezone)
+
 
 class AutomationUpdateForm(BaseModel):
     name: Optional[str] = None
     prompt: Optional[str] = None
     model: Optional[str] = None
     cron: Optional[str] = None
+    timezone: Optional[str] = None
     enabled: Optional[bool] = None
     organization_id: Optional[str] = None
     visibility: Optional[str] = None
@@ -156,6 +175,8 @@ class AutomationUpdateForm(BaseModel):
     features: Optional[dict] = None
     timeout_minutes: Optional[int] = None
     runner_type: Optional[str] = None
+
+    _timezone = field_validator("timezone")(known_timezone)
 
 
 def _with_skill_names(tool_ids: Optional[list[str]]) -> Optional[list[str]]:
@@ -176,6 +197,7 @@ class AutomationTable:
                 prompt=form_data.prompt,
                 model=form_data.model,
                 cron=form_data.cron,
+                timezone=form_data.timezone,
                 enabled=form_data.enabled,
                 user_id=user_id,
                 organization_id=form_data.organization_id or user_id,

@@ -54,6 +54,7 @@
 	import { chatScrollFor, onChatTailRequest, rememberChatScroll } from '$lib/chat/scroll';
 	import { MAX_QUEUED_SENDS, readQueuedSends, writeQueuedSends } from '$lib/chat/queuedSend';
 	import { convertMessagesToHistory } from '$lib/utils/history';
+	import { startupModels } from '$lib/utils/startupModels';
 	import {
 		GENERATION_HEARTBEAT_ACTION,
 		GENERATION_LOST_MESSAGE,
@@ -62,6 +63,7 @@
 		isReplyRunning
 	} from '$lib/utils/generationLiveness';
 	import { isUsageLimitMessage } from '$lib/utils/usage';
+	import { compactionExpiresAt, runningCompaction } from '$lib/utils/compaction';
 	import {
 		CHAT_CONFLICT_MESSAGE,
 		isChatBusy,
@@ -71,10 +73,10 @@
 		writeErrorMessage
 	} from '$lib/chat/conflict';
 
-	import { generateChatCompletion } from '$lib/apis/ollama';
 	import {
 		addTagById,
 		cloneChatById,
+		compactChat,
 		createNewChat,
 		deleteTagById,
 		deleteTagsById,
@@ -163,6 +165,9 @@
 
 	const eventTarget = new EventTarget();
 	let controlPane;
+	let chatPaneEl: HTMLElement;
+	// paneforge points the resizer's aria-controls at an id it never renders
+	$: if (chatPaneEl) chatPaneEl.id = 'chat-pane';
 	let controlPaneComponent;
 
 	let autoScroll = true;
@@ -261,6 +266,35 @@
 	let history = {
 		messages: {},
 		currentId: null
+	};
+
+	// A compaction running on this branch pauses sending until it finishes or
+	// times out; the timer re-checks at the timeout.
+	let compactionNow = Date.now();
+	let compactionTimer: ReturnType<typeof setTimeout> | null = null;
+	const recheckCompactionAt = (compaction) => {
+		if (compactionTimer) clearTimeout(compactionTimer);
+		compactionTimer = compaction
+			? setTimeout(
+					() => (compactionNow = Date.now()),
+					compactionExpiresAt(compaction) - Date.now() + 50
+				)
+			: null;
+	};
+	$: compactionShown = runningCompaction(history, compactionNow);
+	$: compacting = compactionShown !== null;
+	$: recheckCompactionAt(compactionShown);
+
+	const compactCurrentChat = async () => {
+		const id = $chatId;
+		const messageId = history.currentId;
+		if (!id || id === 'local' || !messageId) return;
+		try {
+			// Progress and the outcome arrive as chat:compaction events.
+			await compactChat(localStorage.token, id, messageId);
+		} catch (error) {
+			toast.error(typeof error === 'string' ? error : $i18n.t('Compaction failed.'));
+		}
 	};
 
 	let taskIds = null;
@@ -755,6 +789,7 @@
 		stopEventPromptWatch();
 		chatIdUnsubscriber?.();
 		if (artifactsBumpTimer) clearTimeout(artifactsBumpTimer);
+		if (compactionTimer) clearTimeout(compactionTimer);
 		window.removeEventListener('message', onMessageHandler);
 		window.clearTimeout(scrollStopTimer);
 		cancelAnimationFrame(tailWatch);
@@ -871,25 +906,7 @@
 	const applyStartupModel = () => {
 		if ($chatId) return;
 		if (selectedModels.some((id) => id && $models.some((model) => model.id === id))) return;
-		const orgId = get(activeOrganizationId) || $user?.id;
-		const orgDefaultModels = orgId
-			? ($organizations.find((org) => org.id === orgId)?.default_models || '')
-					.split(',')
-					.map((id) => id.trim())
-					.filter(Boolean)
-			: [];
-		let next = [];
-		if (orgDefaultModels.length) {
-			next = orgDefaultModels;
-		} else if ($settings?.models) {
-			next = $settings.models;
-		} else if ($config?.default_models) {
-			next = $config.default_models.split(',');
-		}
-		next = next.filter((id) => $models.some((model) => model.id === id));
-		if (!next.length && $models[0]) {
-			next = [$models[0].id];
-		}
+		const next = startupModels();
 		if (next.length) {
 			selectedModels = next;
 		}
@@ -1871,6 +1888,10 @@
 		history.messages = { ...history.messages };
 		history = history;
 		if (!message) return;
+		if (type === 'chat:compaction') {
+			if (data?.status === 'failed') toast.error($i18n.t('Compaction failed.'));
+			return;
+		}
 		if (type === 'status') {
 			if (data?.action === GENERATION_HEARTBEAT_ACTION) return;
 			if (data?.done) bumpArtifactsSoon();
@@ -1906,6 +1927,10 @@
 		}
 		if ($artifactCopy?.chatId === $chatId && $artifactCopy?.state === 'copying') {
 			toast.error($i18n.t('Wait for the artifact copy to finish before sending.'));
+			return false;
+		}
+		if (compacting) {
+			toast.error($i18n.t('Wait for compaction to finish before sending.'));
 			return false;
 		}
 		const messages = createMessagesList(history, history.currentId);
@@ -2098,6 +2123,7 @@
 		!loading &&
 		$chatId &&
 		!replyRunning &&
+		!compacting &&
 		history.currentId !== queueWaitsAfter
 	) {
 		sendQueued();
@@ -2904,7 +2930,12 @@
 	{/if}
 
 	<PaneGroup direction="horizontal" class="w-full h-full">
-		<Pane defaultSize={50} class="h-full flex relative max-w-full flex-col">
+		<Pane
+			id="chat-pane"
+			bind:el={chatPaneEl}
+			defaultSize={50}
+			class="h-full flex relative max-w-full flex-col"
+		>
 			{#if loading}
 				<div class="flex items-center justify-center h-full w-full">
 					<div class="m-auto">
@@ -2917,6 +2948,8 @@
 					chat={{
 						id: $chatId,
 						user_id: chat?.user_id,
+						organization_id: chat?.organization_id,
+						visibility: chat?.visibility,
 						chat: {
 							title: $chatTitle,
 							models: selectedModels,
@@ -2929,7 +2962,12 @@
 					title={$chatTitle}
 					bind:selectedModels
 					shareEnabled={!!history.currentId}
+					onVisibilityChange={(visibility) => {
+						if (chat) chat.visibility = visibility;
+					}}
 					{initNewChat}
+					{compacting}
+					onCompact={chatWritable ? compactCurrentChat : null}
 				/>
 
 				<div class="flex flex-col flex-auto z-10 w-full @container">
@@ -3001,10 +3039,10 @@
 								{#if chatNotes.length > 0}
 									<!-- Below the navbar, which overlaps the top of this pane. -->
 									<details
-										class="mx-auto w-full max-w-[58rem] px-2.5 pt-12 shrink-0 text-xs text-gray-600 dark:text-gray-400"
+										class="mx-auto w-full max-w-[58rem] px-2.5 pt-12 shrink-0 text-xs text-body"
 									>
 										<summary
-											class="cursor-pointer select-none rounded-lg border border-gray-100 dark:border-gray-850 px-2.5 py-1.5"
+											class="cursor-pointer select-none rounded-lg border border-line px-2.5 py-1.5"
 										>
 											{$i18n.t('The chat was started with the following notes as context:')}
 										</summary>
@@ -3041,11 +3079,11 @@
 							</div>
 						</div>
 
-						<div class=" pb-[1rem]">
+						<div class=" pb-4">
 							{#if !chatWritable}
 								<div class="mx-auto w-full max-w-[58rem] px-2.5 mb-2">
 									<div
-										class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-lg border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-900 px-2.5 py-1.5 text-xs text-gray-700 dark:text-gray-300"
+										class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-lg border border-line-strong bg-gray-50 dark:bg-gray-900 px-2.5 py-1.5 text-xs text-body"
 									>
 										<div class="min-w-0 flex-1 leading-snug">
 											{$i18n.t('Owned by')}
@@ -3053,7 +3091,7 @@
 											{$i18n.t('Clone to continue.')}
 										</div>
 										<button
-											class="shrink-0 flex items-center gap-1 rounded-md bg-gray-900 dark:bg-white text-white dark:text-gray-900 px-2 py-0.5 text-[11px] disabled:opacity-70"
+											class="btn-primary rounded-lg shrink-0 flex items-center gap-1 px-2 py-0.5 text-xs disabled:opacity-70"
 											disabled={cloning}
 											aria-busy={cloning}
 											on:click={async () => {
@@ -3084,6 +3122,7 @@
 							<MessageInput
 								{history}
 								{taskIds}
+								{compacting}
 								{selectedModels}
 								bind:files
 								bind:prompt
@@ -3133,7 +3172,7 @@
 							{/if}
 
 							<div
-								class="absolute bottom-1 text-xs text-gray-500 text-center line-clamp-1 right-0 left-0"
+								class="absolute bottom-1 text-xs text-muted text-center line-clamp-1 right-0 left-0"
 							>
 								<!-- {$i18n.t('LLMs can make mistakes. Verify important information.')} -->
 							</div>
@@ -3191,13 +3230,13 @@
 		{#if !loading && $chatId && $chatId !== 'local' && !($showControls && $showArtifacts)}
 			<button
 				type="button"
-				class="hidden md:flex absolute right-0 top-1/2 -translate-y-1/2 z-40 flex-col items-center gap-1 rounded-l-xl border border-r-0 border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-1.5 py-3 shadow-md text-gray-800 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-750"
+				class="hidden md:flex absolute right-0 top-1/2 -translate-y-1/2 z-40 flex-col items-center gap-1 rounded-l-xl border border-r-0 border-line-strong bg-white dark:bg-gray-800 px-1.5 py-3 shadow-md text-strong hover:bg-gray-50"
 				on:click={() => openArtifactsPanel()}
-				aria-label="Open artifacts"
+				aria-label={$i18n.t('Open artifacts')}
 			>
 				<DocumentChartBar className="size-4" />
 				<span
-					class="text-[10px] font-semibold tracking-wide"
+					class="text-xs font-semibold tracking-wide"
 					style="writing-mode: vertical-rl; text-orientation: mixed;"
 				>
 					{$i18n.t('Artifacts')}

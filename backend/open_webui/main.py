@@ -1,4 +1,5 @@
 import asyncio
+import gc
 import inspect
 import json
 import logging
@@ -39,8 +40,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.openapi.docs import get_swagger_ui_html
 
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, RedirectResponse
-from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.base import BaseHTTPMiddleware
@@ -55,7 +55,8 @@ from open_webui.utils.pyodide_assets import (
     should_spa_fallback,
 )
 from open_webui.utils.audit import AuditLevel, AuditLoggingMiddleware
-from open_webui.utils.invite_email import smtp_is_configured
+from open_webui.utils.gzip_json import GZipJSONMiddleware
+from open_webui.utils.app_email import smtp_is_configured
 from open_webui.utils.logger import start_logger
 from open_webui.socket.main import (
     app as socket_app,
@@ -65,7 +66,6 @@ from open_webui.socket.main import (
 from open_webui.routers import (
     audio,
     images,
-    ollama,
     openai,
     retrieval,
     pipelines,
@@ -439,10 +439,10 @@ from open_webui.utils.oauth import OAuthManager
 from open_webui.utils.security_headers import SecurityHeadersMiddleware
 
 from open_webui.tasks import (
+    chat_id_for_task,
     create_task,
     list_task_ids_by_chat_id,
     stop_task,
-    list_tasks,
 )  # Import from tasks.py
 
 from open_webui.utils.redis import get_sentinels_from_env
@@ -553,6 +553,20 @@ def _resync_skill_packs(app_ref: FastAPI) -> None:
         log.exception("Skill pack tool resync on startup failed")
 
 
+async def _freeze_after(loads) -> None:
+    """Freeze what startup built, so full GC passes stop rescanning it.
+
+    Frozen objects are still freed by reference counting; only the cycle
+    collector skips them. Collect first so no garbage gets frozen.
+    """
+    for result in await asyncio.gather(*loads, return_exceptions=True):
+        if isinstance(result, BaseException):
+            log.error("Startup load failed", exc_info=result)
+    gc.collect()
+    gc.freeze()
+    log.info("gc froze %d startup objects", gc.get_freeze_count())
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     start_logger()
@@ -584,8 +598,14 @@ async def lifespan(app: FastAPI):
 
     start_scheduler(app)
     # Don't block HTTP listen on HF/model load or skill module imports.
-    asyncio.create_task(asyncio.to_thread(ensure_retrieval_models, app))
-    asyncio.create_task(asyncio.to_thread(_resync_skill_packs, app))
+    asyncio.create_task(
+        _freeze_after(
+            [
+                asyncio.to_thread(ensure_retrieval_models, app),
+                asyncio.to_thread(_resync_skill_packs, app),
+            ]
+        )
+    )
     # Importing the Langfuse SDK and building its client takes about half a
     # second. Do it here, off the loop and before serving, not in the first
     # chat turn.
@@ -1076,7 +1096,6 @@ app.add_middleware(
 app.mount("/ws", socket_app)
 
 
-app.include_router(ollama.router, prefix="/ollama", tags=["ollama"])
 app.include_router(openai.router, prefix="/openai", tags=["openai"])
 
 
@@ -1144,6 +1163,10 @@ if audit_level != AuditLevel.NONE:
         excluded_paths=AUDIT_EXCLUDED_PATHS,
         max_body_size=MAX_BODY_LOG_SIZE,
     )
+
+# Added after the audit middleware so it wraps it: the audit log keeps plain bodies.
+app.add_middleware(GZipJSONMiddleware)
+
 ##################################
 #
 # Chat Endpoints
@@ -1239,6 +1262,8 @@ class PreparedChat:
     direct: bool
     tasks: Optional[dict]
     turn: Optional[dict]
+    # The saved reply the turn's user message follows.
+    parent: Optional[dict] = None
 
 
 def prepare_chat_completion(
@@ -1326,6 +1351,7 @@ def prepare_chat_completion(
         form_data["metadata"] = metadata
 
         turn = form_data.pop("turn", None)
+        parent = None
         if turn:
             chat_id = metadata.get("chat_id")
             if not chat_id or chat_id == "local":
@@ -1339,7 +1365,7 @@ def prepare_chat_completion(
             )
 
             try:
-                form_data["messages"] = prepare_completion_messages(
+                form_data["messages"], parent = prepare_completion_messages(
                     chat_id, turn, user
                 )
             except ChatRevisionConflict as conflict:
@@ -1365,7 +1391,12 @@ def prepare_chat_completion(
         raise
 
     return PreparedChat(
-        model=model, metadata=metadata, direct=direct, tasks=tasks, turn=turn
+        model=model,
+        metadata=metadata,
+        direct=direct,
+        tasks=tasks,
+        turn=turn,
+        parent=parent,
     )
 
 
@@ -1409,8 +1440,15 @@ async def chat_completion(
             log.debug("chat turn emit failed", exc_info=True)
 
     async def run_chat_job():
+        from open_webui.utils.chat_compaction import ContextBudget
+
         job_form_data = form_data
         job_metadata = metadata
+        context_budget = (
+            ContextBudget(metadata["chat_id"], metadata["message_id"], prepared.parent)
+            if prepared.turn
+            else ContextBudget()
+        )
         clock = StageClock(
             "run_chat_job",
             chat_id=job_metadata.get("chat_id"),
@@ -1428,6 +1466,12 @@ async def chat_completion(
                 request, job_form_data, user, job_metadata, model
             )
             clock.mark("process_chat_payload")
+
+            messages = job_form_data["messages"]
+            _, job_form_data["messages"] = await context_budget.fit(
+                request, user, model, job_metadata, messages, messages,
+                job_form_data.get("tools"),
+            )
 
             await waiting_heartbeat.start()
             log_timing(
@@ -1458,6 +1502,7 @@ async def chat_completion(
                 tasks,
                 detach=False,
                 waiting_heartbeat=waiting_heartbeat,
+                context_budget=context_budget,
             )
         except asyncio.CancelledError:
             log.warning(
@@ -1597,16 +1642,21 @@ async def chat_action(
 
 @app.post("/api/tasks/stop/{task_id}")
 async def stop_task_endpoint(task_id: str, user=Depends(get_verified_user)):
+    # A reply can be stopped by the owner of its chat, or a platform admin.
+    chat_id = chat_id_for_task(task_id)
+    chat = (
+        await asyncio.to_thread(Chats.get_chat_access_row, chat_id) if chat_id else None
+    )
+    if user.role != "admin" and (chat is None or chat.user_id != user.id):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Task with ID {task_id} not found.",
+        )
     try:
         result = await stop_task(task_id)
         return result
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(e))
-
-
-@app.get("/api/tasks")
-async def list_tasks_endpoint(user=Depends(get_verified_user)):
-    return {"tasks": list_tasks()}
 
 
 @app.get("/api/tasks/chat/{chat_id}")
@@ -1653,6 +1703,7 @@ def get_app_config():
             "enable_api_key": app.state.config.ENABLE_API_KEY,
             "enable_signup": app.state.config.ENABLE_SIGNUP,
             "enable_login_form": app.state.config.ENABLE_LOGIN_FORM,
+            "enable_password_reset": auths.password_reset_enabled(app.state.config),
             "enable_websocket": ENABLE_WEBSOCKET_SUPPORT,
         },
     }
@@ -1729,7 +1780,7 @@ async def update_webhook_url(form_data: UrlForm, user=Depends(get_admin_user)):
 
 
 @app.get("/api/version")
-async def get_app_version():
+async def get_app_version(user=Depends(get_verified_user)):
     return {
         "version": VERSION,
     }
@@ -1742,7 +1793,7 @@ async def get_app_latest_release_version(user=Depends(get_verified_user)):
 
 
 @app.get("/api/changelog")
-async def get_app_changelog():
+async def get_app_changelog(user=Depends(get_verified_user)):
     return {key: CHANGELOG[key] for idx, key in enumerate(CHANGELOG) if idx < 5}
 
 
@@ -1838,7 +1889,17 @@ def healthcheck_with_db():
 
 
 app.mount("/static", ImageCachedStaticFiles(directory=STATIC_DIR), name="static")
-app.mount("/cache", StaticFiles(directory=CACHE_DIR), name="cache")
+
+
+# Only code-interpreter plot images are fetched from the cache; uploads kept
+# elsewhere under CACHE_DIR are not served. The <img> request carries the
+# sign-in cookie.
+@app.get("/cache/images/{name}")
+def get_cache_image(name: str, user=Depends(get_verified_user)):
+    path = CACHE_DIR / "images" / name
+    if not path.is_file():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND)
+    return FileResponse(path)
 
 
 def swagger_ui_html(*args, **kwargs):

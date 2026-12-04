@@ -1,36 +1,39 @@
 <script lang="ts" context="module">
 	import { writable } from 'svelte/store';
 
-	// Provenance asked for with the stamp button, by chat, path and modification
-	// time: a list refresh re-renders every row, and this keeps what was opened.
-	const askedProvenance = writable<Record<string, any[]>>({});
+	// Listings carry crumbs for top-level entries only; deeper ones get theirs when their
+	// provenance is opened, kept by chat, path and modification time across list refreshes.
+	export const openedCrumbs = writable<Record<string, string[]>>({});
+	export const crumbsKey = (chatId: string, path: string, modified?: number | null) =>
+		`${chatId}\n${path}\n${modified ?? ''}`;
 </script>
 
 <script lang="ts">
 	import { getContext, createEventDispatcher } from 'svelte';
-	import ProvenanceTree from './ProvenanceTree.svelte';
 	import ProvenanceStamp from '../icons/ProvenanceStamp.svelte';
-	import Spinner from '../common/Spinner.svelte';
 	import ChevronDown from '../icons/ChevronDown.svelte';
 	import ChevronRight from '../icons/ChevronRight.svelte';
+	import FolderOpen from '../icons/FolderOpen.svelte';
 	import ArrowsPointingOut from '../icons/ArrowsPointingOut.svelte';
 	import ArrowDownTray from '../icons/ArrowDownTray.svelte';
+	import Spinner from '../common/Spinner.svelte';
 	import DocumentDuplicate from '../icons/DocumentDuplicate.svelte';
 	import Tooltip from '../common/Tooltip.svelte';
+	import ConfirmDialog from '../common/ConfirmDialog.svelte';
 	import {
 		getArtifactArchiveUrl,
 		getArtifactContentUrl,
-		getArtifactProvenance,
+		getArtifactSize,
 		getArtifactViewUrl
 	} from '$lib/apis/artifacts';
-	import { chatId } from '$lib/stores';
-	import { copyToClipboard } from '$lib/utils';
+	import { chatId, user } from '$lib/stores';
+	import { copyToClipboard, formatFileSize } from '$lib/utils';
 	import { toast } from 'svelte-sonner';
 
 	const i18n = getContext('i18n');
 	// The same look as the preview pane's icon buttons.
 	const iconButton =
-		'p-1 rounded-md text-gray-500 hover:text-gray-800 dark:hover:text-gray-200 hover:bg-black/5 dark:hover:bg-white/5';
+		'p-1 rounded-xl text-muted hover:text-gray-800 dark:hover:text-gray-200 hover:bg-tint';
 	const dispatch = createEventDispatcher();
 
 	export let node: {
@@ -50,10 +53,6 @@
 		return n.children?.length > 0 && !n.file;
 	};
 
-	// Listings carry each branch's skill names; opening one loads its steps.
-	const loadProvenanceSteps = async () =>
-		(await getArtifactProvenance(localStorage.token, $chatId, file.path))?.branches ?? [];
-
 	const kindLabel = (file) => {
 		if (!file) return 'folder';
 		return file.kind || (file.is_dir ? 'folder' : 'file');
@@ -63,24 +62,38 @@
 		dispatch('toggle', { path: node.path });
 	};
 
-	const downloadFile = async (path: string, name: string) => {
+	// Above this, ask before downloading (and, for folders, before zipping).
+	const LARGE_DOWNLOAD_BYTES = 1024 * 1024 * 1024;
+	// size is null when the server could not size the folder.
+	let largeDownload: { url: string; size: number | null } | null = null;
+	// Sizing a big Zarr store can take seconds: show a spinner, ignore clicks until it answers.
+	let checkingSize = false;
+
+	const startDownload = (url: string) => {
+		// A link, not fetch: the browser saves the stream to disk as it arrives.
+		const link = document.createElement('a');
+		link.href = url;
+		link.download = '';
+		document.body.appendChild(link);
+		link.click();
+		document.body.removeChild(link);
+	};
+
+	/** Folders and Zarr stores download as a zip. Size is fetched when not known. */
+	const download = async (path: string, zip: boolean, size: number | null = null) => {
+		const url = zip ? getArtifactArchiveUrl($chatId, path) : getArtifactContentUrl($chatId, path);
+		if (checkingSize) return;
+		checkingSize = true;
 		try {
-			const res = await fetch(getArtifactContentUrl($chatId, path), {
-				headers: { authorization: `Bearer ${localStorage.token}` }
-			});
-			if (!res.ok) throw new Error(`download failed: ${res.status}`);
-			const blob = await res.blob();
-			const objectUrl = URL.createObjectURL(blob);
-			const link = document.createElement('a');
-			link.href = objectUrl;
-			link.download = name || path.split('/').pop() || 'download';
-			document.body.appendChild(link);
-			link.click();
-			document.body.removeChild(link);
-			URL.revokeObjectURL(objectUrl);
+			size ??= await getArtifactSize(localStorage.token, $chatId, path);
 		} catch (e) {
-			console.error(e);
+			toast.error(`${e}`);
+			return;
+		} finally {
+			checkingSize = false;
 		}
+		if (size === null || size > LARGE_DOWNLOAD_BYTES) largeDownload = { url, size };
+		else startDownload(url);
 	};
 
 	// HTML: the full-screen viewer's "Open in new tab" link. Images: the file itself.
@@ -91,41 +104,21 @@
 		if (await copyToClipboard(url)) toast.success($i18n.t('Copied link to clipboard'));
 	};
 
-	// Listings carry provenance for top-level entries only; deeper PNGs, HTML
-	// pages and Zarr stores show it when their stamp button is pressed.
-	let askingProvenance = false;
-	const toggleProvenance = async () => {
-		const key = askedKey;
-		if ($askedProvenance[key]) {
-			askedProvenance.update(({ [key]: _, ...rest }) => rest);
-			return;
-		}
-		askingProvenance = true;
-		try {
-			const branches =
-				(await getArtifactProvenance(localStorage.token, $chatId, file.path))?.branches ?? [];
-			if (branches.length) askedProvenance.update((all) => ({ ...all, [key]: branches }));
-			else toast.info($i18n.t('No provenance recorded for this file.'));
-		} catch (e) {
-			console.error(e);
-			toast.error($i18n.t('Could not load provenance.'));
-		} finally {
-			askingProvenance = false;
-		}
-	};
+	// The stamp and the crumbs open the provenance in the panel's top viewer.
+	const openProvenance = () => dispatch('openProvenance', { path: file.path });
 
 	$: file = node.file;
-	$: askedKey = file ? `${$chatId}\n${file.path}\n${file.modified ?? ''}` : '';
 	// Only the kinds the server reads provenance from (artifacts._provenance_for_entry).
 	$: canAskProvenance =
 		!!file &&
-		!file.provenance_branches?.length &&
 		(file.kind === 'html' ||
 			file.kind === 'zarr' ||
 			(file.kind === 'image' && /\.(png|gif)$/i.test(file.path)));
-	$: shownBranches = file?.provenance_branches?.length
-		? file.provenance_branches
-		: ($askedProvenance[askedKey] ?? []);
+	$: crumbs = file?.provenance?.length
+		? file.provenance
+		: file
+			? ($openedCrumbs[crumbsKey($chatId, file.path, file.modified)] ?? [])
+			: [];
 	$: navigable = isNavigableDir(node);
 	$: open = expanded.has(node.path);
 	$: pad = `padding-left: ${depth * 0.75 + 0.25}rem`;
@@ -133,21 +126,43 @@
 </script>
 
 {#if navigable}
-	<div class="flex flex-col">
-		<button
-			type="button"
-			class="flex items-center gap-1 w-full text-left text-xs px-1 py-1 rounded-md hover:bg-black/5 dark:hover:bg-white/5"
-			style={pad}
-			on:click={toggle}
-		>
-			{#if open}
-				<ChevronDown className="size-3 shrink-0 text-gray-400" />
-			{:else}
-				<ChevronRight className="size-3 shrink-0 text-gray-400" />
+	<div class="flex flex-col" data-tour="artifact-folder">
+		<div class="flex items-center gap-2 rounded-xl hover:bg-tint">
+			<button
+				type="button"
+				class="flex items-center gap-1 flex-1 min-w-0 text-left text-xs px-1 py-1"
+				style={pad}
+				on:click={toggle}
+			>
+				{#if open}
+					<ChevronDown className="size-3 shrink-0 text-subtle" />
+				{:else}
+					<ChevronRight className="size-3 shrink-0 text-subtle" />
+				{/if}
+				<FolderOpen className="size-3.5 shrink-0" />
+				<span class="truncate min-w-0" title={node.name}>{node.name}</span>
+				<span class="text-subtle shrink-0">{kindLabel(file)}</span>
+			</button>
+			<!-- Zipping needs a sign-in: share-link visitors may be signed out. -->
+			{#if $user}
+				<div class="shrink-0 pr-1">
+					<Tooltip content={$i18n.t('Download as zip')}>
+						<button
+							type="button"
+							class={iconButton}
+							aria-label={$i18n.t('Download as zip')}
+							on:click={() => download(node.path, true)}
+						>
+							{#if checkingSize}
+								<Spinner className="size-3.5" />
+							{:else}
+								<ArrowDownTray className="size-3.5" />
+							{/if}
+						</button>
+					</Tooltip>
+				</div>
 			{/if}
-			<span class="truncate min-w-0" title={node.name}>{node.name}</span>
-			<span class="text-gray-400 shrink-0">{kindLabel(file)}</span>
-		</button>
+		</div>
 		{#if open}
 			{#each node.children as child}
 				<svelte:self
@@ -157,6 +172,7 @@
 					{selectedImage}
 					on:toggle
 					on:openImage
+					on:openProvenance
 				/>
 			{/each}
 		{/if}
@@ -166,7 +182,7 @@
 		<div class="flex items-center justify-between gap-2 text-xs px-1 py-1 rounded-md" style={pad}>
 			<div class="truncate flex items-center gap-1 min-w-0">
 				<span class="truncate" title={node.name}>{node.name}</span>
-				<span class="text-gray-400 shrink-0">zarr</span>
+				<span class="text-muted shrink-0">zarr</span>
 			</div>
 			<div class="flex items-center gap-0.5 shrink-0">
 				{#if canAskProvenance}
@@ -175,57 +191,61 @@
 							type="button"
 							class={iconButton}
 							aria-label={$i18n.t('Provenance')}
-							aria-pressed={shownBranches.length > 0}
-							on:click={toggleProvenance}
+							on:click={openProvenance}
 						>
-							{#if askingProvenance}
+							<ProvenanceStamp className="size-3.5" />
+						</button>
+					</Tooltip>
+				{/if}
+				{#if $user}
+					<Tooltip content={$i18n.t('Download')}>
+						<button
+							type="button"
+							class={iconButton}
+							aria-label={$i18n.t('Download')}
+							on:click={() => download(file.path, true)}
+						>
+							{#if checkingSize}
 								<Spinner className="size-3.5" />
 							{:else}
-								<ProvenanceStamp className="size-3.5" />
+								<ArrowDownTray className="size-3.5" />
 							{/if}
 						</button>
 					</Tooltip>
 				{/if}
-				<Tooltip content={$i18n.t('Download')}>
-					<a
-						class="{iconButton} shrink-0 block"
-						href={getArtifactArchiveUrl($chatId, file.path)}
-						target="_blank"
-						rel="noreferrer"
-						aria-label={$i18n.t('Download')}><ArrowDownTray className="size-3.5" /></a
-					>
-				</Tooltip>
 			</div>
 		</div>
-		{#if shownBranches.length}
-			<div style={pad}>
-				<!-- A rewritten file loads its steps again. -->
-				{#key `${file.path}:${file.modified}`}
-					<ProvenanceTree branches={shownBranches} loadSteps={loadProvenanceSteps} />
-				{/key}
-			</div>
+		{#if crumbs.length}
+			<button
+				type="button"
+				class="w-full min-w-0 pb-0.5 text-left text-xs leading-snug text-muted hover:text-gray-700 dark:hover:text-gray-300 truncate transition"
+				style={pad}
+				title={crumbs.join(' → ')}
+				on:click={openProvenance}>{crumbs.join(' → ')}</button
+			>
 		{/if}
 	</div>
 {:else if file}
 	<div
 		class="flex flex-col gap-0.5 rounded-md {selected
-			? 'bg-black/5 dark:bg-white/5'
-			: 'hover:bg-black/5 dark:hover:bg-white/5'}"
+			? 'bg-tint'
+			: 'hover:bg-tint'}"
 	>
 		<div class="flex items-center justify-between gap-2 text-xs px-1 py-1" style={pad}>
 			{#if file.kind === 'image' || file.kind === 'html'}
 				<button
 					type="button"
+					data-tour="artifact-file"
 					class="truncate flex items-center gap-1 text-left hover:underline min-w-0"
 					on:click={() => dispatch('openImage', { path: file.path })}
 				>
 					<span class="truncate" title={node.name}>{node.name}</span>
-					<span class="text-gray-400 shrink-0">{file.kind}</span>
+					<span class="text-muted shrink-0">{file.kind}</span>
 				</button>
 			{:else}
 				<div class="truncate flex items-center gap-1 min-w-0">
 					<span class="truncate" title={node.name}>{node.name}</span>
-					<span class="text-gray-400 shrink-0">{kindLabel(file)}</span>
+					<span class="text-muted shrink-0">{kindLabel(file)}</span>
 				</div>
 			{/if}
 			<div class="flex items-center gap-0.5 shrink-0">
@@ -235,14 +255,9 @@
 							type="button"
 							class={iconButton}
 							aria-label={$i18n.t('Provenance')}
-							aria-pressed={shownBranches.length > 0}
-							on:click={toggleProvenance}
+							on:click={openProvenance}
 						>
-							{#if askingProvenance}
-								<Spinner className="size-3.5" />
-							{:else}
-								<ProvenanceStamp className="size-3.5" />
-							{/if}
+							<ProvenanceStamp className="size-3.5" />
 						</button>
 					</Tooltip>
 				{/if}
@@ -272,47 +287,57 @@
 							type="button"
 							class={iconButton}
 							aria-label={$i18n.t('Download')}
-							on:click={() => downloadFile(file.path, node.name)}
+							on:click={() => download(file.path, false, file.size)}
 						>
-							<ArrowDownTray className="size-3.5" />
+							{#if checkingSize}
+								<Spinner className="size-3.5" />
+							{:else}
+								<ArrowDownTray className="size-3.5" />
+							{/if}
 						</button>
 					</Tooltip>
-				{:else if file.kind === 'zarr'}
+				{:else if !file.is_dir}
 					<Tooltip content={$i18n.t('Download')}>
 						<button
 							type="button"
 							class={iconButton}
 							aria-label={$i18n.t('Download')}
-							on:click={() =>
-								downloadFile(
-									file.path,
-									node.name.endsWith('.zip') ? node.name : `${node.name}.zip`
-								)}
+							on:click={() => download(file.path, false, file.size)}
 						>
-							<ArrowDownTray className="size-3.5" />
+							{#if checkingSize}
+								<Spinner className="size-3.5" />
+							{:else}
+								<ArrowDownTray className="size-3.5" />
+							{/if}
 						</button>
-					</Tooltip>
-				{:else if !file.is_dir}
-					<Tooltip content={$i18n.t('Download')}>
-						<a
-							class="{iconButton} block"
-							href={getArtifactContentUrl($chatId, file.path)}
-							download={node.name}
-							target="_blank"
-							rel="noreferrer"
-							aria-label={$i18n.t('Download')}><ArrowDownTray className="size-3.5" /></a
-						>
 					</Tooltip>
 				{/if}
 			</div>
 		</div>
-		{#if shownBranches.length}
-			<div style={pad}>
-				<!-- A rewritten file loads its steps again. -->
-				{#key `${file.path}:${file.modified}`}
-					<ProvenanceTree branches={shownBranches} loadSteps={loadProvenanceSteps} />
-				{/key}
-			</div>
+		{#if crumbs.length}
+			<button
+				type="button"
+				class="w-full min-w-0 pb-0.5 text-left text-xs leading-snug text-muted hover:text-gray-700 dark:hover:text-gray-300 truncate transition"
+				style={pad}
+				title={crumbs.join(' → ')}
+				on:click={openProvenance}>{crumbs.join(' → ')}</button
+			>
 		{/if}
 	</div>
 {/if}
+
+<ConfirmDialog
+	show={largeDownload !== null}
+	title={$i18n.t('Large download')}
+	message={largeDownload?.size == null
+		? $i18n.t('This folder has too many files to size. It may take a while. Download anyway?')
+		: $i18n.t('This download is {{size}}. It may take a while. Download anyway?', {
+				size: formatFileSize(largeDownload.size)
+			})}
+	confirmLabel={$i18n.t('Download')}
+	on:confirm={() => {
+		if (largeDownload) startDownload(largeDownload.url);
+		largeDownload = null;
+	}}
+	on:cancel={() => (largeDownload = null)}
+/>

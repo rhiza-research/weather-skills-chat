@@ -38,8 +38,7 @@
 	import HtmlArtifactInline from './HtmlArtifactInline.svelte';
 	import ToolCallDetails from './ToolCallDetails.svelte';
 	import { toolArgRows, toolCallHead } from '$lib/chat/toolArgs';
-	import ProvenanceTree from '../chat/ProvenanceTree.svelte';
-	import ProvenanceSteps from '../chat/ProvenanceSteps.svelte';
+	import ProvenanceView from '../chat/ProvenanceView.svelte';
 	import {
 		getArtifactContentUrl,
 		getArtifactProvenance,
@@ -52,7 +51,7 @@
 
 	export let className = '';
 	export let buttonClassName =
-		'w-fit text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 transition';
+		'w-fit text-muted hover:text-gray-700 dark:hover:text-gray-300 transition';
 
 	export let id = '';
 	export let title = null;
@@ -329,11 +328,13 @@
 		clearDisplayImage();
 	}
 
-	// Provenance of the shown image or page, fetched once it is on screen.
+	// The shown image's crumbs load once it is on screen; its full lineage, which can
+	// run to megabytes, only when the row is opened.
 	let displayProvenance: Array<any> = [];
 	let displayProvenanceCrumbs: string[] = [];
 	let displayProvenanceOpen = false;
 	let displayProvenanceKey = '';
+	let displayProvenanceLoading = false;
 	$: displayProvenanceWant =
 		$chatId && displayImagePath && (displayImageSrc || displayHtmlShown)
 			? `${$chatId}::${displayImagePath}`
@@ -342,17 +343,29 @@
 		displayProvenanceKey = displayProvenanceWant;
 		displayProvenance = [];
 		displayProvenanceCrumbs = [];
+		displayProvenanceOpen = false;
 		if (displayProvenanceWant) {
 			const key = displayProvenanceWant;
-			getArtifactProvenance(localStorage.token, $chatId, displayImagePath)
+			getArtifactProvenance(localStorage.token, $chatId, displayImagePath, true)
 				.then((res) => {
-					if (key !== displayProvenanceKey) return;
-					displayProvenance = res?.branches ?? [];
-					displayProvenanceCrumbs = res?.crumbs ?? [];
+					if (key === displayProvenanceKey) displayProvenanceCrumbs = res?.crumbs ?? [];
 				})
 				.catch(() => {});
 		}
 	}
+
+	const toggleDisplayProvenance = () => {
+		displayProvenanceOpen = !displayProvenanceOpen;
+		if (!displayProvenanceOpen || displayProvenance.length || displayProvenanceLoading) return;
+		const key = displayProvenanceKey;
+		displayProvenanceLoading = true;
+		getArtifactProvenance(localStorage.token, $chatId, displayImagePath)
+			.then((res) => {
+				if (key === displayProvenanceKey) displayProvenance = res?.branches ?? [];
+			})
+			.catch(() => {})
+			.finally(() => (displayProvenanceLoading = false));
+	};
 
 	const secretNamesFromValue = (value: any): string[] => {
 		if (!Array.isArray(value)) return [];
@@ -488,7 +501,7 @@
 							{$i18n.t('Analyzing...')}
 						{/if}
 					{:else if attributes?.type === 'tool_calls'}
-						<span class="text-sm font-medium text-gray-700 dark:text-gray-200">
+						<span class="text-sm font-medium text-body">
 							{#if toolLabelIsCustom}
 								{toolCallLabel}{toolElapsedLabel ? ` (${toolElapsedLabel})` : ''}{attributes?.done ===
 								'true'
@@ -562,7 +575,7 @@
 		{#if !grow}
 			{#if localOpen && !hide}
 				<div
-					class="mt-1.5 ml-1 border-l border-gray-200 pl-3 dark:border-gray-700"
+					class="mt-1.5 ml-1 border-l border-line-strong pl-3"
 					transition:slide={{ duration: 300, easing: quintOut, axis: 'y' }}
 					on:pointerup={(e) => e.stopPropagation()}
 				>
@@ -603,13 +616,13 @@
 						{/if}
 					{/each}
 				{/if}
-				{#if displayProvenance.length}
-					<div class="w-full mt-1 mb-4">
+				{#if displayProvenanceCrumbs.length}
+					<div class="w-full mt-1 mb-4" data-tour="provenance">
 						<button
 							type="button"
-							class="w-fit max-w-full flex items-center gap-2 font-medium text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 transition"
+							class="w-fit max-w-full flex items-center gap-2 font-medium text-muted hover:text-gray-700 dark:hover:text-gray-300 transition"
 							aria-expanded={displayProvenanceOpen}
-							on:click={() => (displayProvenanceOpen = !displayProvenanceOpen)}
+							on:click={toggleDisplayProvenance}
 						>
 							<!-- The provenance mark the plot skill draws on its figures. -->
 							<svg
@@ -638,13 +651,20 @@
 						</button>
 						{#if displayProvenanceOpen}
 							<div
-								class="mt-1.5 max-h-80 overflow-y-auto rounded-lg border border-gray-100 dark:border-gray-850 bg-gray-50 dark:bg-gray-900 px-3 py-2"
+								class="mt-1.5 rounded-lg border border-line bg-gray-50 dark:bg-gray-900 px-3 py-2"
 								transition:slide={{ duration: 300, easing: quintOut, axis: 'y' }}
 							>
-								{#if displayProvenance.length === 1}
-									<ProvenanceSteps steps={displayProvenance[0]?.steps ?? []} />
+								{#if displayProvenance.length}
+									<ProvenanceView
+										branches={displayProvenance}
+										fileName={displayImagePath?.split('/').pop() ?? ''}
+										title={displayImagePath ?? ''}
+										maxHeight={220}
+									/>
+								{:else if displayProvenanceLoading}
+									<Spinner className="size-4" />
 								{:else}
-									<ProvenanceTree branches={displayProvenance} />
+									<span class="text-sm text-muted">{$i18n.t('Could not load provenance.')}</span>
 								{/if}
 							</div>
 						{/if}

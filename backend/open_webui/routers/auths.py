@@ -18,6 +18,7 @@ from open_webui.models.auths import (
     UpdateProfileForm,
     UserResponse,
 )
+from open_webui.models.password_resets import PasswordResets
 from open_webui.models.users import Users
 
 from open_webui.constants import ERROR_MESSAGES, WEBHOOK_MESSAGES
@@ -29,20 +30,29 @@ from open_webui.env import (
     WEBUI_AUTH_COOKIE_SECURE,
     SRC_LOG_LEVELS,
 )
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
 from fastapi.responses import RedirectResponse, Response
 from open_webui.config import OPENID_PROVIDER_URL, ENABLE_OAUTH_SIGNUP, ENABLE_LDAP
 from pydantic import BaseModel
-from open_webui.utils.misc import parse_duration, validate_email_format
+from open_webui.utils.misc import validate_email_format
 from open_webui.utils.auth import (
     create_api_key,
     create_token,
+    decode_token,
     get_admin_user,
+    get_http_authorization_cred,
     get_verified_user,
     get_current_user,
     get_password_hash,
+    token_lifetime,
+    validate_new_password,
 )
 from open_webui.utils.webhook import post_webhook
+from open_webui.utils.app_email import (
+    deliver_password_changed_email,
+    deliver_password_reset_email,
+    smtp_is_configured,
+)
 from open_webui.utils.access_control import get_permissions
 
 from typing import Optional, List
@@ -72,20 +82,21 @@ class SessionUserResponse(Token, UserResponse):
 def get_session_user(
     request: Request, response: Response, user=Depends(get_current_user)
 ):
-    expires_delta = parse_duration(request.app.state.config.JWT_EXPIRES_IN)
-    expires_at = None
-    if expires_delta:
-        expires_at = int(time.time()) + int(expires_delta.total_seconds())
-
-    token = create_token(
-        data={"id": user.id},
-        expires_delta=expires_delta,
-    )
-
-    datetime_expires_at = (
-        datetime.datetime.fromtimestamp(expires_at, datetime.timezone.utc)
-        if expires_at
-        else None
+    # The new token keeps the presented token's expiry, so a valid token
+    # can't be renewed forever; only signing in starts a new period.
+    cred = get_http_authorization_cred(request.headers.get("Authorization"))
+    presented = cred.credentials if cred else request.cookies.get("token")
+    exp = (decode_token(presented) or {}).get("exp") if presented else None
+    if exp:
+        token = create_token(data={"id": user.id, "exp": exp})
+    else:
+        token = create_token(
+            data={"id": user.id},
+            expires_delta=token_lifetime(request.app.state.config.JWT_EXPIRES_IN),
+        )
+    expires_at = decode_token(token)["exp"]
+    datetime_expires_at = datetime.datetime.fromtimestamp(
+        expires_at, datetime.timezone.utc
     )
 
     # Set the cookie token
@@ -142,9 +153,12 @@ async def update_profile(
 ############################
 
 
-@router.post("/update/password", response_model=bool)
+@router.post("/update/password", response_model=SessionUserResponse)
 async def update_password(
-    form_data: UpdatePasswordForm, session_user=Depends(get_current_user)
+    request: Request,
+    response: Response,
+    form_data: UpdatePasswordForm,
+    session_user=Depends(get_current_user),
 ):
     if WEBUI_AUTH_TRUSTED_EMAIL_HEADER:
         raise HTTPException(400, detail=ERROR_MESSAGES.ACTION_PROHIBITED)
@@ -152,8 +166,13 @@ async def update_password(
         user = Auths.authenticate_user(session_user.email, form_data.password)
 
         if user:
+            validate_new_password(form_data.new_password)
             hashed = get_password_hash(form_data.new_password)
-            return Auths.update_user_password_by_id(user.id, hashed)
+            if not Auths.update_user_password_by_id(user.id, hashed):
+                raise HTTPException(400, detail=ERROR_MESSAGES.DEFAULT())
+            # Sign out other devices; this browser gets the new token.
+            Users.end_sessions_by_id(user.id)
+            return get_session_user(request, response, session_user)
         else:
             raise HTTPException(400, detail=ERROR_MESSAGES.INVALID_PASSWORD)
     else:
@@ -292,7 +311,7 @@ async def ldap_auth(request: Request, response: Response, form_data: LdapForm):
             if user:
                 token = create_token(
                     data={"id": user.id},
-                    expires_delta=parse_duration(
+                    expires_delta=token_lifetime(
                         request.app.state.config.JWT_EXPIRES_IN
                     ),
                 )
@@ -375,7 +394,7 @@ async def signin(request: Request, response: Response, form_data: SigninForm):
 
     if user:
 
-        expires_delta = parse_duration(request.app.state.config.JWT_EXPIRES_IN)
+        expires_delta = token_lifetime(request.app.state.config.JWT_EXPIRES_IN)
         expires_at = None
         if expires_delta:
             expires_at = int(time.time()) + int(expires_delta.total_seconds())
@@ -427,7 +446,7 @@ async def signin(request: Request, response: Response, form_data: SigninForm):
 
 def _notify_admins_of_signup(request: Request, user, description: str) -> None:
     from open_webui.models.organizations import PLATFORM_ORG_ID
-    from open_webui.utils.invite_email import deliver_signup_alert
+    from open_webui.utils.app_email import deliver_signup_alert
     from open_webui.utils.organizations import admin_emails
 
     signup_email = (user.email or "").strip().lower()
@@ -469,6 +488,12 @@ async def signup(request: Request, response: Response, form_data: SignupForm):
     if Users.get_user_by_email(form_data.email.lower()):
         raise HTTPException(400, detail=ERROR_MESSAGES.EMAIL_TAKEN)
 
+    # With auth off, the no-login admin is created here with a fixed password.
+    # Check before anything below changes state, so a refused password does not
+    # use up first-user signup.
+    if WEBUI_AUTH:
+        validate_new_password(form_data.password)
+
     # Only the signup form sends a description. Other callers of this
     # function (trusted-header sign-in, auth disabled) create accounts quietly.
     description = (form_data.description or "").strip()
@@ -489,13 +514,6 @@ async def signup(request: Request, response: Response, form_data: SignupForm):
             # Disable signup after the first user is created
             request.app.state.config.ENABLE_SIGNUP = False
 
-        # The password passed to bcrypt must be 72 bytes or fewer. If it is longer, it will be truncated before hashing.
-        if len(form_data.password.encode("utf-8")) > 72:
-            raise HTTPException(
-                status.HTTP_400_BAD_REQUEST,
-                detail=ERROR_MESSAGES.PASSWORD_TOO_LONG,
-            )
-
         hashed = get_password_hash(form_data.password)
         user = Auths.insert_new_auth(
             form_data.email.lower(),
@@ -506,7 +524,7 @@ async def signup(request: Request, response: Response, form_data: SignupForm):
         )
 
         if user:
-            expires_delta = parse_duration(request.app.state.config.JWT_EXPIRES_IN)
+            expires_delta = token_lifetime(request.app.state.config.JWT_EXPIRES_IN)
             expires_at = None
             if expires_delta:
                 expires_at = int(time.time()) + int(expires_delta.total_seconds())
@@ -575,6 +593,126 @@ async def signup(request: Request, response: Response, form_data: SignupForm):
         raise HTTPException(500, detail="An internal error occurred during signup.")
 
 
+############################
+# Password reset
+############################
+
+
+def password_reset_enabled(config) -> bool:
+    return bool(
+        WEBUI_AUTH
+        and not WEBUI_AUTH_TRUSTED_EMAIL_HEADER
+        and config.ENABLE_LOGIN_FORM
+        and not config.ENABLE_LDAP
+        and not smtp_is_configured(config)
+        # Links are built from WEBUI_URL; its built-in default would email
+        # links to localhost.
+        and (config.WEBUI_URL or "").rstrip("/") not in ("", "http://localhost:3000")
+    )
+
+
+_RESET_WINDOW_SECONDS = 15 * 60
+_RESET_MAX_PER_WINDOW = 10
+_reset_attempts: dict[str, list[float]] = {}
+
+
+def _limit_reset_attempts(request: Request) -> None:
+    # shortcut: per-process memory, fine at one replica and one worker; move to
+    # Redis before scaling out. The per-account cooldown is in the database.
+    ip = request.client.host if request.client else ""
+    now = time.time()
+    if len(_reset_attempts) > 10_000:
+        _reset_attempts.clear()
+    recent = [t for t in _reset_attempts.get(ip, []) if t > now - _RESET_WINDOW_SECONDS]
+    recent.append(now)
+    _reset_attempts[ip] = recent[-(_RESET_MAX_PER_WINDOW + 1) :]
+    if len(recent) > _RESET_MAX_PER_WINDOW:
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many attempts. Please try again in a few minutes.",
+        )
+
+
+def _require_password_reset(request: Request) -> None:
+    if not password_reset_enabled(request.app.state.config):
+        raise HTTPException(400, detail="Password reset is not available.")
+    _limit_reset_attempts(request)
+
+
+class ForgotPasswordForm(BaseModel):
+    email: str
+
+
+class ResetPasswordForm(BaseModel):
+    token: str
+    password: str
+
+
+def _send_password_reset(config, email: str) -> None:
+    user = Users.get_user_by_email(email)
+    if not user:
+        return
+    issued = PasswordResets.issue(user.id)
+    if not issued:
+        return
+    ok, err = deliver_password_reset_email(config, user.email, issued[0])
+    if not ok:
+        log.warning("Password reset email to user %s failed: %s", user.id, err)
+
+
+def _send_password_changed(config, user) -> None:
+    ok, err = deliver_password_changed_email(config, user.email)
+    if not ok:
+        log.warning("Password changed email to user %s failed: %s", user.id, err)
+
+
+@router.post("/password/forgot", response_model=bool)
+def forgot_password(
+    request: Request, form_data: ForgotPasswordForm, background_tasks: BackgroundTasks
+):
+    _require_password_reset(request)
+    # Everything after this runs after the response, so the reply and its
+    # timing are the same whether or not the account exists.
+    background_tasks.add_task(
+        _send_password_reset,
+        request.app.state.config,
+        (form_data.email or "").strip().lower(),
+    )
+    return True
+
+
+@router.post("/password/reset", response_model=bool)
+def reset_password(
+    request: Request, form_data: ResetPasswordForm, background_tasks: BackgroundTasks
+):
+    _require_password_reset(request)
+    if not form_data.password:
+        raise HTTPException(400, detail="Enter a new password.")
+    if len(form_data.password.encode("utf-8")) > 72:
+        raise HTTPException(400, detail=ERROR_MESSAGES.PASSWORD_TOO_LONG)
+
+    user_id = PasswordResets.consume(form_data.token)
+    user = Users.get_user_by_id(user_id) if user_id else None
+    if not user:
+        raise HTTPException(
+            400,
+            detail="This link has expired or was already used. Ask for a new one.",
+        )
+    if not Auths.update_user_password_by_id(
+        user.id, get_password_hash(form_data.password)
+    ):
+        raise HTTPException(400, detail=ERROR_MESSAGES.DEFAULT())
+    Users.end_sessions_by_id(user.id)
+    background_tasks.add_task(_send_password_changed, request.app.state.config, user)
+    return True
+
+
+@router.post("/signout/all", response_model=bool)
+def signout_all(user=Depends(get_current_user)):
+    # Every token issued so far stops working, this browser's included.
+    return Users.end_sessions_by_id(user.id) is not None
+
+
 @router.get("/signout")
 async def signout(request: Request, response: Response):
     cookie_kwargs = {
@@ -629,6 +767,7 @@ async def add_user(form_data: AddUserForm, user=Depends(get_admin_user)):
     if Users.get_user_by_email(form_data.email.lower()):
         raise HTTPException(400, detail=ERROR_MESSAGES.EMAIL_TAKEN)
 
+    validate_new_password(form_data.password)
     try:
         hashed = get_password_hash(form_data.password)
         role = "user" if form_data.role == "admin" else form_data.role

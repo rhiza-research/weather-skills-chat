@@ -38,6 +38,26 @@ class TestAuths(AbstractPostgresTest):
         assert isinstance(data["token"], str) and data["token"]
         assert isinstance(data["permissions"], dict)
 
+    def test_session_refresh_keeps_expiry(self):
+        import time
+
+        import jwt
+        from open_webui.utils.auth import ALGORITHM, SESSION_SECRET, decode_token
+
+        exp = int(time.time()) + 600
+        presented = jwt.encode(
+            {"id": "1", "iat": int(time.time()), "exp": exp},
+            SESSION_SECRET,
+            algorithm=ALGORITHM,
+        )
+        with mock_webui_user():
+            response = self.fast_api_client.get(
+                self.create_url(""), headers={"Authorization": f"Bearer {presented}"}
+            )
+        assert response.status_code == 200
+        assert response.json()["expires_at"] == exp
+        assert decode_token(response.json()["token"])["exp"] == exp
+
     def test_update_profile(self):
         from open_webui.utils.auth import get_password_hash
 
@@ -76,6 +96,9 @@ class TestAuths(AbstractPostgresTest):
                 json={"password": "old_password", "new_password": "new_password"},
             )
         assert response.status_code == 200
+        # Other sessions end; the response carries this browser's new token.
+        assert response.json()["token"]
+        assert self.users.get_user_by_id(user.id).tokens_valid_after
 
         old_auth = self.auths.authenticate_user(
             "john.doe@openwebui.com", "old_password"
@@ -85,6 +108,34 @@ class TestAuths(AbstractPostgresTest):
             "john.doe@openwebui.com", "new_password"
         )
         assert new_auth is not None
+
+    def test_signout_all(self):
+        import time
+
+        import jwt
+        from open_webui.utils.auth import ALGORITHM, SESSION_SECRET
+        from open_webui.utils.auth import get_user_from_token
+
+        user = self.users.insert_new_user(
+            id="2", name="Jane", email="jane@openwebui.com", role="user"
+        )
+        old_token = jwt.encode(
+            {
+                "id": user.id,
+                "iat": int(time.time()) - 60,
+                "exp": int(time.time()) + 600,
+            },
+            SESSION_SECRET,
+            algorithm=ALGORITHM,
+        )
+        assert get_user_from_token(old_token) is not None
+
+        with mock_webui_user(id=user.id):
+            response = self.fast_api_client.post(self.create_url("/signout/all"))
+        assert response.status_code == 200
+        assert self.users.get_user_by_id(user.id).tokens_valid_after
+        assert response.json() is True
+        assert get_user_from_token(old_token) is None
 
     def test_signin(self):
         from open_webui.utils.auth import get_password_hash
@@ -116,7 +167,7 @@ class TestAuths(AbstractPostgresTest):
             json={
                 "name": "John Doe",
                 "email": "john.doe@openwebui.com",
-                "password": "password",
+                "password": "a-long-enough-password",
                 "description": "Researcher requesting access",
             },
         )
@@ -137,7 +188,7 @@ class TestAuths(AbstractPostgresTest):
                 json={
                     "name": "John Doe 2",
                     "email": "john.doe2@openwebui.com",
-                    "password": "password2",
+                    "password": "another-long-password",
                     "role": "admin",
                 },
             )
@@ -212,3 +263,107 @@ class TestAuths(AbstractPostgresTest):
             response = self.fast_api_client.get(self.create_url("/api_key"))
         assert response.status_code == 200
         assert response.json() == {"api_key": "abc"}
+
+    def _signup(self, password, email="jo@openwebui.com"):
+        self.fast_api_client.app.state.config.ENABLE_SIGNUP = True
+        return self.fast_api_client.post(
+            self.create_url("/signup"),
+            json={"name": "Jo", "email": email, "password": password},
+        )
+
+    def test_signup_refuses_a_short_password(self):
+        response = self._signup("x" * 11, "short-signup@openwebui.com")
+        assert response.status_code == 400
+        assert "at least 12 characters" in response.json()["detail"]
+        assert self.users.get_user_by_email("short-signup@openwebui.com") is None
+        assert self._signup("x" * 12, "ok-signup@openwebui.com").status_code == 200
+
+    def test_refused_password_does_not_use_up_first_user_signup(self):
+        from unittest.mock import patch
+
+        with patch("open_webui.routers.auths.Users.get_num_users", return_value=0):
+            assert self._signup("short", "first@openwebui.com").status_code == 400
+        assert self.fast_api_client.app.state.config.ENABLE_SIGNUP is True
+
+    def test_signup_refuses_a_password_over_72_bytes(self):
+        assert self._signup("x" * 73, "long1@openwebui.com").status_code == 400
+        # 74 bytes but only 37 characters
+        assert self._signup("é" * 37, "long2@openwebui.com").status_code == 400
+        assert self._signup("x" * 72, "long3@openwebui.com").status_code == 200
+
+    def test_add_user_refuses_a_short_password(self):
+        with mock_webui_user():
+            response = self.fast_api_client.post(
+                self.create_url("/add"),
+                json={
+                    "name": "Short",
+                    "email": "short@openwebui.com",
+                    "password": "short",
+                    "role": "user",
+                },
+            )
+        assert response.status_code == 400
+        assert self.users.get_user_by_email("short@openwebui.com") is None
+
+    def test_update_password_refuses_a_short_new_password(self):
+        from open_webui.utils.auth import get_password_hash
+
+        user = self.auths.insert_new_auth(
+            email="pw@openwebui.com",
+            password=get_password_hash("old-long-password"),
+            name="Pw",
+            profile_image_url="/user.png",
+            role="user",
+        )
+        with mock_webui_user(id=user.id, email="pw@openwebui.com"):
+            short = self.fast_api_client.post(
+                self.create_url("/update/password"),
+                json={"password": "old-long-password", "new_password": "short"},
+            )
+            ok = self.fast_api_client.post(
+                self.create_url("/update/password"),
+                json={"password": "old-long-password", "new_password": "new-long-password"},
+            )
+        assert short.status_code == 400
+        assert "at least 12 characters" in short.json()["detail"]
+        assert ok.status_code == 200
+        assert self.auths.authenticate_user("pw@openwebui.com", "new-long-password")
+
+    def test_short_existing_password_can_still_sign_in(self):
+        from open_webui.utils.auth import get_password_hash
+
+        self.auths.insert_new_auth(
+            email="old@openwebui.com",
+            password=get_password_hash("abc"),
+            name="Old",
+            profile_image_url="/user.png",
+            role="user",
+        )
+        response = self.fast_api_client.post(
+            self.create_url("/signin"),
+            json={"email": "old@openwebui.com", "password": "abc"},
+        )
+        assert response.status_code == 200
+
+    def test_admin_cannot_set_a_short_password(self):
+        from open_webui.utils.auth import get_password_hash
+
+        user = self.auths.insert_new_auth(
+            email="target@openwebui.com",
+            password=get_password_hash("target-long-password"),
+            name="Target",
+            profile_image_url="/user.png",
+            role="user",
+        )
+        with mock_webui_user(id="admin-1", role="admin"):
+            response = self.fast_api_client.post(
+                f"/api/v1/users/{user.id}/update",
+                json={
+                    "name": "Target",
+                    "email": "target@openwebui.com",
+                    "profile_image_url": "/user.png",
+                    "password": "short",
+                },
+            )
+        assert response.status_code == 400
+        assert self.auths.authenticate_user("target@openwebui.com", "target-long-password")

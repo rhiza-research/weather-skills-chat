@@ -9,6 +9,7 @@
 	import QuestionMarkCircle from '$lib/components/icons/QuestionMarkCircle.svelte';
 	import Lifebuoy from '$lib/components/icons/Lifebuoy.svelte';
 	import Keyboard from '$lib/components/icons/Keyboard.svelte';
+	import Sparkles from '$lib/components/icons/Sparkles.svelte';
 	const i18n = getContext('i18n');
 
 	export let showDocsHandler: Function;
@@ -28,14 +29,14 @@
 
 	<div slot="content">
 		<DropdownMenu.Content
-			class="w-full max-w-[200px] rounded-xl px-1 py-1.5 border border-gray-300/30 dark:border-gray-700/50 z-50 bg-white dark:bg-gray-850 dark:text-white shadow-lg"
+			class="menu-panel max-w-[200px]"
 			sideOffset={4}
 			side="top"
 			align="end"
 			transition={flyAndScale}
 		>
 			<DropdownMenu.Item
-				class="flex gap-2 items-center px-3 py-2 text-sm  cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800 rounded-md"
+				class="menu-item"
 				id="chat-help-email-button"
 				on:click={() => {
 					feedbackDraft.set({});
@@ -46,7 +47,15 @@
 			</DropdownMenu.Item>
 
 			<DropdownMenu.Item
-				class="flex gap-2 items-center px-3 py-2 text-sm  cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800 rounded-md"
+				class="menu-item"
+				on:click={() => import('$lib/utils/tour').then((m) => m.startTour($i18n.t))}
+			>
+				<Sparkles className="size-5" />
+				<div class="flex items-center">{$i18n.t('Take the tour')}</div>
+			</DropdownMenu.Item>
+
+			<DropdownMenu.Item
+				class="menu-item"
 				id="chat-share-button"
 				on:click={() => {
 					showShortcutsHandler();

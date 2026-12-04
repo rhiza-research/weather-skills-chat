@@ -1,5 +1,6 @@
 import asyncio
 import logging
+from datetime import datetime
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
@@ -68,7 +69,7 @@ def sync_automation_job(automation) -> None:
     if not automation.enabled or not automation.cron:
         return
     try:
-        trigger = cron_trigger(automation.cron, timezone="UTC")
+        trigger = cron_trigger(automation.cron, timezone=automation.timezone or "UTC")
     except Exception:
         log.exception("Invalid cron for automation %s: %s", automation.id, automation.cron)
         return
@@ -86,6 +87,17 @@ def remove_automation_job(automation_id: str) -> None:
     job_id = _job_id(automation_id)
     if scheduler.get_job(job_id):
         scheduler.remove_job(job_id)
+
+
+async def _sync_newsletter() -> None:
+    from open_webui.utils.newsletter import get_provider, sync_newsletter
+
+    try:
+        added = await sync_newsletter(get_provider())
+        if added:
+            log.info("Added %d users to the newsletter", added)
+    except Exception:
+        log.exception("Newsletter sync failed")
 
 
 async def _delete_expired_share_links() -> None:
@@ -118,6 +130,23 @@ def start_scheduler(app) -> None:
         id="share-link-cleanup",
         replace_existing=True,
     )
+    from open_webui.utils.newsletter import get_provider
+
+    if get_provider():
+        # Daily: a new user waits at most a day, and each run reads every
+        # contact the provider holds. The first run is at startup, so turning
+        # the sync on does not wait for 03:00.
+        scheduler.add_job(
+            _sync_newsletter,
+            trigger="cron",
+            hour=3,
+            id="newsletter-sync",
+            replace_existing=True,
+            next_run_time=datetime.now(scheduler.timezone),
+            # The loop is busy while the app starts; without this a run that
+            # starts over a second late is skipped.
+            misfire_grace_time=None,
+        )
     # A run left running by a restart will never finish. This holds only while
     # one process runs tasks: with more, another one may still be running it.
     interrupted = AutomationRuns.mark_interrupted()

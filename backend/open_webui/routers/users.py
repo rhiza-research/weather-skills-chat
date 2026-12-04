@@ -20,7 +20,12 @@ from open_webui.env import SRC_LOG_LEVELS
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
 
-from open_webui.utils.auth import get_admin_user, get_password_hash, get_verified_user
+from open_webui.utils.auth import (
+    get_admin_user,
+    get_password_hash,
+    get_verified_user,
+    validate_new_password,
+)
 from open_webui.utils.access_control import get_permissions
 
 
@@ -168,7 +173,7 @@ async def update_user_role(
     if updated:
         try:
             from open_webui.env import WEBUI_HELP_EMAIL
-            from open_webui.utils.invite_email import deliver_signup_approval
+            from open_webui.utils.app_email import deliver_signup_approval
 
             deliver_signup_approval(
                 request.app.state.config,
@@ -202,7 +207,7 @@ async def send_feedback(
 ):
     """Email the user's feedback to the help address, with Reply-To set to the user."""
     from open_webui.env import WEBUI_HELP_EMAIL
-    from open_webui.utils.invite_email import InviteEmailError, deliver_feedback
+    from open_webui.utils.app_email import EmailError, deliver_feedback
 
     # Collapsing whitespace also keeps newlines out of the Subject header.
     subject = " ".join(form_data.subject.split())
@@ -223,7 +228,7 @@ async def send_feedback(
             description,
             form_data.chat_id or "",
         )
-    except InviteEmailError as e:
+    except EmailError as e:
         log.warning("Feedback not sent user_id=%s: %s", user.id, e)
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, detail=FEEDBACK_FAILED)
     return {"status": True}
@@ -377,9 +382,11 @@ async def update_user_by_id(
                 )
 
         if form_data.password:
+            validate_new_password(form_data.password)
             hashed = get_password_hash(form_data.password)
             log.debug(f"hashed: {hashed}")
             Auths.update_user_password_by_id(user_id, hashed)
+            Users.end_sessions_by_id(user_id)
 
         Auths.update_email_by_id(user_id, form_data.email.lower())
         updated_user = Users.update_user_by_id(

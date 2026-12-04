@@ -66,15 +66,34 @@ if __name__ == "__main__":
     unittest.main()
 
 
-class SchedulesRunInUtcTest(unittest.TestCase):
-    def test_jobs_use_utc_whatever_the_machine_zone(self):
+class ScheduleTimezoneTest(unittest.TestCase):
+    def _job_timezone(self, timezone):
         from unittest.mock import patch
 
         from open_webui.utils import automation_scheduler
 
-        task = type("Task", (), {"id": "t1", "enabled": True, "cron": "0 6 * * 1"})()
+        task = type(
+            "Task", (), {"id": "t1", "enabled": True, "cron": "0 6 * * 1", "timezone": timezone}
+        )()
         with patch.object(automation_scheduler.scheduler, "get_job", return_value=None), patch.object(
             automation_scheduler.scheduler, "add_job"
         ) as add_job:
             automation_scheduler.sync_automation_job(task)
-        self.assertEqual(str(add_job.call_args.kwargs["trigger"].timezone), "UTC")
+        return str(add_job.call_args.kwargs["trigger"].timezone)
+
+    def test_a_task_runs_in_its_time_zone(self):
+        self.assertEqual(self._job_timezone("Africa/Nairobi"), "Africa/Nairobi")
+
+    def test_a_task_without_one_runs_in_utc_whatever_the_machine_zone(self):
+        self.assertEqual(self._job_timezone(None), "UTC")
+
+    def test_an_unknown_time_zone_is_refused(self):
+        from pydantic import ValidationError
+
+        from open_webui.models.automations import AutomationForm, AutomationUpdateForm
+
+        with self.assertRaises(ValidationError):
+            AutomationForm(name="Map", prompt="Make the map.", timezone="Mars/Olympus")
+        with self.assertRaises(ValidationError):
+            AutomationUpdateForm(timezone="Mars/Olympus")
+        self.assertIsNone(AutomationUpdateForm(timezone="").timezone)

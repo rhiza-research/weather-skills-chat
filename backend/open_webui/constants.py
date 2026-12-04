@@ -16,6 +16,13 @@ class WEBHOOK_MESSAGES(str, Enum):
     )
 
 
+# Passwords people choose: at least this many characters, and at most the 72
+# bytes bcrypt reads. No composition rules (NIST SP 800-63B). Keep the frontend's
+# MIN_PASSWORD_LENGTH in src/lib/constants.ts the same.
+MIN_PASSWORD_LENGTH = 12
+MAX_PASSWORD_BYTES = 72
+
+
 class ERROR_MESSAGES(str, Enum):
     def __str__(self) -> str:
         return super().__str__()
@@ -31,7 +38,8 @@ class ERROR_MESSAGES(str, Enum):
     USERNAME_TAKEN = (
         "Uh-oh! This username is already registered. Please choose another username."
     )
-    PASSWORD_TOO_LONG = "Uh-oh! The password you entered is too long. Please make sure your password is less than 72 bytes long."
+    PASSWORD_TOO_SHORT = f"Uh-oh! The password you entered is too short. Please use at least {MIN_PASSWORD_LENGTH} characters."
+    PASSWORD_TOO_LONG = f"Uh-oh! The password you entered is too long. Please use {MAX_PASSWORD_BYTES} bytes or fewer."
     COMMAND_TAKEN = "Uh-oh! This command is already registered. Please choose another command string."
     FILE_EXISTS = "Uh-oh! This file is already registered. Please choose another file."
 

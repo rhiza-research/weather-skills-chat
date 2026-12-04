@@ -6,7 +6,7 @@ A scheduled task sends the same prompt as a new chat on a schedule, for example 
 
 - A name.
 - The prompt each run sends.
-- The model to use. "Default model" uses the organization's default model, or the app's default when the organization has none.
+- The model to use. A new task starts on the model a new chat would use.
 - A time limit for each run, from 1 minute to 24 hours, 60 minutes unless set. A run that takes longer is stopped and recorded as an error.
 - A tool runner size for its runs, when the tool runner is on and the organization can use more than one size. The standard size unless set. See [[Tool Runner#runner-sizes]].
 - A schedule, or no schedule for a task that only runs when someone presses Run now.
@@ -56,7 +56,7 @@ Opening a finished run clears its dot for that user, as does having the run's ch
 
 ## Schedules
 
-Schedules run in UTC. They are shown in English, such as "At 06:00 AM, only on Monday and Thursday (UTC)". The task page has a **Show cron** button for the cron expression behind it. While a schedule is being typed, the page shows how it will be read, or says when it is not understood.
+A schedule runs in the time zone of the browser that set it, on the task page or by asking in a chat, and changing anything else keeps that time zone. A task without one runs in UTC. Schedules are shown in English with their time zone, such as "At 06:00 AM, only on Monday and Thursday (Africa/Nairobi)". The task page has a **Show cron** button for the cron expression behind it. While a schedule is being typed, the page shows how it will be read, or says when it is not understood.
 
 A schedule is a five-field cron expression or a phrase. Days of the week in cron follow standard cron: 0 or 7 is Sunday, 1 is Monday, and 6 is Saturday. A phrase names days, then an optional time; with no time, it runs at midnight. Some examples:
 
@@ -87,7 +87,7 @@ The model is told to report, when it finishes, whether it did what the prompt as
 - **Success**: the model reported that it did the task.
 - **Failure**: the model reported that it could not do the task, for example because the data it needed was missing. The run itself worked.
 - **Unknown**: the run finished, but the model did not report a result.
-- **Error**: the run itself broke, for example because the model could not be reached, a server restart interrupted it, or it took longer than the task's time limit. The error is shown with the run.
+- **Error**: the run itself broke, for example because the model could not be reached, a server restart interrupted it, it took longer than the task's time limit, or it used every tool round a reply allows (see [[Deployment]]) before finishing. The error is shown with the run.
 - **Stopped**: someone stopped the run from its chat. A stopped run gets no dot in the sidebar.
 
 The model's summary is shown with the run, next to a success or failure.

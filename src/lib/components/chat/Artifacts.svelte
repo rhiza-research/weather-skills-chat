@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ChevronRight from '$lib/components/icons/ChevronRight.svelte';
 	import { toast } from 'svelte-sonner';
 	import { onDestroy, getContext, createEventDispatcher } from 'svelte';
 	const i18n = getContext('i18n');
@@ -14,6 +15,7 @@
 	} from '$lib/stores';
 	import {
 		getArtifactContentUrl,
+		getArtifactProvenance,
 		getArtifactViewUrl,
 		isHtmlArtifact,
 		uploadChatArtifact
@@ -21,7 +23,7 @@
 	import { shouldLoadArtifactList } from '$lib/chat/artifactsList';
 	import { ensureArtifacts, refreshArtifacts } from '$lib/chat/cache';
 	import XMark from '../icons/XMark.svelte';
-	import { copyToClipboard, createMessagesList } from '$lib/utils';
+	import { copyToClipboard, createMessagesList, isUnsupportedArchive } from '$lib/utils';
 	import ArrowsPointingOut from '../icons/ArrowsPointingOut.svelte';
 	import Tooltip from '../common/Tooltip.svelte';
 	import SvgPanZoom from '../common/SVGPanZoom.svelte';
@@ -30,11 +32,13 @@
 	import HtmlPreview from '../common/HtmlPreview.svelte';
 	import HtmlArtifactFrame from '../common/HtmlArtifactFrame.svelte';
 	import ArtifactBrowser from './ArtifactBrowser.svelte';
+	import { crumbsKey, openedCrumbs } from './ArtifactTreeNode.svelte';
 	import { goto } from '$app/navigation';
 	import ArrowUpTray from '../icons/ArrowUpTray.svelte';
 	import PencilSquare from '../icons/PencilSquare.svelte';
 	import { newChatWithArtifacts } from '$lib/apis/chats';
 	import Spinner from '../common/Spinner.svelte';
+	import ProvenanceView from './ProvenanceView.svelte';
 
 	export let history;
 	// A share link's frozen files: browse and download only.
@@ -112,6 +116,7 @@
 
 	// Opening a file while full screen keeps it full screen.
 	const openImage = async (path: string) => {
+		closeProvenance();
 		selectedImage = path;
 		modalAlt = path;
 		previewModified = fileModified(path);
@@ -169,6 +174,53 @@
 
 	$: previewTitle = selectedImage || modalAlt || '';
 
+	// Provenance opened from a file's stamp or crumbs takes the top viewer until it is
+	// closed or a file is opened; a rewritten file loads it again.
+	let provenancePath: string | null = null;
+	let provenance: any[] | null = null;
+	let provenanceModified: number | null = null;
+	let provenanceFullscreen = false;
+	let provenanceMode: 'graph' | 'text' = 'graph';
+
+	const openProvenance = async (path: string) => {
+		const modified = fileModified(path);
+		if (path === provenancePath && modified === provenanceModified && provenance) return;
+		provenancePath = path;
+		provenanceModified = modified;
+		provenance = null;
+		try {
+			const res = await getArtifactProvenance(localStorage.token, $chatId, path);
+			const branches = res?.branches;
+			if (path !== provenancePath) return;
+			if (branches?.length) {
+				provenance = branches;
+				if (Array.isArray(res?.crumbs) && res.crumbs.length)
+					openedCrumbs.update((all) => ({ ...all, [crumbsKey($chatId, path, modified)]: res.crumbs }));
+			} else {
+				closeProvenance();
+				toast.info($i18n.t('No provenance recorded for this file.'));
+			}
+		} catch (e) {
+			console.error(e);
+			if (path !== provenancePath) return;
+			closeProvenance();
+			toast.error($i18n.t('Could not load provenance.'));
+		}
+	};
+
+	const closeProvenance = () => {
+		provenancePath = null;
+		provenance = null;
+		provenanceModified = null;
+		provenanceFullscreen = false;
+	};
+
+	$: if (provenancePath && files) {
+		const modified = fileModified(provenancePath);
+		if (modified && provenanceModified && modified !== provenanceModified)
+			openProvenance(provenancePath);
+	}
+
 	// The open file was rewritten (new list from chat:artifacts): reload it.
 	$: if (selectedImage && files) {
 		const modified = fileModified(selectedImage);
@@ -183,7 +235,7 @@
 			}
 		}
 	}
-	$: hasPreview = !!previewUrl || !!previewHtmlUrl;
+	$: hasPreview = !!previewUrl || !!previewHtmlUrl || !!provenancePath;
 
 	const closePanel = () => {
 		showArtifacts.set(false);
@@ -223,6 +275,15 @@
 		const input = e.currentTarget as HTMLInputElement;
 		const file = input.files?.[0];
 		if (!file) return;
+		if (isUnsupportedArchive(file.name)) {
+			toast.error(
+				$i18n.t('{{name}} is an archive the agent cannot open. Unzip it and upload the files inside.', {
+					name: file.name
+				})
+			);
+			input.value = '';
+			return;
+		}
 		if (!$chatId || $chatId === 'local') {
 			toast.error($i18n.t('Save the chat before uploading artifacts.'));
 			input.value = '';
@@ -423,44 +484,63 @@
 	title={modalAlt}
 />
 
-<div class="w-full h-full max-h-full relative flex flex-col bg-gray-50 dark:bg-gray-850 min-h-0 overflow-hidden">
+<div class="w-full h-full max-h-full relative flex flex-col bg-surface min-h-0 overflow-hidden" data-tour="artifacts">
 	{#if hasPreview}
 		<div
 			class="flex flex-col min-h-0 shrink-0 {contents.length > 0
 				? 'h-[38%]'
-				: 'h-1/2'} border-b border-gray-100 dark:border-gray-800"
+				: 'h-1/2'} border-b border-line"
 		>
 			<div class="flex items-start justify-between gap-2 px-2.5 py-1.5 shrink-0">
-				<div class="text-[11px] leading-4 py-[3px] text-gray-600 dark:text-gray-300 break-words min-w-0">
-					{previewTitle}
+				<div class="text-xs leading-4 py-1 text-body break-words min-w-0">
+					{provenancePath ? `${$i18n.t('Provenance')}: ${provenancePath}` : previewTitle}
 				</div>
 				<div class="flex items-center gap-0.5 shrink-0">
 					<Tooltip content={$i18n.t('Open in full screen')}>
 						<button
 							type="button"
-							class="p-1 rounded-md text-gray-500 hover:text-gray-800 dark:hover:text-gray-200 hover:bg-black/5 dark:hover:bg-white/5"
-							on:click={expandPreview}
-							aria-label="Expand image"
+							class="p-1 rounded-xl muted hover:text-gray-800 dark:hover:text-gray-200 hover:bg-tint"
+							on:click={() => (provenancePath ? (provenanceFullscreen = true) : expandPreview())}
+							aria-label={$i18n.t('Expand image')}
 						>
 							<ArrowsPointingOut className="size-3.5" />
 						</button>
 					</Tooltip>
 					<button
 						type="button"
-						class="p-1 rounded-md text-gray-500 hover:text-gray-800 dark:hover:text-gray-200 hover:bg-black/5 dark:hover:bg-white/5"
-						on:click={clearPreview}
-						aria-label="Close preview"
+						class="p-1 rounded-xl muted hover:text-gray-800 dark:hover:text-gray-200 hover:bg-tint"
+						on:click={() => (provenancePath ? closeProvenance() : clearPreview())}
+						aria-label={$i18n.t('Close preview')}
 					>
 						<XMark className="size-3.5" />
 					</button>
 				</div>
 			</div>
-			{#if previewHtmlUrl}
+			{#if provenancePath}
+				<div class="flex-1 min-h-0 w-full px-2.5 pb-2">
+					{#if provenance}
+						<ProvenanceView
+							branches={provenance}
+							fileName={provenancePath.split('/').pop() ?? ''}
+							title={provenancePath}
+							fill
+							fullscreenButton={false}
+							bind:mode={provenanceMode}
+							bind:fullscreen={provenanceFullscreen}
+						/>
+					{:else}
+						<div class="flex items-center gap-1.5 text-xs text-subtle">
+							{$i18n.t('Loading provenance')}
+							<Spinner className="size-3" />
+						</div>
+					{/if}
+				</div>
+			{:else if previewHtmlUrl}
 				<div
 					class="flex-1 min-h-0 w-full overflow-hidden px-2 pb-2"
 				>
 					<div
-						class="h-full w-full overflow-hidden rounded border border-gray-100 dark:border-gray-800"
+						class="h-full w-full overflow-hidden rounded border border-line"
 					>
 						<HtmlArtifactFrame
 							src={previewHtmlUrl}
@@ -477,7 +557,7 @@
 					on:click={expandPreview}
 				>
 					<img
-						class="max-w-full max-h-full object-contain rounded border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900"
+						class="max-w-full max-h-full object-contain rounded border border-line bg-page"
 						src={previewUrl}
 						alt={previewTitle || 'preview'}
 					/>
@@ -496,7 +576,7 @@
 					<Tooltip content={$i18n.t('Start a new chat with a copy of these artifacts')} placement="bottom">
 						<button
 							type="button"
-							class="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 disabled:opacity-50"
+							class="flex items-center gap-1.5 text-sm text-muted hover:text-gray-700 dark:hover:text-gray-300 disabled:opacity-50"
 							disabled={startingChat}
 							on:click={startChatWithArtifacts}
 							aria-label={$i18n.t('New chat with these artifacts')}
@@ -515,7 +595,7 @@
 					>
 						<button
 							type="button"
-							class="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 disabled:opacity-50"
+							class="flex items-center gap-1.5 text-sm text-muted hover:text-gray-700 dark:hover:text-gray-300 disabled:opacity-50"
 							disabled={uploading || !$chatId || $chatId === 'local'}
 							on:click={() => fileInput?.click()}
 						>
@@ -533,9 +613,9 @@
 				<Tooltip content={$i18n.t('Close artifacts')} placement="bottom">
 					<button
 						type="button"
-						class="p-0.5 text-gray-500 hover:text-gray-700 dark:hover:text-gray-300"
+						class="p-0.5 text-muted hover:text-gray-700 dark:hover:text-gray-300"
 						on:click={closePanel}
-						aria-label="Close artifacts"
+						aria-label={$i18n.t('Close artifacts')}
 					>
 						<XMark className="size-3.5" />
 					</button>
@@ -545,7 +625,7 @@
 
 		<div class="flex flex-col gap-2 flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 pb-3">
 			{#if copyState === 'copying'}
-				<div class="flex items-center gap-2 text-xs text-gray-500" role="status">
+				<div class="flex items-center gap-2 text-xs text-muted" role="status">
 					<Spinner className="size-3.5" />
 					{$i18n.t('Artifact copy in progress...')}
 				</div>
@@ -560,6 +640,7 @@
 					{selectedImage}
 					loading={loadingFiles && !Array.isArray($chatArtifactLists[$chatId])}
 					on:openImage={(e) => openImage(e.detail.path)}
+					on:openProvenance={(e) => openProvenance(e.detail.path)}
 				/>
 			{/if}
 		</div>
@@ -570,7 +651,7 @@
 			>
 				<button
 					type="button"
-					class="self-center pointer-events-auto p-1 rounded-full bg-white dark:bg-gray-850"
+					class="self-center pointer-events-auto p-1 rounded-full bg-panel"
 					on:click={() => {
 						showArtifacts.set(false);
 					}}
@@ -583,7 +664,7 @@
 						<div class="flex items-center gap-0.5 self-center min-w-fit" dir="ltr">
 							<button
 								type="button"
-								class="self-center p-1 hover:bg-black/5 dark:hover:bg-white/5 dark:hover:text-white hover:text-black rounded-md transition disabled:cursor-not-allowed"
+								class="btn-ghost p-1 disabled:cursor-not-allowed"
 								on:click={() => navigateContent('prev')}
 								disabled={contents.length <= 1}
 							>
@@ -612,24 +693,11 @@
 
 							<button
 								type="button"
-								class="self-center p-1 hover:bg-black/5 dark:hover:bg-white/5 dark:hover:text-white hover:text-black rounded-md transition disabled:cursor-not-allowed"
+								class="btn-ghost p-1 disabled:cursor-not-allowed"
 								on:click={() => navigateContent('next')}
 								disabled={contents.length <= 1}
 							>
-								<svg
-									xmlns="http://www.w3.org/2000/svg"
-									fill="none"
-									viewBox="0 0 24 24"
-									stroke="currentColor"
-									stroke-width="2.5"
-									class="size-3.5"
-								>
-									<path
-										stroke-linecap="round"
-										stroke-linejoin="round"
-										d="m8.25 4.5 7.5 7.5-7.5 7.5"
-									/>
-								</svg>
+								<ChevronRight className="size-3.5" strokeWidth="2.5" />
 							</button>
 						</div>
 					</div>
@@ -637,7 +705,7 @@
 					<div class="flex items-center gap-1">
 						<button
 							type="button"
-							class="copy-code-button bg-none border-none text-xs bg-gray-50 hover:bg-gray-100 dark:bg-gray-850 dark:hover:bg-gray-800 transition rounded-md px-1.5 py-0.5"
+							class="copy-code-button bg-none border-none text-xs bg-surface hover:bg-gray-100 dark:hover:bg-gray-800 transition rounded-xl px-1.5 py-0.5"
 							on:click={() => {
 								copyToClipboard(contents[selectedContentIdx].content);
 								copied = true;
@@ -651,7 +719,7 @@
 							<Tooltip content={$i18n.t('Open in full screen')}>
 								<button
 									type="button"
-									class=" bg-none border-none text-xs bg-gray-50 hover:bg-gray-100 dark:bg-gray-850 dark:hover:bg-gray-800 transition rounded-md p-0.5"
+									class="bg-none border-none text-xs bg-surface hover:bg-gray-100 dark:hover:bg-gray-800 transition rounded-xl p-0.5"
 									on:click={showFullScreen}
 								>
 									<ArrowsPointingOut className="size-3.5" />
@@ -663,7 +731,7 @@
 
 				<button
 					type="button"
-					class="self-center pointer-events-auto p-1 rounded-full bg-white dark:bg-gray-850"
+					class="self-center pointer-events-auto p-1 rounded-full bg-panel"
 					on:click={closePanel}
 				>
 					<XMark className="size-3.5 text-gray-900 dark:text-white" />
@@ -674,7 +742,7 @@
 				{#if contents[selectedContentIdx].type === 'iframe'}
 					<iframe
 						bind:this={iframeElement}
-						title="Content"
+						title={$i18n.t('Content')}
 						srcdoc={contents[selectedContentIdx].content}
 						class="w-full border-0 h-full rounded-none"
 						sandbox="allow-scripts{($settings?.iframeSandboxAllowForms ?? false)

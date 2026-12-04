@@ -11,6 +11,7 @@ from open_webui.models.skill_packs import SkillPackModel
 from open_webui.utils.skills import (
     MANIFEST_NAME,
     SkillInstallBusyError,
+    SkillInstallError,
     _copy_file,
     _copy_workers,
     _publish_working_tree,
@@ -94,19 +95,6 @@ class CopyFileTest(unittest.TestCase):
             self.assertTrue(dest.is_file())
             self.assertEqual(dest.read_text(encoding="utf-8"), "file\n")
 
-    def test_copies_src_symlink(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            target = root / "target.txt"
-            src = root / "src.txt"
-            dest = root / "dest.txt"
-            target.write_text("linked\n", encoding="utf-8")
-            src.symlink_to(target)
-            dest.write_text("old\n", encoding="utf-8")
-            _copy_file(src, dest)
-            self.assertTrue(dest.is_symlink())
-            self.assertEqual(dest.readlink(), target)
-
 
 class PublishWorkingTreeTest(unittest.TestCase):
     def test_skips_unchanged_files_and_drops_stale(self):
@@ -132,6 +120,17 @@ class PublishWorkingTreeTest(unittest.TestCase):
             self.assertFalse((dest / "stale.txt").exists())
             self.assertEqual((dest / "keep.txt").stat().st_mtime_ns, keep_mtime)
             self.assertTrue((dest / MANIFEST_NAME).is_file())
+
+    def test_refuses_a_pack_with_a_symlink(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            staging = root / "staging"
+            (staging / "skill").mkdir(parents=True)
+            (root / "outside.txt").write_text("server file\n", encoding="utf-8")
+            (staging / "skill" / "SKILL.md").symlink_to(root / "outside.txt")
+            with self.assertRaises(SkillInstallError):
+                _publish_working_tree(staging, root / "dest")
+            self.assertFalse((root / "dest" / "skill" / "SKILL.md").exists())
 
     def test_strips_git_dir(self):
         with tempfile.TemporaryDirectory() as tmp:

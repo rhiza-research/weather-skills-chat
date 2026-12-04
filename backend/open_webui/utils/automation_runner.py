@@ -234,7 +234,8 @@ async def _stream_automation_chat(
     """Run the chat middleware + streaming tool loop for an automation chat.
 
     Returns whether the user stopped the reply. Raises RunTimedOut, after
-    cancelling the reply, when the run takes longer than timeout_s.
+    cancelling the reply, when the run takes longer than timeout_s, and
+    RuntimeError when the reply used every tool round.
     """
     form_data = {
         "model": model_id,
@@ -326,6 +327,8 @@ async def _stream_automation_chat(
     from open_webui.utils.chat_realtime import save_final_reply
 
     await save_final_reply(chat_id, assistant_id, {"done": True})
+    if limit := metadata.get("tool_round_limit"):
+        raise RuntimeError(f"Stopped at the limit of {limit} tool rounds before finishing")
     # The reply loop marks the metadata when the user stopped it.
     return bool(metadata.get("cancelled"))
 
@@ -468,7 +471,8 @@ async def execute_automation(
                 log.exception("Failed to resolve organization members for chat notify")
         await _notify_chat_created(notify_ids, chat.id, title)
 
-        tool_ids = _resolve_tool_ids(automation, model, user)
+        # Builds the tool catalog and the owner's skill records: about 1 s in prod.
+        tool_ids = await asyncio.to_thread(_resolve_tool_ids, automation, model, user)
 
         timeout_minutes = automation.timeout_minutes or DEFAULT_RUN_TIMEOUT_MINUTES
 

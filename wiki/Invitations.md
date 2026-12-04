@@ -9,7 +9,7 @@ Admins invite people by email, either to the platform or to one organization. In
 | Platform | A platform admin | User, or admin to make the person a platform admin | Set on the person's personal organization; 300 US dollars a month unless the admin chooses another amount or no limit |
 | Organization | An admin of a workspace or platform organization | User or admin; always admin for the platform organization | Set on the person's membership; none unless the admin chooses one, and never above the organization's own limit |
 
-A platform invitation is only for someone without an account. An organization invitation is only for someone who is not already a member. Personal organizations cannot be invited to. Spending limits are described on [[Usage and Spending Caps]].
+A platform invitation is only for someone without an account. An organization invitation is only for someone who is not already a member. Personal organizations cannot be invited to, and neither can an organization that a platform admin has not yet activated. Spending limits are described on [[Usage and Spending Caps]].
 
 ## The invitation email
 
@@ -20,7 +20,7 @@ The email links to the app's invitation page, using the public address set on [[
 The person opens the link and accepts.
 
 - A person without an account chooses a name and password, and the account is created.
-- A person with an account must be signed in to that account. Someone signed in as a different person cannot accept it.
+- A person with an account must be signed in to that account. Signing in from the invitation page, by password or with Google, Microsoft, GitHub, or single sign-on, comes back to it. Someone signed in as a different person cannot accept it.
 - An organization invitation adds the person to the organization with the invited role. A platform admin invitation makes the person a platform admin. A platform user invitation activates an account that is waiting for approval.
 
-Accepting applies the spending limit and signs the person in. Accepting an organization invitation opens the app in that organization. A used, expired, or canceled invitation cannot be accepted.
+Accepting applies the spending limit and signs the person in. Accepting an organization invitation opens the app in that organization. A used, expired, or canceled invitation cannot be accepted. The page for a used link, or for a link that no longer works, offers sign-in, or a way back to the app for someone already signed in.

@@ -38,6 +38,7 @@ from open_webui.utils.organizations import (
     is_personal_org,
     require_chat_write,
     resolve_visibility,
+    user_organization_ids,
 )
 
 log = logging.getLogger(__name__)
@@ -234,6 +235,14 @@ async def import_chat(
     try:
         if not form_data.organization_id:
             form_data.organization_id = organization_id
+        if not is_member(form_data.organization_id, user.id):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=ERROR_MESSAGES.ACCESS_PROHIBITED,
+            )
+        form_data.visibility = resolve_visibility(
+            form_data.organization_id, form_data.visibility
+        )
         chat = await asyncio.to_thread(Chats.import_chat, user.id, form_data)
         if chat:
             tags = chat.meta.get("tags", [])
@@ -247,11 +256,44 @@ async def import_chat(
                     Tags.insert_new_tag(tag_name, user.id)
 
         return ChatResponse(**chat.model_dump())
+    except HTTPException:
+        raise
     except Exception as e:
         log.exception(e)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail=ERROR_MESSAGES.DEFAULT()
         )
+
+
+############################
+# WelcomeChat
+############################
+
+
+class WelcomeChatForm(BaseModel):
+    # The model the user's new chats start with, so a follow-up in the copy can send.
+    models: list[str] = Field(default_factory=list, max_length=8)
+    # The interface language, such as fr-CA, for a translated copy when there is one.
+    language: str = Field(default="", max_length=35)
+
+
+@router.post("/welcome", response_model=Optional[ChatResponse])
+async def welcome_chat(
+    form_data: WelcomeChatForm,
+    user=Depends(get_verified_user),
+    organization_id: str = Depends(get_active_organization_id),
+):
+    """The user's copy of the welcome tour's example chat, made if they don't have one."""
+    from open_webui.utils.welcome_chat import ensure_welcome_chat
+
+    chat = await asyncio.to_thread(
+        ensure_welcome_chat, user.id, organization_id, form_data.models, form_data.language
+    )
+    if chat is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=ERROR_MESSAGES.DEFAULT()
+        )
+    return ChatResponse(**chat.model_dump())
 
 
 ############################
@@ -650,6 +692,34 @@ async def update_chat_message_by_id(
 
 
 ############################
+# CompactChatAtMessage
+############################
+
+
+@router.post("/{id}/messages/{message_id}/compact")
+async def compact_chat_at_message(
+    request: Request,
+    id: str,
+    message_id: str,
+    user=Depends(get_verified_user),
+    organization_id: str = Depends(get_active_organization_id),
+):
+    """Summarize the chat up to this reply; the model gets the summary from then on."""
+    from open_webui.utils.chat_compaction import compact
+
+    await asyncio.to_thread(require_chat_write, id, user)
+    return await compact(
+        request,
+        user,
+        id,
+        message_id,
+        notify={"user_id": user.id},
+        organization_id=organization_id,
+        check_reply=True,
+    )
+
+
+############################
 # SendChatMessageEventById
 ############################
 class EventForm(BaseModel):
@@ -780,6 +850,8 @@ async def pin_chat_by_id(id: str, user=Depends(get_verified_user)):
 
 class CloneForm(BaseModel):
     title: Optional[str] = None
+    # Another organization of the user's to clone into; defaults to the chat's own.
+    organization_id: Optional[str] = None
 
 
 @router.post("/{id}/clone", response_model=Optional[ChatResponse])
@@ -787,6 +859,16 @@ async def clone_chat_by_id(
     form_data: CloneForm, id: str, user=Depends(get_verified_user)
 ):
     chat = await asyncio.to_thread(_require_readable_chat, id, user)
+    target_org = form_data.organization_id or chat.organization_id
+    if target_org != chat.organization_id and (
+        chat.user_id != user.id
+        or target_org not in await asyncio.to_thread(user_organization_ids, user.id)
+    ):
+        # Only the owner may take a chat out of its organization, and only into one they belong to.
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=ERROR_MESSAGES.ACCESS_PROHIBITED,
+        )
     updated_chat = {
         **chat.chat,
         "originalChatId": chat.id,
@@ -801,7 +883,7 @@ async def clone_chat_by_id(
         ChatForm(
             **{
                 "chat": updated_chat,
-                "organization_id": chat.organization_id,
+                "organization_id": target_org,
                 "visibility": "private",
             }
         ),

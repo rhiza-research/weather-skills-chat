@@ -188,6 +188,25 @@ class HtmlProvenanceTest(unittest.TestCase):
         self.assertEqual([s["skill"] for s in steps], ["dynamical-fetch", "plot"])
         self.assertEqual(steps[0]["args"], {"dataset": "imerg"})
 
+    def test_crumbs_only_skips_the_steps_and_is_read_once(self):
+        import html
+        import json
+
+        chain = [{"skill": "dynamical-fetch", "args": {}}, {"skill": "plot", "args": {}}]
+        content = html.escape(json.dumps(chain), quote=True)
+        (self.root / "plot.html").write_text(
+            f'<html><head><meta name="weather_skills_history" content="{content}"></head></html>'
+        )
+        self.assertEqual(
+            artifact_provenance("chat-p", "plot.html", crumbs_only=True),
+            {"crumbs": ["dynamical-fetch", "plot"]},
+        )
+        with patch("open_webui.utils.artifacts.provenance_for_html") as read:
+            artifact_provenance("chat-p", "plot.html", crumbs_only=True)
+        read.assert_not_called()
+        (self.root / "page.html").write_text("<html></html>")
+        self.assertIsNone(artifact_provenance("chat-p", "page.html", crumbs_only=True))
+
     def test_page_without_provenance(self):
         (self.root / "page.html").write_text("<html><head><title>x</title></head><body></body></html>")
         self.assertNotIn("provenance", self._listing()["page.html"])

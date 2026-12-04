@@ -5,13 +5,16 @@ from __future__ import annotations
 import asyncio
 import inspect
 import io
+import json
+import os
 import tarfile
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.testclient import TestClient
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -126,9 +129,35 @@ class ArtifactRoutesTest(unittest.TestCase):
             artifacts_router.get_artifact_content,
             artifacts_router.view_html_artifact,
             artifacts_router.get_artifact_archive,
-            artifacts_router.zarr_meta,
+            artifacts_router.get_artifact_size,
         ):
             self.assertFalse(inspect.iscoroutinefunction(handler), handler.__name__)
+
+    def test_provenance_is_encoded_in_the_handler_not_on_the_event_loop(self):
+        # A Response skips FastAPI's jsonable_encoder, which runs on the event loop.
+        payload = {"crumbs": ["plot"], "branches": [{"steps": [{"skill": "plot"}]}]}
+        with patch.object(artifacts_router, "artifact_provenance", return_value=payload):
+            res = artifacts_router.get_artifact_provenance(CHAT, "plots/map.png", user=MagicMock(id="u1"))
+            self.assertIsInstance(res, Response)
+            self.assertEqual(json.loads(res.body), payload)
+            self.assertEqual(self.client.get(self.url("/provenance?path=plots/map.png")).json(), payload)
+
+    def test_provenance_crumbs_query_asks_for_crumbs_only(self):
+        with patch.object(artifacts_router, "artifact_provenance", return_value={"crumbs": ["plot"]}) as read:
+            res = self.client.get(self.url("/provenance?path=plots/map.png&crumbs=true"))
+        self.assertEqual(res.json(), {"crumbs": ["plot"]})
+        read.assert_called_once_with(CHAT, "plots/map.png", crumbs_only=True)
+
+    def test_provenance_that_is_not_json_still_fails(self):
+        with patch.object(artifacts_router, "artifact_provenance", return_value={"x": float("nan")}):
+            with self.assertRaises(ValueError):
+                artifacts_router.get_artifact_provenance(CHAT, "plots/map.png", user=MagicMock(id="u1"))
+
+    def test_no_route_opens_a_zarr_store(self):
+        from open_webui.routers import shares as shares_router
+
+        paths = [r.path for r in (*artifacts_router.router.routes, *shares_router.router.routes)]
+        self.assertFalse([p for p in paths if "zarr" in p])
 
     def test_downloads_still_work(self):
         res = self.client.get(self.url("/content?path=notes.csv"))
@@ -139,6 +168,45 @@ class ArtifactRoutesTest(unittest.TestCase):
         self.assertEqual(res.status_code, 200)
         res = self.client.get(self.url("/view/plots/map.html"))
         self.assertEqual(res.status_code, 200)
+
+    def test_folders_zip_in_a_child_process_without_symlinks(self):
+        root = self.artifacts / CHAT
+        (root / "plots" / "k.zarr").mkdir()
+        (root / "plots" / "k.zarr" / ".zgroup").write_text("{}")
+        (root / "plots" / "leak").symlink_to(root / "notes.csv")
+        for url in ("/content?path=plots", "/archive?path=plots&format=zip"):
+            res = self.client.get(self.url(url))
+            self.assertEqual(res.status_code, 200)
+            self.assertIn('filename="plots.zip"', res.headers["content-disposition"])
+            with zipfile.ZipFile(io.BytesIO(res.content)) as zf:
+                self.assertEqual(
+                    sorted(zf.namelist()),
+                    ["plots/k.zarr/.zgroup", "plots/map.html", "plots/map.png"],
+                )
+                self.assertEqual(zf.read("plots/map.png"), PNG)
+        # Text is deflated; data that does not shrink is stored as is.
+        (root / "plots" / "table.csv").write_text("2024-01-01,1.5\n" * 10_000)
+        (root / "plots" / "chunk").write_bytes(os.urandom(100_000))
+        res = self.client.get(self.url("/content?path=plots"))
+        with zipfile.ZipFile(io.BytesIO(res.content)) as zf:
+            kinds = {i.filename: i.compress_type for i in zf.infolist()}
+            self.assertEqual(kinds["plots/table.csv"], zipfile.ZIP_DEFLATED)
+            self.assertEqual(kinds["plots/chunk"], zipfile.ZIP_STORED)
+            self.assertIsNone(zf.testzip())
+        res = self.client.get(self.url("/archive?path=missing&format=zip"))
+        self.assertEqual(res.status_code, 404)
+
+    def test_size_totals_a_folder(self):
+        res = self.client.get(self.url("/size?path=plots"))
+        self.assertEqual(res.json(), {"size": len("<html></html>") + len(PNG)})
+        self.assertEqual(self.client.get(self.url("/size?path=nope")).status_code, 404)
+
+    def test_size_is_null_for_a_folder_too_large_to_size(self):
+        with patch("open_webui.utils.artifacts.shutil.which", return_value=None), patch(
+            "open_webui.utils.artifacts.SIZE_WALK_MAX_FILES", 1
+        ):
+            res = self.client.get(self.url("/size?path=plots"))
+        self.assertEqual(res.json(), {"size": None})
 
     def test_unchanged_file_answers_304_without_a_body(self):
         first = self.client.get(self.url("/content?path=plots/map.png"))

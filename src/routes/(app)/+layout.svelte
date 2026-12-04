@@ -27,12 +27,12 @@
 		banners,
 		showSettings,
 		showChangelog,
-		temporaryChatEnabled,
 		toolServers,
 		organizations,
 		activeOrganizationId,
 		switchingOrganization,
-		preferencesReady
+		preferencesReady,
+		mobile
 	} from '$lib/stores';
 	import { dropOrganization, preloadRecent } from '$lib/chat/cache';
 	import { markAppReady, whenAppIdle } from '$lib/utils/idle';
@@ -63,6 +63,19 @@
 
 	let loaded = false;
 	$: if (loaded) markAppReady();
+
+	let tourStarted = false;
+	$: if (
+		loaded &&
+		!tourStarted &&
+		!$mobile &&
+		$page.url.pathname === '/' &&
+		['user', 'admin'].includes($user?.role ?? '') &&
+		!$settings?.tourSeen
+	) {
+		tourStarted = true;
+		import('$lib/utils/tour').then((m) => m.startTour($i18n.t));
+	}
 	$: if (loaded) {
 		const path = $page.url.pathname;
 		if (path !== '/' && !path.startsWith('/c/')) revealApp();
@@ -99,9 +112,6 @@
 			const current = get(activeOrganizationId);
 			if (!memberships.some((org) => org.id === current)) {
 				activeOrganizationId.set(session.id);
-			}
-			if (session?.permissions?.chat?.temporary_enforced) {
-				temporaryChatEnabled.set(true);
 			}
 			applyContextUserRole();
 		});
@@ -261,34 +271,7 @@
 					console.log('showShortcuts');
 					document.getElementById('show-shortcuts-button')?.click();
 				}
-
-				// Check if Ctrl + Shift + ' is pressed
-				if (
-					isCtrlPressed &&
-					isShiftPressed &&
-					(event.key.toLowerCase() === `'` || event.key.toLowerCase() === `"`)
-				) {
-					event.preventDefault();
-					console.log('temporaryChat');
-					temporaryChatEnabled.set(!$temporaryChatEnabled);
-					await goto('/');
-					const newChatButton = document.getElementById('new-chat-button');
-					setTimeout(() => {
-						newChatButton?.click();
-					}, 0);
-				}
 			});
-
-		const session = get(user);
-		if (session?.permissions?.chat?.temporary ?? true) {
-			if ($page.url.searchParams.get('temporary-chat') === 'true') {
-				temporaryChatEnabled.set(true);
-			}
-
-			if (session?.permissions?.chat?.temporary_enforced) {
-				temporaryChatEnabled.set(true);
-			}
-		}
 	});
 </script>
 
@@ -306,7 +289,7 @@
 		     chat's artifacts pane cannot paint before sign-in. -->
 	{:else}
 	<div
-		class=" text-gray-700 dark:text-gray-100 bg-white dark:bg-gray-900 h-screen max-h-[100dvh] overflow-auto flex flex-row justify-end"
+		class="text-strong bg-page h-screen max-h-[100dvh] overflow-auto flex flex-row justify-end"
 	>
 		{#if $user && !['user', 'admin'].includes($user.role)}
 			{#if AccountPending}
@@ -320,7 +303,7 @@
 					<div class="m-auto pb-44 flex flex-col justify-center">
 						<div class="max-w-md">
 							<div class="text-center dark:text-white text-2xl font-medium z-50">
-								Important Update<br /> Action Required for Chat Log Storage
+								{$i18n.t('Important Update')}<br /> {$i18n.t('Action Required for Chat Log Storage')}
 							</div>
 
 							<div class=" mt-4 text-center text-sm dark:text-gray-200 w-full">
@@ -354,11 +337,11 @@
 										localDBChats = [];
 									}}
 								>
-									Download & Delete
+									{$i18n.t('Download & Delete')}
 								</button>
 
 								<button
-									class="text-xs text-center w-full mt-2 text-gray-400 underline"
+									class="text-xs text-center w-full mt-2 text-muted underline"
 									on:click={async () => {
 										localDBChats = [];
 									}}>{$i18n.t('Close')}</button

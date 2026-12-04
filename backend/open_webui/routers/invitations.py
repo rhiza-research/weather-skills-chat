@@ -29,12 +29,14 @@ from open_webui.models.users import Users
 from open_webui.utils.access_control import get_permissions
 from open_webui.utils.auth import (
     create_token,
-    decode_token,
     get_password_hash,
+    get_user_from_token,
+    validate_new_password,
     get_verified_user,
+    token_lifetime,
 )
-from open_webui.utils.invite_email import InviteEmailError, deliver_invite_email, smtp_is_configured
-from open_webui.utils.misc import parse_duration, validate_email_format
+from open_webui.utils.app_email import EmailError, deliver_invite_email, smtp_is_configured
+from open_webui.utils.misc import validate_email_format
 from open_webui.utils.organizations import is_at_least, is_platform_admin
 
 log = logging.getLogger(__name__)
@@ -91,13 +93,7 @@ def get_optional_user(request: Request):
         token = request.cookies.get("token")
     if not token or token.startswith("sk-"):
         return None
-    try:
-        data = decode_token(token)
-    except Exception:
-        return None
-    if not data or "id" not in data:
-        return None
-    return Users.get_user_by_id(data["id"])
+    return get_user_from_token(token)
 
 
 def _response(invite: InvitationModel) -> InvitationResponse:
@@ -147,7 +143,7 @@ def _send(request: Request, invite: InvitationModel, token: str) -> None:
             expires_at=invite.expires_at,
             inviter_name=inviter_name,
         )
-    except InviteEmailError as exc:
+    except EmailError as exc:
         code = (
             status.HTTP_502_BAD_GATEWAY
             if exc.saved
@@ -179,6 +175,11 @@ def _org_for_invite(organization_id: str, user):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=ERROR_MESSAGES.ACCESS_PROHIBITED,
+        )
+    if not org.active:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This organization has not been activated yet",
         )
     return org
 
@@ -285,7 +286,7 @@ def _issue_organization(
 
 
 def _session_payload(request: Request, response: Response, user):
-    expires_delta = parse_duration(request.app.state.config.JWT_EXPIRES_IN)
+    expires_delta = token_lifetime(request.app.state.config.JWT_EXPIRES_IN)
     expires_at = None
     if expires_delta:
         expires_at = int(time.time()) + int(expires_delta.total_seconds())
@@ -549,11 +550,7 @@ async def accept_invitation(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Name and password are required to create an account.",
             )
-        if len(password.encode("utf-8")) > 72:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=ERROR_MESSAGES.PASSWORD_TOO_LONG,
-            )
+        validate_new_password(password)
         existing = Auths.insert_new_auth(
             invite.email,
             get_password_hash(password),

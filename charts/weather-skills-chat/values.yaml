@@ -18,7 +18,7 @@ strategy:
 #   DATABASE_URL, LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY, OPENAI_API_KEY,
 #   BOOTSTRAP_ADMIN_PASSWORD, GOOGLE_CLIENT_SECRET, MICROSOFT_CLIENT_SECRET,
 #   GITHUB_CLIENT_SECRET, OAUTH_CLIENT_SECRET, EMAIL_TOOL_SMTP_PASSWORD,
-#   TAVILY_API_KEY, SECRETS_ENCRYPTION_KEY
+#   TAVILY_API_KEY, SECRETS_ENCRYPTION_KEY, RESEND_API_KEY
 secretName: ""
 
 # Override Secret data key names if your Secret uses different field names.
@@ -36,6 +36,7 @@ secretKeys:
   emailToolSmtpPassword: EMAIL_TOOL_SMTP_PASSWORD
   tavilyApiKey: TAVILY_API_KEY
   secretsEncryptionKey: SECRETS_ENCRYPTION_KEY
+  resendApiKey: RESEND_API_KEY
 
 image:
   repository: ghcr.io/rhiza-research/weather-skills-chat
@@ -222,6 +223,12 @@ webui:
   # null = omit env (UI persist / first-user disable signup). true/false pins ENABLE_SIGNUP.
   enableSignup: null
   defaultUserRole: pending
+
+# Newsletter sync. Approved users are added to this Resend segment at startup
+# and once a day
+# when the Secret holds RESEND_API_KEY and resendSegmentId is set. Production only.
+newsletter:
+  resendSegmentId: ""
 
 # Built-in send_email() tool SMTP defaults.
 # Leave empty to omit env vars and configure from admin UI.

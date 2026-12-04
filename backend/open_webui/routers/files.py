@@ -27,7 +27,12 @@ from open_webui.models.files import (
 )
 from open_webui.models.knowledge import Knowledges
 
-from open_webui.routers.knowledge import get_knowledge, get_knowledge_list
+from open_webui.routers.knowledge import (
+    _can_read as can_read_knowledge,
+    _can_write as can_write_knowledge,
+    get_knowledge,
+    get_knowledge_list,
+)
 from open_webui.routers.retrieval import ProcessFileForm, process_file
 from open_webui.routers.audio import transcribe
 from open_webui.storage.provider import Storage
@@ -58,19 +63,47 @@ def has_access_to_file(
             detail=ERROR_MESSAGES.NOT_FOUND,
         )
 
-    has_access = False
     knowledge_base_id = file.meta.get("collection_name") if file.meta else None
+    knowledge = (
+        Knowledges.get_knowledge_by_id(knowledge_base_id) if knowledge_base_id else None
+    )
+    if not knowledge:
+        return False
+    check = can_write_knowledge if access_type == "write" else can_read_knowledge
+    return check(user, knowledge)
 
-    if knowledge_base_id:
-        knowledge_bases = Knowledges.get_knowledge_bases_by_user_id(
-            user.id, access_type
-        )
-        for knowledge_base in knowledge_bases:
-            if knowledge_base.id == knowledge_base_id:
-                has_access = True
-                break
 
-    return has_access
+def readable_chat_files(user, files) -> list:
+    """The files of a chat request that the user may have searched for the model.
+
+    The list comes from the browser, so each item that names a knowledge base
+    or an uploaded file is checked; an item that names neither is kept.
+    """
+    kept = []
+    for item in files or []:
+        if not isinstance(item, dict):
+            continue
+        # These name a stored collection directly. The app does not send them.
+        if (
+            item.get("legacy")
+            or item.get("collection_name")
+            or item.get("collection_names")
+        ):
+            continue
+        if item.get("type") == "collection":
+            knowledge = Knowledges.get_knowledge_by_id(item.get("id"))
+            if not knowledge or not can_read_knowledge(user, knowledge):
+                continue
+        elif item.get("id"):
+            file = Files.get_file_by_id(item["id"])
+            if file and not (
+                file.user_id == user.id
+                or user.role == "admin"
+                or has_access_to_file(file.id, "read", user)
+            ):
+                continue
+        kept.append(item)
+    return kept
 
 
 ############################

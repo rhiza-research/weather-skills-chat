@@ -2,6 +2,7 @@
 	import { getContext } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { updateUserPassword } from '$lib/apis/auths';
+	import { MIN_PASSWORD_LENGTH } from '$lib/constants';
 
 	const i18n = getContext('i18n');
 
@@ -20,6 +21,8 @@
 			);
 
 			if (res) {
+				// Other devices are signed out; keep this one signed in.
+				localStorage.token = res.token;
 				toast.success($i18n.t('Successfully updated.'));
 			}
 
@@ -43,9 +46,9 @@
 	}}
 >
 	<div class="flex justify-between items-center text-sm">
-		<div class="  font-medium">{$i18n.t('Change Password')}</div>
+		<div class="my-1.5 text-sm font-medium">{$i18n.t('Change Password')}</div>
 		<button
-			class=" text-xs font-medium text-gray-500"
+			class="btn-secondary"
 			type="button"
 			on:click={() => {
 				show = !show;
@@ -56,11 +59,11 @@
 	{#if show}
 		<div class=" py-2.5 space-y-1.5">
 			<div class="flex flex-col w-full">
-				<div class=" mb-1 text-xs text-gray-500">{$i18n.t('Current Password')}</div>
+				<div class="mb-1 text-xs text-muted">{$i18n.t('Current Password')}</div>
 
 				<div class="flex-1">
 					<input
-						class="w-full bg-transparent dark:text-gray-300 outline-hidden placeholder:opacity-30"
+						class="field-bare dark:text-gray-300"
 						type="password"
 						bind:value={currentPassword}
 						placeholder={$i18n.t('Enter your current password')}
@@ -71,26 +74,27 @@
 			</div>
 
 			<div class="flex flex-col w-full">
-				<div class=" mb-1 text-xs text-gray-500">{$i18n.t('New Password')}</div>
+				<div class="mb-1 text-xs text-muted">{$i18n.t('New Password')}</div>
 
 				<div class="flex-1">
 					<input
-						class="w-full bg-transparent text-sm dark:text-gray-300 outline-hidden placeholder:opacity-30"
+						class="field-bare text-sm dark:text-gray-300"
 						type="password"
 						bind:value={newPassword}
 						placeholder={$i18n.t('Enter your new password')}
 						autocomplete="new-password"
+						minlength={MIN_PASSWORD_LENGTH}
 						required
 					/>
 				</div>
 			</div>
 
 			<div class="flex flex-col w-full">
-				<div class=" mb-1 text-xs text-gray-500">{$i18n.t('Confirm Password')}</div>
+				<div class="mb-1 text-xs text-muted">{$i18n.t('Confirm Password')}</div>
 
 				<div class="flex-1">
 					<input
-						class="w-full bg-transparent text-sm dark:text-gray-300 outline-hidden placeholder:opacity-30"
+						class="field-bare text-sm dark:text-gray-300"
 						type="password"
 						bind:value={newPasswordConfirm}
 						placeholder={$i18n.t('Confirm your new password')}
@@ -102,9 +106,7 @@
 		</div>
 
 		<div class="mt-3 flex justify-end">
-			<button
-				class="px-3.5 py-1.5 text-sm font-medium bg-black hover:bg-gray-900 text-white dark:bg-white dark:text-black dark:hover:bg-gray-100 transition rounded-full"
-			>
+			<button class="btn-primary">
 				{$i18n.t('Update password')}
 			</button>
 		</div>

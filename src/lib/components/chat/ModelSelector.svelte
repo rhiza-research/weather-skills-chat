@@ -47,10 +47,6 @@
 							label: model.name,
 							model: model
 						}))}
-						showTemporaryChatControl={$user?.role === 'user'
-							? ($user?.permissions?.chat?.temporary ?? true) &&
-								!($user?.permissions?.chat?.temporary_enforced ?? false)
-							: true}
 						bind:value={selectedModel}
 					/>
 				</div>
@@ -68,7 +64,7 @@
 								on:click={() => {
 									selectedModels = [...selectedModels, ''];
 								}}
-								aria-label="Add Model"
+								aria-label={$i18n.t('Add Model')}
 							>
 								<svg
 									xmlns="http://www.w3.org/2000/svg"
@@ -94,7 +90,7 @@
 									selectedModels.splice(selectedModelIdx, 1);
 									selectedModels = selectedModels;
 								}}
-								aria-label="Remove Model"
+								aria-label={$i18n.t('Remove Model')}
 							>
 								<svg
 									xmlns="http://www.w3.org/2000/svg"
@@ -116,7 +112,7 @@
 </div>
 
 {#if showSetDefault}
-	<div class=" absolute text-left mt-[1px] ml-1 text-[0.7rem] text-gray-500 font-primary">
+	<div class="absolute text-left mt-px ml-1 text-xs text-muted font-primary">
 		<button on:click={saveDefaultModel}> {$i18n.t('Set as default')}</button>
 	</div>
 {/if}

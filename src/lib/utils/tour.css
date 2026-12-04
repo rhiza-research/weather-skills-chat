@@ -1,0 +1,105 @@
+/* The app's theme colours, which switch with dark mode. */
+.driver-popover.wsc-tour {
+	/* Plain text, so it is not taken for a button: the click goes on the pulsing part. */
+	--driver-instruction-background: transparent;
+	--driver-instruction-padding: 0;
+	font-family: 'Archivo', sans-serif;
+	background: var(--panel);
+	color: var(--strong);
+	border: 1px solid var(--line-strong);
+	border-radius: 0.75rem;
+	padding: 1rem;
+	box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+}
+
+.wsc-tour .driver-popover-title {
+	font-size: 1rem;
+	font-weight: 600;
+}
+
+.wsc-tour .driver-popover-description,
+.wsc-tour .driver-popover-progress-text {
+	color: var(--muted);
+	font-size: 0.875rem;
+}
+
+/* Longer languages wrap the footer between its parts, not inside a label. */
+.wsc-tour .driver-popover-footer {
+	flex-wrap: wrap;
+	row-gap: 0.5rem;
+}
+.wsc-tour .driver-popover-footer > * {
+	white-space: nowrap;
+}
+
+.wsc-tour .driver-popover-footer-btn {
+	background: transparent;
+	color: var(--strong);
+	border: 1px solid var(--line-strong);
+	border-radius: 9999px;
+	padding: 0.25rem 0.75rem;
+	font-size: 0.75rem;
+	font-weight: 500;
+}
+
+.wsc-tour .driver-popover-next-btn {
+	background: var(--inverse);
+	color: var(--on-inverse);
+	border-color: var(--inverse);
+}
+
+.wsc-tour .wsc-tour-after {
+	margin-top: 0.75rem;
+	font-size: 0.875rem;
+}
+
+/* driver.js fills the Next button white while a step waits for a click. */
+.wsc-tour .driver-popover-footer .driver-popover-btn-disabled[aria-disabled] {
+	background: transparent;
+	border-color: var(--line-strong);
+	color: var(--muted);
+}
+
+.wsc-tour .driver-popover-footer-btn:hover,
+.wsc-tour .wsc-tour-skip:hover {
+	opacity: 0.8;
+}
+
+.wsc-tour .wsc-tour-skip {
+	color: var(--muted);
+	font-size: 0.75rem;
+	margin-right: 0.5rem;
+	text-decoration: underline;
+}
+
+/* The part a step waits on pulses, so the click goes there and not to the popover. */
+.wsc-tour-click {
+	outline: 2px solid transparent;
+	outline-offset: -2px;
+	animation: wsc-tour-pulse 1.2s ease-in-out infinite;
+}
+@keyframes wsc-tour-pulse {
+	50% {
+		outline-color: var(--focus-ring);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.wsc-tour-click {
+		animation: none;
+		outline-color: var(--focus-ring);
+	}
+}
+
+/* The arrow's visible edge points at the popover, so it takes the surface colour. */
+.wsc-tour .driver-popover-arrow-side-left {
+	border-left-color: var(--panel);
+}
+.wsc-tour .driver-popover-arrow-side-right {
+	border-right-color: var(--panel);
+}
+.wsc-tour .driver-popover-arrow-side-top {
+	border-top-color: var(--panel);
+}
+.wsc-tour .driver-popover-arrow-side-bottom {
+	border-bottom-color: var(--panel);
+}

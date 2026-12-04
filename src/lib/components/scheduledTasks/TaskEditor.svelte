@@ -1,7 +1,15 @@
 <script lang="ts">
 	import { getContext, onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
-	import { config, models, tools, user } from '$lib/stores';
+	import {
+		activeOrganizationId,
+		config,
+		models,
+		organizations,
+		settings,
+		tools,
+		user
+	} from '$lib/stores';
 	import { getToolSummary } from '$lib/apis/tools';
 	import {
 		createAutomation,
@@ -11,6 +19,7 @@
 	} from '$lib/apis/automations';
 	import { taskToolIds } from '$lib/utils/toolDisplay';
 	import { describeSchedule } from '$lib/utils/scheduledTasks';
+	import { getUserTimezone } from '$lib/utils';
 
 	import ToolServersModal from '$lib/components/chat/ToolServersModal.svelte';
 	import Wrench from '$lib/components/icons/Wrench.svelte';
@@ -35,6 +44,19 @@
 	let toolsReady = false;
 	let showTools = false;
 	let saving = false;
+
+	// A task without a model starts on the one a new chat would.
+	$: if (!form.model && $models.length) {
+		const orgId = $activeOrganizationId || $user?.id;
+		form.model =
+			[
+				...($organizations.find((o) => o.id === orgId)?.default_models ?? '').split(','),
+				...($settings?.models ?? []),
+				...($config?.default_models ?? '').split(',')
+			]
+				.map((id) => id.trim())
+				.find((id) => $models.some((m) => m.id === id)) ?? $models[0].id;
+	}
 
 	// A saved schedule shows as English until the user changes it. While
 	// typing, the server's parser previews what it would save.
@@ -163,6 +185,9 @@
 		return lines;
 	};
 
+	// A schedule set or changed here runs in this browser's time zone.
+	$: timezone = task && form.cron === task.cron ? (task.timezone ?? null) : getUserTimezone();
+
 	const save = async () => {
 		saving = true;
 		try {
@@ -171,6 +196,7 @@
 				prompt: form.prompt,
 				model: form.model || null,
 				cron: form.cron || '',
+				timezone,
 				visibility: isPersonal ? 'private' : form.visibility || 'private',
 				tool_ids: toolsReady ? selectedToolIds : form.tool_ids,
 				features: {
@@ -216,9 +242,9 @@
 
 <form class="flex flex-col gap-4" on:submit|preventDefault={save}>
 	<label class="flex flex-col gap-1">
-		<span class="text-xs font-medium text-gray-500">{$i18n.t('Name')}</span>
+		<span class="text-xs font-medium text-muted">{$i18n.t('Name')}</span>
 		<input
-			class="rounded-lg bg-gray-50 dark:bg-gray-850 px-3 py-2 text-sm outline-hidden"
+			class="field"
 			bind:value={form.name}
 			disabled={!canManage}
 			required
@@ -226,9 +252,9 @@
 	</label>
 
 	<label class="flex flex-col gap-1">
-		<span class="text-xs font-medium text-gray-500">{$i18n.t('Prompt')}</span>
+		<span class="text-xs font-medium text-muted">{$i18n.t('Prompt')}</span>
 		<textarea
-			class="rounded-lg bg-gray-50 dark:bg-gray-850 px-3 py-2 text-sm outline-hidden"
+			class="field"
 			rows="10"
 			placeholder={$i18n.t('What the task should do each time it runs')}
 			bind:value={form.prompt}
@@ -238,22 +264,22 @@
 	</label>
 
 	<div class="flex flex-col gap-1 w-full max-w-sm">
-		<span class="text-xs font-medium text-gray-500">{$i18n.t('Schedule')}</span>
+		<span class="text-xs font-medium text-muted">{$i18n.t('Schedule')}</span>
 		{#if editingSchedule}
 			<input
-				class="rounded-lg bg-gray-50 dark:bg-gray-850 px-3 py-2 text-sm outline-hidden"
+				class="field"
 				placeholder={$i18n.t('every weekday at 7am, or 0 7 * * 1-5')}
 				aria-label={$i18n.t('Schedule')}
 				bind:value={form.cron}
 				disabled={!canManage}
 			/>
 		{:else}
-			<div class="flex items-center gap-2 rounded-lg bg-gray-50 dark:bg-gray-850 px-3 py-2 text-sm">
-				<span class="flex-1">{describeSchedule(form.cron)}</span>
+			<div class="flex items-center gap-2 rounded-lg bg-surface px-3 py-2 text-sm">
+				<span class="flex-1">{describeSchedule(form.cron, timezone)}</span>
 				{#if canManage}
 					<button
 						type="button"
-						class="text-xs text-gray-500 hover:text-gray-800 dark:hover:text-gray-100"
+						class="text-xs text-muted hover:text-gray-800 dark:hover:text-gray-100"
 						on:click={() => (editingSchedule = true)}
 					>
 						{$i18n.t('Change')}
@@ -261,10 +287,10 @@
 				{/if}
 			</div>
 		{/if}
-		<div class="flex items-center gap-2 text-xs text-gray-500 min-h-4">
+		<div class="flex items-center gap-2 text-xs text-muted min-h-4">
 			{#if editingSchedule && form.cron?.trim()}
 				{#if previewCron}
-					<span>{describeSchedule(previewCron)}</span>
+					<span>{describeSchedule(previewCron, timezone)}</span>
 				{:else}
 					<span class="text-orange-500">
 						{$i18n.t("Not understood. Try 'every weekday at 7am', 'mondays and thursdays at 6pm', or cron.")}
@@ -282,20 +308,19 @@
 			{/if}
 		</div>
 		{#if showCron}
-			<code class="text-xs text-gray-500">
+			<code class="text-xs text-muted">
 				{editingSchedule ? (previewCron ?? '') : form.cron}
 			</code>
 		{/if}
 	</div>
 
 	<label class="flex flex-col gap-1 w-full max-w-sm">
-		<span class="text-xs font-medium text-gray-500">{$i18n.t('Model')}</span>
+		<span class="text-xs font-medium text-muted">{$i18n.t('Model')}</span>
 		<select
-			class="rounded-lg bg-gray-50 dark:bg-gray-850 px-3 py-2 text-sm"
+			class="field"
 			bind:value={form.model}
 			disabled={!canManage}
 		>
-			<option value="">{$i18n.t('Default model')}</option>
 			{#each $models as model}
 				<option value={model.id}>{model.name ?? model.id}</option>
 			{/each}
@@ -303,9 +328,9 @@
 	</label>
 
 	<label class="flex flex-col gap-1 w-full max-w-sm">
-		<span class="text-xs font-medium text-gray-500">{$i18n.t('Time limit (minutes)')}</span>
+		<span class="text-xs font-medium text-muted">{$i18n.t('Time limit (minutes)')}</span>
 		<input
-			class="rounded-lg bg-gray-50 dark:bg-gray-850 px-3 py-2 text-sm outline-hidden"
+			class="field"
 			type="number"
 			min="1"
 			max="1440"
@@ -314,16 +339,16 @@
 			bind:value={form.timeout_minutes}
 			disabled={!canManage}
 		/>
-		<span class="text-xs text-gray-500">
+		<span class="text-xs text-muted">
 			{$i18n.t('A run that takes longer is stopped and shown as an error.')}
 		</span>
 	</label>
 
 	{#if runnerSizes.length > 1}
 		<label class="flex flex-col gap-1 w-full max-w-sm">
-			<span class="text-xs font-medium text-gray-500">{$i18n.t('Tool runner size')}</span>
+			<span class="text-xs font-medium text-muted">{$i18n.t('Tool runner size')}</span>
 			<select
-				class="rounded-lg bg-gray-50 dark:bg-gray-850 px-3 py-2 text-sm outline-hidden"
+				class="field"
 				bind:value={form.runner_type}
 				disabled={!canManage}
 			>
@@ -333,7 +358,7 @@
 					</option>
 				{/each}
 			</select>
-			<span class="text-xs text-gray-500">
+			<span class="text-xs text-muted">
 				{$i18n.t(
 					'Where the skills of each run go. Larger sizes cost more and can take a few minutes to start.'
 				)}
@@ -342,11 +367,11 @@
 	{/if}
 
 	<div class="flex flex-col gap-1">
-		<span class="text-xs font-medium text-gray-500">{$i18n.t('Tools')}</span>
+		<span class="text-xs font-medium text-muted">{$i18n.t('Tools')}</span>
 		<div class="flex flex-col items-start gap-1.5">
 			<button
 				type="button"
-				class="flex items-center gap-1.5 rounded-full border border-gray-200 dark:border-gray-800 px-2.5 py-1.5 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-850 transition disabled:opacity-50"
+				class="flex items-center gap-1.5 rounded-full border border-line-strong px-2.5 py-1.5 text-sm text-body hover:bg-tint transition disabled:opacity-50"
 				disabled={!canManage || !toolsReady}
 				on:click={() => (showTools = true)}
 			>
@@ -362,7 +387,7 @@
 					disabled={!canManage}
 					class="flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-sm transition {on
 						? 'bg-blue-100 dark:bg-blue-500/20 border-blue-400/20 text-blue-500 dark:text-blue-400'
-						: 'border-gray-200 dark:border-gray-800 text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-850'}"
+						: 'border-line-strong text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-850'}"
 					on:click={() => toggleFeature(toggle.key)}
 				>
 					<svelte:component this={toggle.icon} className="size-4" strokeWidth="1.75" />
@@ -372,7 +397,7 @@
 
 			{#if !form.features?.read_artifacts}
 				<input
-					class="w-full max-w-sm rounded-lg bg-gray-50 dark:bg-gray-850 px-3 py-2 text-sm"
+					class="field max-w-sm"
 					bind:value={readPatterns}
 					disabled={!canManage}
 					aria-label={$i18n.t('Files the agent may read')}
@@ -384,9 +409,9 @@
 
 	{#if !isPersonal}
 		<label class="flex flex-col gap-1 w-full max-w-sm">
-			<span class="text-xs font-medium text-gray-500">{$i18n.t('Sharing')}</span>
+			<span class="text-xs font-medium text-muted">{$i18n.t('Sharing')}</span>
 			<select
-				class="w-full rounded-lg bg-gray-50 dark:bg-gray-850 px-3 py-2 text-sm"
+				class="field"
 				bind:value={form.visibility}
 				disabled={!canManage}
 			>
@@ -399,7 +424,7 @@
 	<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
 		{#if canManage}
 			<button
-				class="rounded-lg bg-gray-900 dark:bg-white text-white dark:text-gray-900 px-3 py-1.5 text-sm disabled:opacity-50"
+				class="btn-primary rounded-lg px-3 disabled:opacity-50"
 				type="submit"
 				disabled={saving}
 			>
@@ -407,7 +432,7 @@
 			</button>
 		{/if}
 		{#if task}
-			<div class="flex flex-col text-xs text-gray-500">
+			<div class="flex flex-col text-xs text-muted">
 				{#each authorship(task) as line}
 					<span>{line}</span>
 				{/each}

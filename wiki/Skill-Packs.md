@@ -6,11 +6,11 @@ Admins manage skill packs on the Skills page of the admin settings or the Worksp
 
 ## What a pack contains
 
-Each skill is a folder with a `SKILL.md` file and a `scripts` folder of Python scripts. `SKILL.md` gives the skill's name, description, and version, and a Usage section that explains how to call it. The model sees the description and usage when it decides which skill to run. Folders without scripts are not skills, and a repository with no skills cannot be installed.
+Each skill is a folder with a `SKILL.md` file and a `scripts` folder of Python scripts. `SKILL.md` gives the skill's name, description, and version, and a Usage section that explains how to call it. The model sees the description and usage when it decides which skill to run. Folders without scripts are not skills, and a repository with no skills cannot be installed. A skill's name and version may use only letters, digits, spaces, and `.`, `_`, `@`, `+`, `-`, and a repository that contains symbolic links cannot be installed.
 
 ## Installing a pack
 
-An admin installs a pack from its `https://` git address and a branch, tag, or commit. The default is `main`.
+An admin installs a pack from its `https://` git address and a branch, tag, or commit. The default is `main`. The address must be a public one: an address on the server's own network is refused, and a redirect is followed only to another public `https://` address.
 
 - A platform admin, with the platform organization active, installs public packs. These are part of the public catalog on [[Organizations]] and appear in every organization.
 - An organization admin installs packs private to their organization, when a platform admin has allowed that organization to add skills.
@@ -43,7 +43,7 @@ If the model calls a skill that is off for the message, the skill does not run, 
 
 ## When a skill runs
 
-The model chooses a skill, its arguments, and, for skills with several scripts, which script to run. It can also ask for [[Secrets]], which the skill receives as environment variables. The skill runs on the server, inside the chat's files, so what it writes appears in the chat. When a [[Tool Runner]] is on, the skill runs there instead of on the chat server. The user can stop a running skill with the Stop button, and a skill that runs too long is stopped. The model then sees the skill's output and whether it succeeded.
+The model chooses a skill, its arguments, and, for skills with several scripts, which script to run. It can also ask for [[Secrets]], which the skill receives as environment variables. The skill runs on the server, inside the chat's files, so what it writes appears in the chat. When a [[Tool Runner]] is on, the skill runs there instead of on the chat server. The user can stop a running skill with the Stop button, and a skill that runs too long is stopped. The model then sees the skill's output and whether it succeeded. Very long output from a skill or any other tool is shortened, for the model and in the chat, and marked with how much was left out.
 
 Opening a skill call in the chat and then **Call** lists its arguments one per line, each flag next to its value. A JSON value is shown pretty-printed. A Jsonnet plot spec written on one line is spread over several, one entry per line; Jsonnet that already spans several lines, like any other multi-line value, keeps its own line breaks. Long values start collapsed; **Expand** shows them in full.
 
@@ -51,7 +51,7 @@ Each skill brings its own Python dependencies, which `uv` installs the first tim
 
 ## Confinement
 
-On Linux servers, the app can confine each skill run in a chat with Landlock. A confined skill can read only system files, its own pack, and its dependencies, and can write only to the chat's files, temporary files, and its dependency cache. Network access is not restricted. If the server cannot confine a skill while confinement is on, the skill does not run.
+On Linux servers, the app can confine each skill run in a chat with Landlock. A confined skill can read only system files, its own pack, and its dependencies, and can write only to the chat's files, temporary files, and its dependency cache. Network access is not restricted. If the server cannot confine a skill while confinement is on, the skill does not run. Confinement is set up per saved chat, so a skill called without one does not run.
 
 When a [[Tool Runner]] is on, Landlock is not used for that skill. The runner itself is the isolation.
 

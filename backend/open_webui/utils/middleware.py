@@ -54,6 +54,8 @@ from open_webui.utils.task import (
     rag_template,
     tools_function_calling_generation_template,
 )
+from open_webui.utils.model_messages import tool_result_for_chat
+from open_webui.utils.chat_compaction import ContextBudget
 from open_webui.utils.misc import (
     deep_update,
     get_message_list,
@@ -77,6 +79,7 @@ from open_webui.utils.tool_parallel import (
     strip_depends_on,
     strip_display,
     with_implicit_depends_on,
+    with_path_depends_on,
 )
 from open_webui.utils.plugin import load_function_module_by_id
 from open_webui.utils.filter import (
@@ -112,7 +115,7 @@ logging.basicConfig(stream=sys.stdout, level=GLOBAL_LOG_LEVEL)
 log = logging.getLogger(__name__)
 log.setLevel(SRC_LOG_LEVELS["MAIN"])
 
-MAX_TOOL_CALL_RETRIES = int(os.environ.get("MAX_TOOL_CALL_RETRIES", "100"))
+MAX_TOOL_CALL_RETRIES = int(os.environ.get("MAX_TOOL_CALL_RETRIES", "1000"))
 MAX_CODE_INTERPRETER_RETRIES = int(
     os.environ.get("MAX_CODE_INTERPRETER_RETRIES", "20")
 )
@@ -250,7 +253,7 @@ def model_call_error_message(e: Exception) -> str:
 
 
 async def context_usage(request, user, model: Optional[dict], usage: dict) -> dict:
-    """How full the model's context was on this call, for the message input's ring.
+    """How full the model's context is after this call: its prompt and its reply.
 
     Key names avoid "token" and "cost" so summing usage across a tool loop keeps
     the latest call's values instead of adding them.
@@ -260,6 +263,9 @@ async def context_usage(request, user, model: Optional[dict], usage: dict) -> di
     used = usage.get("prompt_tokens")
     if not isinstance(used, (int, float)) or not (model or {}).get("id"):
         return {}
+    reply = usage.get("completion_tokens")
+    if isinstance(reply, (int, float)):
+        used += reply
     window = await context_window_for(request, user, model["id"])
     return {"context_used": used, "context_window": window} if window else {}
 
@@ -744,8 +750,7 @@ async def chat_completion_tools_handler(
                             tool_result_files.append(item)
                             tool_result.remove(item)
 
-                if isinstance(tool_result, dict) or isinstance(tool_result, list):
-                    tool_result = json.dumps(tool_result, indent=2)
+                tool_result = tool_result_for_chat(tool_result)
 
                 if isinstance(tool_result, str):
                     tool = tools[tool_function_name]
@@ -1233,7 +1238,18 @@ async def process_chat_payload(request, form_data, user, metadata, model):
     sources = []
 
     user_message = get_last_user_message(form_data["messages"])
-    model_knowledge = model.get("info", {}).get("meta", {}).get("knowledge", False)
+    if form_data.get("files"):
+        from open_webui.routers.files import readable_chat_files
+
+        form_data["files"] = await asyncio.to_thread(
+            readable_chat_files, user, form_data["files"]
+        )
+    # A direct model's settings come from the browser, so they grant no knowledge.
+    model_knowledge = (
+        False
+        if getattr(request.state, "direct", False)
+        else model.get("info", {}).get("meta", {}).get("knowledge", False)
+    )
 
     if model_knowledge:
         await event_emitter(
@@ -1752,12 +1768,19 @@ async def process_chat_response(
     tasks,
     detach=True,
     waiting_heartbeat=None,
+    context_budget: Optional[ContextBudget] = None,
 ):
+    context_budget = context_budget or ContextBudget()
+
     async def background_tasks_handler(turn: TurnEnd):
         message_map = turn.message_map
         message = message_map.get(metadata["message_id"]) if message_map else None
 
         if message:
+            try:
+                await context_budget.finish(request, user, metadata, message_map)
+            except Exception:
+                log.warning("End-of-turn compaction failed", exc_info=True)
             messages = get_message_list(message_map, message.get("id"))
 
             if messages:
@@ -1859,6 +1882,10 @@ async def process_chat_response(
                             "data": response,
                         }
                     )
+                    if isinstance(response.get("usage"), dict):
+                        context_budget.record(
+                            await context_usage(request, user, model, response["usage"])
+                        )
 
                     turn = await asyncio.to_thread(load_turn_end, metadata["chat_id"])
                     title = turn.title
@@ -1875,6 +1902,7 @@ async def process_chat_response(
                         {"content": content, "done": True},
                     )
                     saved = revision is not None
+                    await context_budget.announce(metadata)
 
                     await event_emitter(
                         {
@@ -2442,6 +2470,7 @@ async def process_chat_response(
                         **usage,
                         **await context_usage(request, user, model, usage),
                     }
+                    context_budget.record(usage)
                     await event_emitter(
                         {"type": "chat:completion", "data": {"usage": usage}}
                     )
@@ -3022,10 +3051,7 @@ async def process_chat_response(
                                     tool_result_files.append(item)
                                     tool_result.remove(item)
 
-                        if isinstance(tool_result, dict) or isinstance(
-                            tool_result, list
-                        ):
-                            tool_result = json.dumps(tool_result, indent=2)
+                        tool_result = tool_result_for_chat(tool_result)
 
                         tool_duration = max(
                             0, int(round(time.time() - tool_started_at))
@@ -3057,7 +3083,12 @@ async def process_chat_response(
                     for wave in execution_waves(
                         call_ids,
                         call_names,
-                        with_implicit_depends_on(call_names, depends_list),
+                        with_implicit_depends_on(
+                            call_names,
+                            with_path_depends_on(
+                                call_ids, [p for _, p in prepared_calls], depends_list
+                            ),
+                        ),
                     ):
                         await asyncio.gather(
                             *(
@@ -3098,6 +3129,15 @@ async def process_chat_response(
                                 *convert_content_blocks_to_messages(content_blocks),
                             ],
                             content_blocks,
+                        )
+                        form_data["messages"], followup_messages = await context_budget.fit(
+                            request,
+                            user,
+                            model,
+                            metadata,
+                            form_data["messages"],
+                            followup_messages,
+                            form_data.get("tools"),
                         )
 
                         await waiting_heartbeat.start()
@@ -3147,6 +3187,8 @@ async def process_chat_response(
                         break
 
                 if len(tool_calls) > 0 and tool_call_retries >= MAX_TOOL_CALL_RETRIES:
+                    # Lets a scheduled task's run end as an error, not as finished.
+                    metadata["tool_round_limit"] = MAX_TOOL_CALL_RETRIES
                     note_loop_exit(
                         "tool_retry_limit",
                         limit=MAX_TOOL_CALL_RETRIES,
@@ -3464,6 +3506,7 @@ async def process_chat_response(
                 elif not saved:
                     data["error"] = {"content": REPLY_SAVE_FAILED_MESSAGE}
 
+                await context_budget.announce(metadata)
                 await event_emitter(
                     {
                         "type": "chat:completion",
