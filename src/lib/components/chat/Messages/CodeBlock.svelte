@@ -19,7 +19,6 @@
 	export let id = '';
 
 	export let onSave = (e) => {};
-	export let onCode = (e) => {};
 
 	export let save = false;
 	export let run = true;
@@ -363,8 +362,6 @@
 		render();
 	}
 
-	$: onCode({ lang, code });
-
 	$: if (attributes) {
 		onAttributesUpdate();
 	}
@@ -408,10 +405,6 @@
 
 	onMount(async () => {
 		console.log('codeblock', lang, code);
-
-		if (lang) {
-			onCode({ lang, code });
-		}
 	});
 
 	onDestroy(() => {

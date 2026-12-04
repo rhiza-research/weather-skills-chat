@@ -240,7 +240,7 @@
 			<div
 				class="fixed inset-0 z-40 md:static md:z-auto md:w-[28rem] md:shrink-0 md:border-l border-line"
 			>
-				<Artifacts {history} readOnly />
+				<Artifacts readOnly />
 			</div>
 		{/if}
 	</div>
