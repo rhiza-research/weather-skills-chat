@@ -201,9 +201,6 @@
 				code={token?.text ?? ''}
 				{attributes}
 				{save}
-				onCode={(value) => {
-					dispatch('code', value);
-				}}
 				onSave={(value) => {
 					dispatch('update', {
 						raw: token.raw,

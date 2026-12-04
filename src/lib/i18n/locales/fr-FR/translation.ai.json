@@ -1071,11 +1071,6 @@
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-11-24T20:50:29Z"
 		},
-		"Detect Artifacts Automatically": {
-			"ai_generated": true,
-			"model": "claude-opus-5-5",
-			"translated_at": "2026-11-24T20:50:29Z"
-		},
 		"Direct": {
 			"ai_generated": true,
 			"model": "claude-opus-5-5",
@@ -1847,16 +1842,6 @@
 			"translated_at": "2026-11-24T20:50:29Z"
 		},
 		"If this keeps happening, please let us know by filling out the": {
-			"ai_generated": true,
-			"model": "claude-opus-5-5",
-			"translated_at": "2026-11-24T20:50:29Z"
-		},
-		"iframe Sandbox Allow Forms": {
-			"ai_generated": true,
-			"model": "claude-opus-5-5",
-			"translated_at": "2026-11-24T20:50:29Z"
-		},
-		"iframe Sandbox Allow Same Origin": {
 			"ai_generated": true,
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-11-24T20:50:29Z"

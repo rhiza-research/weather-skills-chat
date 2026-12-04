@@ -33,7 +33,6 @@
 	let showUsername = false;
 	let notificationSound = true;
 
-	let detectArtifacts = true;
 
 	let richTextInput = true;
 	let promptAutocomplete = false;
@@ -60,9 +59,6 @@
 	let hapticFeedback = false;
 
 	let webSearch = null;
-
-	let iframeSandboxAllowSameOrigin = false;
-	let iframeSandboxAllowForms = false;
 
 	const toggleExpandDetails = () => {
 		expandDetails = !expandDetails;
@@ -169,11 +165,6 @@
 		saveSettings({ autoTags });
 	};
 
-	const toggleDetectArtifacts = async () => {
-		detectArtifacts = !detectArtifacts;
-		saveSettings({ detectArtifacts });
-	};
-
 	const toggleRichTextInput = async () => {
 		richTextInput = !richTextInput;
 		saveSettings({ richTextInput });
@@ -241,21 +232,10 @@
 		saveSettings({ webSearch: webSearch });
 	};
 
-	const toggleIframeSandboxAllowSameOrigin = async () => {
-		iframeSandboxAllowSameOrigin = !iframeSandboxAllowSameOrigin;
-		saveSettings({ iframeSandboxAllowSameOrigin });
-	};
-
-	const toggleIframeSandboxAllowForms = async () => {
-		iframeSandboxAllowForms = !iframeSandboxAllowForms;
-		saveSettings({ iframeSandboxAllowForms });
-	};
-
 	onMount(async () => {
 		titleAutoGenerate = $settings?.title?.auto ?? true;
 		autoTags = $settings.autoTags ?? true;
 
-		detectArtifacts = $settings.detectArtifacts ?? true;
 		responseAutoCopy = $settings.responseAutoCopy ?? false;
 
 		showUsername = $settings.showUsername ?? false;
@@ -393,12 +373,6 @@
 			/>
 
 			<SettingToggle
-				label={$i18n.t('Detect Artifacts Automatically')}
-				checked={detectArtifacts === true}
-				on:click={toggleDetectArtifacts}
-			/>
-
-			<SettingToggle
 				label={$i18n.t('Auto-Copy Response to Clipboard')}
 				checked={responseAutoCopy === true}
 				on:click={toggleResponseAutoCopy}
@@ -483,18 +457,6 @@
 				label={$i18n.t('Web Search in Chat')}
 				text={webSearch === 'always' ? $i18n.t('Always') : $i18n.t('Default')}
 				on:click={toggleWebSearch}
-			/>
-
-			<SettingToggle
-				label={$i18n.t('iframe Sandbox Allow Same Origin')}
-				checked={iframeSandboxAllowSameOrigin === true}
-				on:click={toggleIframeSandboxAllowSameOrigin}
-			/>
-
-			<SettingToggle
-				label={$i18n.t('iframe Sandbox Allow Forms')}
-				checked={iframeSandboxAllowForms === true}
-				on:click={toggleIframeSandboxAllowForms}
 			/>
 
 			<h3 class="setting-group">{$i18n.t('Voice')}</h3>
