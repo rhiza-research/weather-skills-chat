@@ -106,9 +106,9 @@
 		if (res) {
 			tags.set(await getAllTags(localStorage.token));
 			if ($chatId === id) {
-				await goto('/');
-
+				// Before leaving, or the new chat skips its model and tools.
 				await chatId.set('');
+				await goto('/');
 				await tick();
 			}
 
