@@ -16,7 +16,25 @@ export type ChatScroll = {
 	anchorOffset?: number;
 };
 
-const chatScroll = new Map<string, ChatScroll>();
+// Kept for the tab, so a reload returns to the same line.
+const STORED = 'chatScroll';
+const stored = () => {
+	try {
+		return JSON.parse(sessionStorage.getItem(STORED) ?? '[]') as [string, ChatScroll][];
+	} catch {
+		return [];
+	}
+};
+const chatScroll = new Map<string, ChatScroll>(stored());
+if (typeof window !== 'undefined') {
+	window.addEventListener('pagehide', () => {
+		try {
+			sessionStorage.setItem(STORED, JSON.stringify([...chatScroll]));
+		} catch {
+			// Storage is full or blocked. The position is then only kept until a reload.
+		}
+	});
+}
 const tailListeners = new Set<(id: string) => void>();
 
 export const chatScrollFor = (id: string): ChatScroll | null => chatScroll.get(id) ?? null;
