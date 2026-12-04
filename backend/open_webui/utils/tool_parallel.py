@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 from typing import Any, Iterable
 
 DEPENDS_ON_PARAM = "depends_on"
@@ -123,12 +124,36 @@ def with_implicit_depends_on(
     return out
 
 
+# Characters that separate a path from the rest of an argument, as in
+# ``--input=PATH``, ``KIND:PATH=NAME`` or ``a.zarr,b.zarr``.
+_PATH_SEPARATORS = re.compile(r"[=:,]")
+
+
+def _argv_list(params: Any) -> list:
+    argv = params.get("argv") if isinstance(params, dict) else None
+    return argv if isinstance(argv, list) else []
+
+
 def _argv_tokens(params: Any) -> list[str]:
     """Skill argv with ``--flag=value`` split in two and paths normalized."""
-    argv = params.get("argv") if isinstance(params, dict) else None
-    if not isinstance(argv, list):
-        return []
-    return [os.path.normpath(t) for a in argv for t in str(a).split("=", 1) if t]
+    return [
+        os.path.normpath(t)
+        for a in _argv_list(params)
+        for t in str(a).split("=", 1)
+        if t
+    ]
+
+
+def _read_paths(params: Any) -> set[str]:
+    """Every path an argv may read: each argument whole and each piece between separators.
+
+    A path still has to match a sibling's output exactly, so ``a.zarr`` does not
+    match ``data.zarr``. A piece that is not a path can only add a wait.
+    """
+    pieces = {
+        p for a in _argv_list(params) for p in _PATH_SEPARATORS.split(str(a)) if p
+    }
+    return set(_argv_tokens(params)) | {os.path.normpath(p) for p in pieces}
 
 
 def with_path_depends_on(
@@ -144,13 +169,7 @@ def with_path_depends_on(
     out: list[list[str]] = []
     for i, deps in enumerate(depends_on):
         deps = list(deps)
-        # plot's ``--layer KIND:PATH[=NAME]`` puts the path after a colon.
-        prefixed = {
-            os.path.normpath(t.split(":", 1)[1])
-            for t in tokens[i]
-            if ":" in t and "://" not in t and t.split(":", 1)[1]
-        }
-        reads = (set(tokens[i]) | prefixed) - writes[i]
+        reads = _read_paths(params[i]) - writes[i]
         for j, call_id in enumerate(call_ids):
             if j != i and call_id not in deps:
                 if writes[j] & reads or (j < i and writes[j] & writes[i]):

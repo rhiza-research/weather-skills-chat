@@ -181,6 +181,45 @@ def test_plot_layer_reading_a_sibling_output_waits_for_it():
     assert waves == [[0], [1]]
 
 
+def test_path_inside_a_comma_list_waits_for_its_writer():
+    waves = _path_waves(
+        ["-o", "b.zarr"],
+        ["--inputs", "old.zarr,./b.zarr", "-o", "joined.zarr"],
+    )
+    assert waves == [[0], [1]]
+
+
+def test_embedded_path_is_normalized_before_matching():
+    waves = _path_waves(
+        ["-o", "intermediate_results/clipped.zarr"],
+        [
+            "--layer",
+            "heatmap:./intermediate_results/clipped.zarr=rain",
+            "-o",
+            "map.png",
+        ],
+    )
+    assert waves == [[0], [1]]
+
+
+def test_path_that_only_ends_with_a_sibling_output_does_not_wait():
+    waves = _path_waves(
+        ["-o", "a.zarr"],
+        ["-i", "data.zarr"],
+        ["--layer", "heatmap:data.zarr=rain"],
+        ["--inputs", "x.zarr,data.zarr"],
+    )
+    assert waves == [[0, 1, 2, 3]]
+
+
+def test_url_output_still_matches_the_same_url_read():
+    waves = _path_waves(
+        ["-o", "s3://bucket/x.zarr"],
+        ["-i", "s3://bucket/x.zarr"],
+    )
+    assert waves == [[0], [1]]
+
+
 def test_calls_writing_the_same_path_run_in_issue_order():
     assert _path_waves(["-o", "a.zarr", "x"], ["-o", "a.zarr", "y"]) == [[0], [1]]
 
