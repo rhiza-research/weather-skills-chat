@@ -1,3 +1,5 @@
+import { untilBlankLine } from './extension';
+
 const DELIMITER_LIST = [
 	{ left: '$$', right: '$$', display: true },
 	{ left: '$', right: '$', display: false },
@@ -64,6 +66,8 @@ function katexStart(src, displayMode: boolean) {
 	let indexSrc = src;
 
 	while (indexSrc) {
+		// A block has to open in the current paragraph; it may still close after it.
+		const scope = displayMode ? untilBlankLine(indexSrc) : indexSrc;
 		let index = -1;
 		let startIndex = -1;
 		let startDelimiter = '';
@@ -73,7 +77,7 @@ function katexStart(src, displayMode: boolean) {
 				continue;
 			}
 
-			startIndex = indexSrc.indexOf(delimiter.left);
+			startIndex = scope.indexOf(delimiter.left);
 			if (startIndex === -1) {
 				continue;
 			}

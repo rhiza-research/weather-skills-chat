@@ -1,10 +1,7 @@
 <script>
-	import { marked } from 'marked';
+	import { marked } from '$lib/utils/marked/setup';
 	import { replaceTokens, processResponseContent } from '$lib/utils';
 	import { user } from '$lib/stores';
-
-	import markedExtension from '$lib/utils/marked/extension';
-	import markedKatexExtension from '$lib/utils/marked/katex-extension';
 
 	import MarkdownTokens from './Markdown/MarkdownTokens.svelte';
 	import { createEventDispatcher } from 'svelte';
@@ -24,13 +21,6 @@
 	export let status = null;
 
 	let tokens = [];
-
-	const options = {
-		throwOnError: false
-	};
-
-	marked.use(markedKatexExtension(options));
-	marked.use(markedExtension(options));
 
 	$: tokens = content
 		? marked.lexer(
