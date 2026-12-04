@@ -37,12 +37,15 @@
 	import { newChatWithArtifacts } from '$lib/apis/chats';
 	import Spinner from '../common/Spinner.svelte';
 	import ProvenanceView from './ProvenanceView.svelte';
+	import ZarrMap from './ZarrMap.svelte';
 
 	// A share link's frozen files: browse and download only.
 	export let readOnly = false;
 
 	let files: any[] = [];
 	let selectedImage: string | null = null;
+	// A Zarr store open on the map in the top viewer.
+	let zarrPath: string | null = null;
 	let previewUrl: string | null = null;
 	let showImageModal = false;
 	// HTML artifacts (Plotly figures) load straight from the view route in a
@@ -111,6 +114,13 @@
 		selectedImage = path;
 		modalAlt = path;
 		previewModified = fileModified(path);
+		zarrPath = files.find((file) => file?.path === path)?.kind === 'zarr' ? path : null;
+		if (zarrPath) {
+			revokePreview();
+			previewHtmlUrl = '';
+			showImageModal = showHtmlModal = false;
+			return;
+		}
 		if (isHtmlArtifact(path)) {
 			revokePreview();
 			previewHtmlUrl = htmlPreviewUrl(path, previewModified);
@@ -147,6 +157,7 @@
 
 	const clearPreview = () => {
 		selectedImage = null;
+		zarrPath = null;
 		modalAlt = '';
 		showImageModal = false;
 		showHtmlModal = false;
@@ -226,12 +237,12 @@
 			previewModified = modified;
 			if (isHtmlArtifact(selectedImage)) {
 				previewHtmlUrl = htmlPreviewUrl(selectedImage, modified);
-			} else {
+			} else if (!zarrPath) {
 				loadPreview(selectedImage);
 			}
 		}
 	}
-	$: hasPreview = !!previewUrl || !!previewHtmlUrl || !!provenancePath;
+	$: hasPreview = !!previewUrl || !!previewHtmlUrl || !!provenancePath || !!zarrPath;
 
 	// Shared by the preview and file list header bars. mt-2 min-h-9 centres a bar on the chat
 	// navbar's 36px buttons, which start 8px down.
@@ -400,6 +411,12 @@
 							<Spinner className="size-3" />
 						</div>
 					{/if}
+				</div>
+			{:else if zarrPath && $chatId}
+				<div class="flex-1 min-h-0 w-full px-2 pb-2">
+					{#key `${zarrPath}:${previewModified}`}
+						<ZarrMap chatId={$chatId} path={zarrPath} />
+					{/key}
 				</div>
 			{:else if previewHtmlUrl}
 				<div

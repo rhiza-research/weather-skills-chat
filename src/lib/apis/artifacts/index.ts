@@ -100,13 +100,16 @@ export const getArtifactSize = async (token: string, chatId: string, path: strin
 	return (await res.json()).size as number | null;
 };
 
-/** Python that opens a chat's Zarr store with xarray, reading only the chunks it needs. */
-export const zarrPythonSnippet = (chatId: string, path: string) => {
-	const rel = path.split('/').map(encodeURIComponent).join('/');
-	const url = new URL(
-		`${WEBUI_API_BASE_URL}/chats/${chatId}/artifacts/files/${rel}`,
+/** Absolute URL of a chat file on the plain file route, for tools that read over HTTP. */
+export const artifactFileUrl = (chatId: string, path: string) =>
+	new URL(
+		`${WEBUI_API_BASE_URL}/chats/${chatId}/artifacts/files/${path.split('/').map(encodeURIComponent).join('/')}`,
 		window.location.origin
 	).href;
+
+/** Python that opens a chat's Zarr store with xarray, reading only the chunks it needs. */
+export const zarrPythonSnippet = (chatId: string, path: string) => {
+	const url = artifactFileUrl(chatId, path);
 	return `import xarray as xr
 
 API_KEY = "sk-..."  # your API key, from Settings > Account

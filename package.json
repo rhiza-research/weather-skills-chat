@@ -54,6 +54,7 @@
 	"type": "module",
 	"dependencies": {
 		"@azure/msal-browser": "^4.5.0",
+		"@carbonplan/zarr-layer": "^0.12.1",
 		"@codemirror/lang-javascript": "^6.2.2",
 		"@codemirror/lang-python": "^6.1.6",
 		"@codemirror/language-data": "^6.5.1",
@@ -97,6 +98,7 @@
 		"jspdf": "^3.0.0",
 		"katex": "^0.16.21",
 		"kokoro-js": "^1.1.1",
+		"maplibre-gl": "^6.21.0",
 		"marked": "^9.1.0",
 		"mermaid": "^11.17.2",
 		"paneforge": "^0.0.6",
@@ -120,7 +122,8 @@
 		"undici": "^7.3.0",
 		"uuid": "^9.0.1",
 		"vite-plugin-static-copy": "^2.2.0",
-		"yaml": "^2.7.1"
+		"yaml": "^2.7.1",
+		"zarrita": "^0.7.7"
 	},
 	"engines": {
 		"node": ">=18.13.0 <=22.x.x",
