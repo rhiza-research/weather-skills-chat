@@ -8,7 +8,7 @@ import { deleteChatById, getWelcomeChat } from '$lib/apis/chats';
 import { updateUserSettings } from '$lib/apis/users';
 import { refreshSidebar } from '$lib/chat/reconnect';
 import { rememberChatScroll } from '$lib/chat/scroll';
-import { settings, showSidebar } from '$lib/stores';
+import { chatId as openChatId, settings, showSidebar } from '$lib/stores';
 import { startupModels } from '$lib/utils/startupModels';
 
 // A row without an element is a centered popover. With `open`, that button is clicked to open
@@ -331,11 +331,15 @@ export const startTour = async (t: (key: string, opts?: object) => string) => {
 		onDestroyed: async () => {
 			pulsing?.classList.remove('wsc-tour-click');
 			window.removeEventListener('wheel', wheel);
-			// The example chat is only for the tour.
+			// The example chat is only for the tour. Leave it before deleting it, and clear the open
+			// chat first, as switching organization does, or the new chat skips its model and tools.
 			if (chatId) {
+				if (location.pathname === chat) {
+					openChatId.set('');
+					await goto('/');
+				}
 				await deleteChatById(localStorage.token, chatId).catch(() => null);
 				await refreshSidebar(true);
-				if (location.pathname === chat) goto('/');
 			}
 			settings.set({ ...get(settings), tourSeen: true });
 			await updateUserSettings(localStorage.token, { ui: get(settings) });
