@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 from typing import Any, Iterable
 
 DEPENDS_ON_PARAM = "depends_on"
@@ -123,12 +124,18 @@ def with_implicit_depends_on(
     return out
 
 
+# Split ``--flag=PATH``, ``KIND:PATH=NAME`` and ``a.zarr,b.zarr`` into pieces.
+_ARG_SEPARATORS = re.compile(r"[=:,]")
+
+
 def _argv_tokens(params: Any) -> list[str]:
-    """Skill argv with ``--flag=value`` split in two and paths normalized."""
+    """Skill argv split at ``=``, ``:`` and ``,``, with paths normalized."""
     argv = params.get("argv") if isinstance(params, dict) else None
     if not isinstance(argv, list):
         return []
-    return [os.path.normpath(t) for a in argv for t in str(a).split("=", 1) if t]
+    return [
+        os.path.normpath(t) for a in argv for t in _ARG_SEPARATORS.split(str(a)) if t
+    ]
 
 
 def with_path_depends_on(
