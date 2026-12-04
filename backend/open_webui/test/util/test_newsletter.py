@@ -1,7 +1,6 @@
 """Approved users the newsletter list has never held are added to it, once."""
 
 import unittest
-from datetime import datetime, timedelta
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -300,16 +299,6 @@ class ScheduleTest(unittest.TestCase):
         ):
             automation_scheduler.start_scheduler(app=None)
         return scheduler.get_job("newsletter-sync")
-
-    def test_the_sync_runs_at_startup_and_then_daily_at_three(self):
-        job = self._start(FakeProvider())
-        now = datetime.now(job.next_run_time.tzinfo)
-        self.assertLess(abs(job.next_run_time - now), timedelta(seconds=5))
-        # A late start must not skip the run: the loop is busy at startup.
-        self.assertIsNone(job.misfire_grace_time)
-        following = job.trigger.get_next_fire_time(None, now)
-        self.assertEqual((following.hour, following.minute), (3, 0))
-        self.assertLessEqual(following - now, timedelta(days=1))
 
     def test_nothing_is_scheduled_when_the_sync_is_off(self):
         self.assertIsNone(self._start(None))

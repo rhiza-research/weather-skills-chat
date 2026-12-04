@@ -307,21 +307,7 @@ export const generateInitialsImage = (name) => {
 
 export const copyToClipboard = async (text, formatted = false) => {
 	if (formatted) {
-		const [{ marked }, { default: markedExtension }, { default: markedKatexExtension }, { highlightCode }] =
-			await Promise.all([
-				import('marked'),
-				import('$lib/utils/marked/extension'),
-				import('$lib/utils/marked/katex-extension'),
-				import('$lib/utils/codeHighlight')
-			]);
-		const options = {
-			throwOnError: false,
-			highlight: function (code, lang) {
-				return highlightCode(code, lang);
-			}
-		};
-		marked.use(markedKatexExtension(options));
-		marked.use(markedExtension(options));
+		const { marked } = await import('$lib/utils/marked/setup');
 
 		const htmlContent = marked.parse(text);
 

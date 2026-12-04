@@ -1339,11 +1339,24 @@
 		settleScroll = false;
 		if (!scrollChatId) return;
 		const previous = chatScrollFor(scrollChatId);
+		// The line saved before this move is no longer the one being read.
+		// captureScroll saves the new one when the scrolling stops.
+		const moved = !previous || Math.abs(element.scrollTop - previous.top) >= 2;
 		rememberChatScroll(scrollChatId, {
-			...(previous ?? { top: element.scrollTop, messagesCount: 20 }),
+			...(moved
+				? { messagesCount: previous?.messagesCount ?? 20, unseen: previous?.unseen }
+				: previous),
 			top: element.scrollTop,
 			atBottom: false
 		});
+	};
+
+	/** The reader has not moved since their line was saved, so it can be put back. */
+	const onSavedLine = (element: HTMLElement) => {
+		const saved = scrollChatId ? chatScrollFor(scrollChatId) : null;
+		return (
+			!!saved?.messageId && !saved.atBottom && Math.abs(element.scrollTop - saved.top) < 2
+		);
 	};
 
 	const joinTail = (element: HTMLElement) => {
@@ -1376,6 +1389,17 @@
 		}
 		if (!autoScroll && !chatScrollFor(scrollChatId)?.atBottom) return;
 		markLeftTail(element);
+		// The pane may already have moved, and then on:scroll sees no change.
+		captureWhenScrollStops();
+	};
+
+	const captureWhenScrollStops = () => {
+		const id = scrollChatId;
+		window.clearTimeout(scrollStopTimer);
+		scrollStopTimer = window.setTimeout(() => {
+			if (pinningScroll || scrollChatId !== id || !messagesContainerElement) return;
+			captureScroll(id, messagesContainerElement);
+		}, 150);
 	};
 
 	const captureScroll = (id: string, element: HTMLElement) => {
@@ -1537,27 +1561,18 @@
 	// Keep the tail in view while a reply is streaming and this chat is
 	// scrolled to the end. A saved offset is reapplied until the reader scrolls,
 	// so a message that grows after open (images) lands on the same line.
+	// A ResizeObserver runs after layout and before paint, so placing here
+	// means the reader never sees the frame where the content had moved.
 	const stickToEnd = (node: HTMLElement) => {
-		let frame = 0;
-		const schedule = () => {
-			cancelAnimationFrame(frame);
-			frame = requestAnimationFrame(() => {
-				if (pinningScroll) {
-					schedule();
-					return;
-				}
-				if (autoScroll && !newMessagesBelow && !holdingReadPosition) pinScrollToEnd();
-				else if (settleScroll) placeSavedScroll(node);
-			});
-		};
+		const observer = new ResizeObserver(() => {
+			if (autoScroll && !newMessagesBelow && !holdingReadPosition) pinScrollToEnd();
+			else if (settleScroll || (!holdingReadPosition && onSavedLine(node))) placeSavedScroll(node);
+		});
 		const content = node.firstElementChild;
-		const observer = new ResizeObserver(() => schedule());
 		if (content) observer.observe(content);
 		observer.observe(node);
-		schedule();
 		return {
 			destroy() {
-				cancelAnimationFrame(frame);
 				observer.disconnect();
 			}
 		};
@@ -3018,7 +3033,6 @@
 								}
 								if (atBottom) joinTail(element);
 								else markLeftTail(element);
-								const id = scrollChatId;
 								// Opening the sidebar resizes the pane and can emit scroll
 								// without the reader moving. Keep the line they chose.
 								if (
@@ -3028,14 +3042,11 @@
 								) {
 									return;
 								}
-								window.clearTimeout(scrollStopTimer);
-								scrollStopTimer = window.setTimeout(() => {
-									if (pinningScroll || scrollChatId !== id || !messagesContainerElement) return;
-									captureScroll(id, messagesContainerElement);
-								}, 150);
+								captureWhenScrollStops();
 							}}
 						>
-							<div class=" min-h-full w-full flex flex-col">
+							<!-- shrink-0: this box must grow with the transcript, or stickToEnd never hears it. -->
+							<div class=" min-h-full w-full flex flex-col shrink-0">
 								{#if chatNotes.length > 0}
 									<!-- Below the navbar, which overlaps the top of this pane. -->
 									<details
