@@ -71,3 +71,13 @@ test('a removed row leaves both the chat list and the pinned list', () => {
 	expect(next.chats.map((item) => item.id)).toEqual(['keep']);
 	expect(next.pinnedChats).toEqual([]);
 });
+
+test('a pinned chat that has a folder stays in the pinned list', () => {
+	const next = applyChatListRow(
+		row('kept', { pinned: true, folder_id: 'folder' }),
+		[],
+		[row('kept', { pinned: true })],
+		{ organizationId: orgA }
+	);
+	expect(next.pinnedChats.map((item) => item.id)).toEqual(['kept']);
+});

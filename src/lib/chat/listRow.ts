@@ -48,7 +48,8 @@ export function applyChatListRow(
 		if (row.folder_id !== context.folderId) {
 			return { chats: without(chats, row.id), pinnedChats: without(pinnedChats, row.id) };
 		}
-	} else if (row.folder_id) {
+	} else if (row.folder_id && !row.pinned) {
+		// The server lists a pinned chat as pinned, not in its folder.
 		return { chats: without(chats, row.id), pinnedChats: without(pinnedChats, row.id) };
 	}
 
