@@ -411,15 +411,17 @@ async def get_chats_by_folder_id(folder_id: str, user=Depends(get_verified_user)
 ############################
 
 
-@router.get("/pinned", response_model=list[ChatResponse])
+@router.get("/pinned", response_model=list[ChatTitleIdResponse])
 def get_user_pinned_chats(
     user=Depends(get_verified_user),
     organization_id: str = Depends(get_active_organization_id),
 ):
-    return [
-        ChatResponse(**chat.model_dump())
-        for chat in Chats.get_pinned_chats_by_user_id(user.id, organization_id)
-    ]
+    return _attach_owner_names(
+        [
+            ChatTitleIdResponse(**chat.model_dump())
+            for chat in Chats.get_pinned_chats_by_user_id(user.id, organization_id)
+        ]
+    )
 
 
 ############################
