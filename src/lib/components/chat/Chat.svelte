@@ -19,7 +19,6 @@
 		config,
 		type Model,
 		models,
-		tags as allTags,
 		settings,
 		showSidebar,
 		WEBUI_NAME,
@@ -74,13 +73,9 @@
 	} from '$lib/chat/conflict';
 
 	import {
-		addTagById,
 		cloneChatById,
 		compactChat,
 		createNewChat,
-		deleteTagById,
-		deleteTagsById,
-		getAllTags,
 		applyChatHistoryPatch,
 		getChatById,
 		startToolRunner
@@ -594,9 +589,6 @@
 					(list ?? []).map((item) => (item.id === event.chat_id ? { ...item, title } : item))
 				);
 			}
-		} else if (type === 'chat:tags') {
-			chat = await getChatById(localStorage.token, $chatId);
-			allTags.set(await getAllTags(localStorage.token));
 		} else if (type === 'notification') {
 			const toastType = data?.type ?? 'info';
 			const toastContent = data?.content ?? '';

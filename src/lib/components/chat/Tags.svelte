@@ -1,19 +1,6 @@
 <script>
-	import {
-		addTagById,
-		deleteTagById,
-		getAllTags,
-		getChatList,
-		getChatListByTagName,
-		getTagsById
-	} from '$lib/apis/chats';
-	import {
-		tags as _tags,
-		chats,
-		pinnedChats,
-		currentChatPage,
-		scrollPaginationEnabled
-	} from '$lib/stores';
+	import { addTagById, deleteTagById, getAllTags, getTagsById } from '$lib/apis/chats';
+	import { tags as _tags } from '$lib/stores';
 	import { createEventDispatcher, onMount } from 'svelte';
 
 	const dispatch = createEventDispatcher();
@@ -24,12 +11,6 @@
 	export let chatId = '';
 	let tags = [];
 
-	const getTags = async () => {
-		return await getTagsById(localStorage.token, chatId).catch(async (error) => {
-			return [];
-		});
-	};
-
 	const addTag = async (tagName) => {
 		const res = await addTagById(localStorage.token, chatId, tagName).catch(async (error) => {
 			toast.error(`${error}`);
@@ -39,19 +20,19 @@
 			return;
 		}
 
-		tags = await getTags();
-
-		await _tags.set(await getAllTags(localStorage.token));
+		tags = res;
+		if (!$_tags.some((known) => known.name === tagName)) {
+			_tags.set(await getAllTags(localStorage.token));
+		}
 		dispatch('add', {
 			name: tagName
 		});
 	};
 
 	const deleteTag = async (tagName) => {
-		const res = await deleteTagById(localStorage.token, chatId, tagName);
-		tags = await getTags();
-
-		await _tags.set(await getAllTags(localStorage.token));
+		tags = await deleteTagById(localStorage.token, chatId, tagName);
+		// The server drops a tag no other chat has.
+		_tags.set(await getAllTags(localStorage.token));
 		dispatch('delete', {
 			name: tagName
 		});
@@ -59,7 +40,7 @@
 
 	onMount(async () => {
 		if (chatId) {
-			tags = await getTags();
+			tags = (await getTagsById(localStorage.token, chatId).catch(() => null)) ?? [];
 		}
 	});
 </script>

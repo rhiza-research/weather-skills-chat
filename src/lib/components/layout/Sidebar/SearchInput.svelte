@@ -1,6 +1,5 @@
 <script lang="ts">
 	import MagnifyingGlassSolid from '$lib/components/icons/MagnifyingGlassSolid.svelte';
-	import { getAllTags } from '$lib/apis/chats';
 	import { tags } from '$lib/stores';
 	import { getContext, createEventDispatcher, onMount, onDestroy, tick } from 'svelte';
 	import { fade } from 'svelte/transition';
@@ -25,7 +24,6 @@
 		}
 	];
 	let focused = false;
-	let loading = false;
 
 	let filteredOptions = options;
 	$: filteredOptions = options.filter((option) => {
@@ -55,12 +53,6 @@
 				}
 			})
 		: [];
-
-	const initTags = async () => {
-		loading = true;
-		await tags.set(await getAllTags(localStorage.token));
-		loading = false;
-	};
 
 	const clearSearchInput = () => {
 		value = '';
@@ -103,7 +95,6 @@
 			}}
 			on:focus={() => {
 				focused = true;
-				initTags();
 			}}
 			on:keydown={(e) => {
 				if (e.key === 'Enter') {
