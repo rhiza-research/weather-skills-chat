@@ -417,13 +417,9 @@
 		}
 	};
 
-	const tagEventHandler = async (type, tagName, chatId) => {
-		console.log(type, tagName, chatId);
-		if (type === 'delete') {
-			initChatList();
-		} else if (type === 'add') {
-			initChatList();
-		}
+	// Search results only come from the server.
+	const reloadSearch = () => {
+		if (search) initChatList();
 	};
 
 	let draggedOver = false;
@@ -951,13 +947,8 @@
 										on:unselect={() => {
 											selectedChatId = null;
 										}}
-										on:change={async () => {
-											initChatList();
-										}}
-										on:tag={(e) => {
-											const { type, name } = e.detail;
-											tagEventHandler(type, name, chat.id);
-										}}
+										on:change={reloadSearch}
+										on:tag={reloadSearch}
 									/>
 								{/each}
 							</div>
@@ -1031,13 +1022,8 @@
 											on:unselect={() => {
 												selectedChatId = null;
 											}}
-											on:change={async () => {
-												initChatList();
-											}}
-											on:tag={(e) => {
-												const { type, name } = e.detail;
-												tagEventHandler(type, name, chat.id);
-											}}
+											on:change={reloadSearch}
+											on:tag={reloadSearch}
 										/>
 									{/each}
 								</Folder>
@@ -1154,13 +1140,8 @@
 												on:unselect={() => {
 													selectedChatId = null;
 												}}
-												on:change={async () => {
-													initChatList();
-												}}
-												on:tag={(e) => {
-													const { type, name } = e.detail;
-													tagEventHandler(type, name, chat.id);
-												}}
+												on:change={reloadSearch}
+												on:tag={reloadSearch}
 											/>
 										{/each}
 									</div>
@@ -1210,13 +1191,8 @@
 													on:unselect={() => {
 														selectedChatId = null;
 													}}
-													on:change={async () => {
-														initChatList();
-													}}
-													on:tag={(e) => {
-														const { type, name } = e.detail;
-														tagEventHandler(type, name, chat.id);
-													}}
+													on:change={reloadSearch}
+													on:tag={reloadSearch}
 												/>
 											{/each}
 										</Folder>

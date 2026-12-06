@@ -1,7 +1,7 @@
 <script lang="ts">
 	import EllipsisHorizontalSolid from '$lib/components/icons/EllipsisHorizontalSolid.svelte';
 	import { toast } from 'svelte-sonner';
-	import { goto, invalidate, invalidateAll } from '$app/navigation';
+	import { goto } from '$app/navigation';
 	import { onMount, getContext, createEventDispatcher, tick, onDestroy } from 'svelte';
 	const i18n = getContext('i18n');
 
@@ -12,24 +12,12 @@
 		cloneChatById,
 		deleteChatById,
 		getAllTags,
-		getChatList,
-		getChatListByTagName,
-		getPinnedChatList,
 		updateChatById
 	} from '$lib/apis/chats';
+	import { putChatListRow } from '$lib/chat/listRow';
 	import ShareChatModal from '$lib/components/chat/ShareChatModal.svelte';
 	import CloneToOrganizationModal from '$lib/components/chat/CloneToOrganizationModal.svelte';
-	import {
-		chatId,
-		chatTitle as _chatTitle,
-		chats,
-		mobile,
-		pinnedChats,
-		showSidebar,
-		currentChatPage,
-		dropTarget,
-		tags
-	} from '$lib/stores';
+	import { chatId, chatTitle as _chatTitle, dropTarget, mobile, showSidebar, tags } from '$lib/stores';
 
 	import ChatMenu from './ChatMenu.svelte';
 	import DeleteConfirmDialog from '$lib/components/common/ConfirmDialog.svelte';
@@ -60,17 +48,15 @@
 		if (title === '') {
 			toast.error($i18n.t('Title cannot be an empty string.'));
 		} else {
-			await updateChatById(localStorage.token, id, {
-				title: title
-			});
+			putChatListRow(
+				await updateChatById(localStorage.token, id, {
+					title: title
+				})
+			);
 
 			if (id === $chatId) {
 				_chatTitle.set(title);
 			}
-
-			currentChatPage.set(1);
-			await chats.set(await getChatList(localStorage.token, $currentChatPage));
-			await pinnedChats.set(await getPinnedChatList(localStorage.token));
 
 			dispatch('change');
 		}
@@ -89,11 +75,8 @@
 		});
 
 		if (res) {
+			putChatListRow(res);
 			goto(`/c/${res.id}`);
-
-			currentChatPage.set(1);
-			await chats.set(await getChatList(localStorage.token, $currentChatPage));
-			await pinnedChats.set(await getPinnedChatList(localStorage.token));
 			dispatch('change');
 		}
 	};
@@ -105,6 +88,8 @@
 		});
 
 		if (res) {
+			putChatListRow({ id, removed: true });
+			// The server drops tags no other chat has.
 			tags.set(await getAllTags(localStorage.token));
 			if ($chatId === id) {
 				// Before leaving, or the new chat skips its model and tools.
@@ -118,7 +103,8 @@
 	};
 
 	const archiveChatHandler = async (id) => {
-		await archiveChatById(localStorage.token, id);
+		putChatListRow(await archiveChatById(localStorage.token, id));
+		tags.set(await getAllTags(localStorage.token));
 		dispatch('change');
 	};
 

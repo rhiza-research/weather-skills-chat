@@ -56,8 +56,8 @@ test('rows stay ordered by updated_at instead of always jumping to the top', () 
 	expect(next.chats.map((item) => item.id)).toEqual(['newer', 'older']);
 });
 
-test('the app sidebar applies chat:list rows through applyChatListRow', () => {
-	expect(layoutSource).toMatch(/applyChatListRow/);
+test('the app sidebar applies chat:list rows through putChatListRow', () => {
+	expect(layoutSource).toMatch(/putChatListRow/);
 	expect(layoutSource).toMatch(/from ['\"]\$lib\/chat\/listRow['\"]/);
 });
 

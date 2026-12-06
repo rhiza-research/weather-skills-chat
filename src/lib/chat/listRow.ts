@@ -1,4 +1,6 @@
+import { get } from 'svelte/store';
 import { getTimeRange } from '$lib/utils';
+import { activeOrganizationId, chats, pinnedChats } from '$lib/stores';
 
 export type ChatListRow = {
 	id: string;
@@ -64,4 +66,17 @@ export function applyChatListRow(
 		chats: [...without(chats, row.id), next].sort(byUpdatedAt),
 		pinnedChats: without(pinnedChats, row.id)
 	};
+}
+
+/** Put a chat:list row, or a chat this tab just changed, into the sidebar lists. */
+export function putChatListRow(row: (ChatListRow & { chat?: unknown }) | null | undefined) {
+	if (!row?.id) return;
+	// A chat response also carries the transcript, which the list does not keep.
+	const { chat: _transcript, ...fields } = row;
+	const next = applyChatListRow(fields, get(chats) ?? [], get(pinnedChats) ?? [], {
+		organizationId: get(activeOrganizationId),
+		folderId: null
+	});
+	chats.set(next.chats);
+	pinnedChats.set(next.pinnedChats);
 }
