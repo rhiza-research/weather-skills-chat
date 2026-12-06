@@ -83,7 +83,6 @@
 		getAllTags,
 		applyChatHistoryPatch,
 		getChatById,
-		getTagsById,
 		startToolRunner
 	} from '$lib/apis/chats';
 	import {
@@ -111,7 +110,7 @@
 	import { generateOpenAIChatCompletion } from '$lib/apis/openai';
 	import { switchOrganization } from '$lib/utils/organizationContext';
 	import { createOpenAITextStream } from '$lib/apis/streaming';
-	import { getAndUpdateUserLocation, getUserById, getUserSettings } from '$lib/apis/users';
+	import { getAndUpdateUserLocation, getUserById } from '$lib/apis/users';
 	import {
 		generateQueries,
 		chatAction,
@@ -257,7 +256,6 @@
 	let chat = null;
 	// What the model is told about this chat, such as the files it started with.
 	$: chatNotes = ((chat?.id === $chatId && chat?.chat?.chatNotes) || []) as string[];
-	let tags = [];
 	let chatOwnerName = '';
 	let cloning = false;
 	$: chatWritable =
@@ -1122,8 +1120,6 @@
 		chatId.set(id);
 
 		const token = localStorage.token;
-		const tagsPromise = getTagsById(token, id).catch(() => []);
-		const settingsPromise = getUserSettings(token);
 		const tasksPromise = getTaskIdsByChatId(token, id).catch(() => null);
 
 		let loadedChat = null;
@@ -1162,24 +1158,12 @@
 							.catch(() => '')
 				: Promise.resolve(currentUser?.name ?? '');
 
-		const [loadedTags, userSettings, taskRes, ownerName] = await Promise.all([
-			tagsPromise,
-			settingsPromise,
-			tasksPromise,
-			ownerPromise
-		]);
+		const [taskRes, ownerName] = await Promise.all([tasksPromise, ownerPromise]);
 		if (loadingChatId !== id) {
 			return null;
 		}
 
 		chatOwnerName = ownerName;
-		tags = loadedTags ?? [];
-
-		if (userSettings) {
-			await settings.set(userSettings.ui);
-		} else {
-			await settings.set(JSON.parse(localStorage.getItem('settings') ?? '{}'));
-		}
 
 		await tick();
 		if (settleScroll && get(chatId) === id) placeChatScroll(id);
