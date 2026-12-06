@@ -86,6 +86,7 @@
 		startToolRunner
 	} from '$lib/apis/chats';
 	import {
+		artifactCopyState,
 		beginLive,
 		documentForOpen,
 		isLive,
@@ -106,7 +107,6 @@
 		setViewingLeaf,
 		viewingLeafFor
 	} from '$lib/chat/cache';
-	import { getArtifactCopyState } from '$lib/apis/artifacts';
 	import { generateOpenAIChatCompletion } from '$lib/apis/openai';
 	import { switchOrganization } from '$lib/utils/organizationContext';
 	import { createOpenAITextStream } from '$lib/apis/streaming';
@@ -320,7 +320,7 @@
 		clearTimeout(artifactCopyTimer);
 		let state: 'copying' | 'failed' | 'done';
 		try {
-			state = await getArtifactCopyState(localStorage.token, id);
+			state = await artifactCopyState(localStorage.token, id);
 		} catch {
 			state = 'done';
 		}

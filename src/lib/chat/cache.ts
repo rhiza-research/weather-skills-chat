@@ -2,7 +2,7 @@ import { get } from 'svelte/store';
 import { applyChatHistoryPatch, getChatById, getRecentChats } from '$lib/apis/chats';
 import { WEBUI_BASE_URL } from '$lib/constants';
 import { markUnseenMessages } from '$lib/chat/scroll';
-import { artifactsBase } from '$lib/apis/artifacts';
+import { artifactsBase, getArtifactCopyState } from '$lib/apis/artifacts';
 import { chatArtifactLists, chatId, socket, socketConnected } from '$lib/stores';
 import {
 	GENERATION_LOST_MESSAGE,
@@ -57,6 +57,16 @@ export function revisionOf(id: string): number | null {
 
 export function setSocketUp(up: boolean) {
 	socketConnected.set(up);
+}
+
+// A copy only starts when a chat is made, so a chat seen done stays done.
+const copiedChats = new Set<string>();
+
+export async function artifactCopyState(token: string, id: string) {
+	if (copiedChats.has(id)) return 'done';
+	const state = await getArtifactCopyState(token, id);
+	if (state === 'done') copiedChats.add(id);
+	return state;
 }
 
 export function isLive(id: string) {
