@@ -221,7 +221,7 @@
 						</div>
 					{:else if $showArtifacts}
 						<div class="h-full max-h-[100dvh] min-h-0 overflow-hidden">
-							<svelte:component this={Artifacts} {history} />
+							<svelte:component this={Artifacts} />
 						</div>
 					{:else if $showOverview && OverviewHost}
 						<svelte:component
@@ -311,7 +311,7 @@
 							</div>
 						{:else if $showArtifacts}
 							<div class="h-full max-h-full min-h-0 overflow-hidden">
-								<svelte:component this={Artifacts} {history} />
+								<svelte:component this={Artifacts} />
 							</div>
 						{:else if $showOverview && OverviewHost}
 							<svelte:component

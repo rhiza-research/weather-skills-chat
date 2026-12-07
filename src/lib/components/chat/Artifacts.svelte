@@ -1,5 +1,4 @@
 <script lang="ts">
-	import ChevronRight from '$lib/components/icons/ChevronRight.svelte';
 	import { toast } from 'svelte-sonner';
 	import { onDestroy, getContext, createEventDispatcher } from 'svelte';
 	const i18n = getContext('i18n');
@@ -7,7 +6,6 @@
 
 	import {
 		chatId,
-		settings,
 		showArtifacts,
 		showControls,
 		chatArtifactLists,
@@ -23,11 +21,9 @@
 	import { shouldLoadArtifactList } from '$lib/chat/artifactsList';
 	import { ensureArtifacts, refreshArtifacts } from '$lib/chat/cache';
 	import XMark from '../icons/XMark.svelte';
-	import { copyToClipboard, createMessagesList, isUnsupportedArchive } from '$lib/utils';
+	import { isUnsupportedArchive } from '$lib/utils';
 	import ArrowsPointingOut from '../icons/ArrowsPointingOut.svelte';
 	import Tooltip from '../common/Tooltip.svelte';
-	import SvgPanZoom from '../common/SVGPanZoom.svelte';
-	import ArrowLeft from '../icons/ArrowLeft.svelte';
 	import ImagePreview from '../common/ImagePreview.svelte';
 	import HtmlPreview from '../common/HtmlPreview.svelte';
 	import HtmlArtifactFrame from '../common/HtmlArtifactFrame.svelte';
@@ -40,16 +36,9 @@
 	import Spinner from '../common/Spinner.svelte';
 	import ProvenanceView from './ProvenanceView.svelte';
 
-	export let history;
 	// A share link's frozen files: browse and download only.
 	export let readOnly = false;
-	let messages = [];
 
-	let contents: Array<{ type: string; content: string }> = [];
-	let selectedContentIdx = 0;
-
-	let copied = false;
-	let iframeElement: HTMLIFrameElement;
 	let files: any[] = [];
 	let selectedImage: string | null = null;
 	let previewUrl: string | null = null;
@@ -326,144 +315,6 @@
 		}
 	}
 
-	$: if (history) {
-		messages = createMessagesList(history, history.currentId);
-		getContents();
-	} else {
-		messages = [];
-		getContents();
-	}
-
-	const getContents = () => {
-		contents = [];
-		messages.forEach((message) => {
-			if (message?.role !== 'user' && message?.content) {
-				const codeBlockContents = message.content.match(/```[\s\S]*?```/g);
-				let codeBlocks = [];
-
-				if (codeBlockContents) {
-					codeBlockContents.forEach((block) => {
-						const lang = block.split('\n')[0].replace('```', '').trim().toLowerCase();
-						const code = block.replace(/```[\s\S]*?\n/, '').replace(/```$/, '');
-						codeBlocks.push({ lang, code });
-					});
-				}
-
-				let htmlContent = '';
-				let cssContent = '';
-				let jsContent = '';
-
-				codeBlocks.forEach((block) => {
-					const { lang, code } = block;
-
-					if (lang === 'html') {
-						htmlContent += code + '\n';
-					} else if (lang === 'css') {
-						cssContent += code + '\n';
-					} else if (lang === 'javascript' || lang === 'js') {
-						jsContent += code + '\n';
-					}
-				});
-
-				const inlineHtml = message.content.match(/<html>[\s\S]*?<\/html>/gi);
-				const inlineCss = message.content.match(/<style>[\s\S]*?<\/style>/gi);
-				const inlineJs = message.content.match(/<script>[\s\S]*?<\/script>/gi);
-
-				if (inlineHtml) {
-					inlineHtml.forEach((block) => {
-						const content = block.replace(/<\/?html>/gi, '');
-						htmlContent += content + '\n';
-					});
-				}
-				if (inlineCss) {
-					inlineCss.forEach((block) => {
-						const content = block.replace(/<\/?style>/gi, '');
-						cssContent += content + '\n';
-					});
-				}
-				if (inlineJs) {
-					inlineJs.forEach((block) => {
-						const content = block.replace(/<\/?script>/gi, '');
-						jsContent += content + '\n';
-					});
-				}
-
-				if (htmlContent || cssContent || jsContent) {
-					const renderedContent = `
-                        <!DOCTYPE html>
-                        <html lang="en">
-                        <head>
-                            <meta charset="UTF-8">
-                            <meta name="viewport" content="width=device-width, initial-scale=1.0">
-							<${''}style>
-								body {
-									background-color: white;
-								}
-
-								${cssContent}
-							</${''}style>
-                        </head>
-                        <body>
-                            ${htmlContent}
-
-                            <${''}script>
-                                ${jsContent}
-                            </${''}script>
-                        </body>
-                        </html>
-                    `;
-					contents = [...contents, { type: 'iframe', content: renderedContent }];
-				}
-
-				codeBlocks.forEach((block) => {
-					if (block.lang === 'svg' || (block.lang === 'xml' && block.code.includes('<svg'))) {
-						contents = [...contents, { type: 'svg', content: block.code }];
-					}
-				});
-			}
-		});
-
-		selectedContentIdx = contents ? contents.length - 1 : 0;
-	};
-
-	function navigateContent(direction: 'prev' | 'next') {
-		selectedContentIdx =
-			direction === 'prev'
-				? Math.max(selectedContentIdx - 1, 0)
-				: Math.min(selectedContentIdx + 1, contents.length - 1);
-	}
-
-	const iframeLoadHandler = () => {
-		iframeElement.contentWindow.addEventListener(
-			'click',
-			function (e) {
-				const target = e.target.closest('a');
-				if (target && target.href) {
-					e.preventDefault();
-					const url = new URL(target.href, iframeElement.baseURI);
-					if (url.origin === window.location.origin) {
-						iframeElement.contentWindow.history.pushState(
-							null,
-							'',
-							url.pathname + url.search + url.hash
-						);
-					}
-				}
-			},
-			true
-		);
-	};
-
-	const showFullScreen = () => {
-		if (iframeElement.requestFullscreen) {
-			iframeElement.requestFullscreen();
-		} else if (iframeElement.webkitRequestFullscreen) {
-			iframeElement.webkitRequestFullscreen();
-		} else if (iframeElement.msRequestFullscreen) {
-			iframeElement.msRequestFullscreen();
-		}
-	};
-
 	onDestroy(() => {
 		revokePreview();
 	});
@@ -487,9 +338,7 @@
 <div class="w-full h-full max-h-full relative flex flex-col bg-surface min-h-0 overflow-hidden" data-tour="artifacts">
 	{#if hasPreview}
 		<div
-			class="flex flex-col min-h-0 shrink-0 {contents.length > 0
-				? 'h-[38%]'
-				: 'h-1/2'} border-b border-line"
+			class="flex flex-col min-h-0 shrink-0 h-1/2 border-b border-line"
 		>
 			<div class="flex items-start justify-between gap-2 px-2.5 py-1.5 shrink-0">
 				<div class="text-xs leading-4 py-1 text-body break-words min-w-0">
@@ -644,121 +493,5 @@
 				/>
 			{/if}
 		</div>
-
-		{#if contents.length > 0}
-			<div
-				class="pointer-events-auto z-20 flex justify-between items-center p-2.5 font-primar text-gray-900 dark:text-white shrink-0"
-			>
-				<button
-					type="button"
-					class="self-center pointer-events-auto p-1 rounded-full bg-panel"
-					on:click={() => {
-						showArtifacts.set(false);
-					}}
-				>
-					<ArrowLeft className="size-3.5  text-gray-900 dark:text-white" />
-				</button>
-
-				<div class="flex-1 flex items-center justify-between">
-					<div class="flex items-center space-x-2">
-						<div class="flex items-center gap-0.5 self-center min-w-fit" dir="ltr">
-							<button
-								type="button"
-								class="btn-ghost p-1 disabled:cursor-not-allowed"
-								on:click={() => navigateContent('prev')}
-								disabled={contents.length <= 1}
-							>
-								<svg
-									xmlns="http://www.w3.org/2000/svg"
-									fill="none"
-									viewBox="0 0 24 24"
-									stroke="currentColor"
-									stroke-width="2.5"
-									class="size-3.5"
-								>
-									<path
-										stroke-linecap="round"
-										stroke-linejoin="round"
-										d="M15.75 19.5 8.25 12l7.5-7.5"
-									/>
-								</svg>
-							</button>
-
-							<div class="text-xs self-center dark:text-gray-100 min-w-fit">
-								{$i18n.t('Version {{selectedVersion}} of {{totalVersions}}', {
-									selectedVersion: selectedContentIdx + 1,
-									totalVersions: contents.length
-								})}
-							</div>
-
-							<button
-								type="button"
-								class="btn-ghost p-1 disabled:cursor-not-allowed"
-								on:click={() => navigateContent('next')}
-								disabled={contents.length <= 1}
-							>
-								<ChevronRight className="size-3.5" strokeWidth="2.5" />
-							</button>
-						</div>
-					</div>
-
-					<div class="flex items-center gap-1">
-						<button
-							type="button"
-							class="copy-code-button bg-none border-none text-xs bg-surface hover:bg-gray-100 dark:hover:bg-gray-800 transition rounded-xl px-1.5 py-0.5"
-							on:click={() => {
-								copyToClipboard(contents[selectedContentIdx].content);
-								copied = true;
-								setTimeout(() => {
-									copied = false;
-								}, 2000);
-							}}>{copied ? $i18n.t('Copied') : $i18n.t('Copy')}</button
-						>
-
-						{#if contents[selectedContentIdx].type === 'iframe'}
-							<Tooltip content={$i18n.t('Open in full screen')}>
-								<button
-									type="button"
-									class="bg-none border-none text-xs bg-surface hover:bg-gray-100 dark:hover:bg-gray-800 transition rounded-xl p-0.5"
-									on:click={showFullScreen}
-								>
-									<ArrowsPointingOut className="size-3.5" />
-								</button>
-							</Tooltip>
-						{/if}
-					</div>
-				</div>
-
-				<button
-					type="button"
-					class="self-center pointer-events-auto p-1 rounded-full bg-panel"
-					on:click={closePanel}
-				>
-					<XMark className="size-3.5 text-gray-900 dark:text-white" />
-				</button>
-			</div>
-
-			<div class="flex-1 w-full min-h-0 {hasPreview ? 'max-h-[30%]' : ''}">
-				{#if contents[selectedContentIdx].type === 'iframe'}
-					<iframe
-						bind:this={iframeElement}
-						title={$i18n.t('Content')}
-						srcdoc={contents[selectedContentIdx].content}
-						class="w-full border-0 h-full rounded-none"
-						sandbox="allow-scripts{($settings?.iframeSandboxAllowForms ?? false)
-							? ' allow-forms'
-							: ''}{($settings?.iframeSandboxAllowSameOrigin ?? false)
-							? ' allow-same-origin'
-							: ''}"
-						on:load={iframeLoadHandler}
-					></iframe>
-				{:else if contents[selectedContentIdx].type === 'svg'}
-					<SvgPanZoom
-						className=" w-full h-full max-h-full overflow-hidden"
-						svg={contents[selectedContentIdx].content}
-					/>
-				{/if}
-			</div>
-		{/if}
 	</div>
 </div>
