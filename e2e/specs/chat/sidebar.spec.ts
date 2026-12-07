@@ -70,3 +70,39 @@ test('chatting with an older chat moves it into Today on every open page', async
 		expect(after.chats.find((chat) => chat.id === today.id)?.section).toBe('Today');
 	}
 });
+
+test('pinning from the chat menu moves the chat to Pinned without reloading the lists', async ({
+	page
+}) => {
+	await clearChats();
+	const chat = await seedChat('pin me', 'pinned reply');
+	await page.goto(`/c/${chat.id}`);
+	await openSidebar(page);
+	const sectionOf = async () => {
+		const rows = (await listing(page)).chats.filter((row) => row.id === chat.id);
+		return rows.length === 1 ? rows[0].section : `${rows.length} rows`;
+	};
+	await expect.poll(sectionOf).toBe('Today');
+
+	const reloads: string[] = [];
+	page.on('request', (request) => {
+		const url = new URL(request.url());
+		// A later page can still load to fill the space the chat leaves.
+		const reload =
+			url.pathname === '/api/v1/chats/'
+				? url.searchParams.get('page') === '1'
+				: /^\/api\/v1\/chats\/([^/]+\/)?pinned$/.test(url.pathname);
+		if (request.method() === 'GET' && reload) reloads.push(url.pathname + url.search);
+	});
+	const row = page.locator(`#sidebar a[href="/c/${chat.id}"]`).locator('..');
+	await row.hover();
+	await row.getByLabel('Chat Menu').click();
+	const pinned = page.waitForResponse((response) => response.url().endsWith(`/${chat.id}/pin`));
+	await page.getByRole('menuitem', { name: 'Pin', exact: true }).click();
+	await pinned;
+
+	// Pinned sits above the date groups.
+	await expect.poll(sectionOf).toBe('');
+	await expect(page.locator('#sidebar').getByRole('button', { name: 'Pinned' })).toBeVisible();
+	expect(reloads).toEqual([]);
+});
