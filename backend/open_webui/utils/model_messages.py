@@ -48,15 +48,52 @@ def strip_message_details_for_tasks(messages: Optional[list[dict]]) -> list[dict
 
 
 def serialize_content_blocks_for_model(content_blocks: list[dict]) -> str:
-    """Plain text from content blocks — no UI ``<details>`` chrome."""
+    """Plain text from content blocks — no UI ``<details>`` chrome, no reasoning."""
     parts: list[str] = []
     for block in content_blocks or []:
         btype = block.get("type")
-        if btype in ("text", "reasoning", "solution"):
+        if btype in ("text", "solution"):
             text = (block.get("content") or "").strip()
             if text:
                 parts.append(text)
     return "\n".join(parts).strip()
+
+
+def content_blocks_to_messages(content_blocks: list[dict]) -> list[dict]:
+    """The running turn's content blocks as model messages, one assistant message per step.
+
+    expand_assistant_content_to_messages rebuilds the same messages from the
+    stored chat on later turns. They must stay identical: the provider's
+    prompt cache holds what was sent while the turn ran.
+    """
+    messages = []
+    temp_blocks = []
+    for block in content_blocks:
+        if block["type"] == "tool_calls":
+            messages.append(
+                {
+                    "role": "assistant",
+                    "content": serialize_content_blocks_for_model(temp_blocks) or None,
+                    "tool_calls": block.get("content"),
+                }
+            )
+            for result in block.get("results", []):
+                messages.append(
+                    {
+                        "role": "tool",
+                        "tool_call_id": result["tool_call_id"],
+                        "content": compact_tool_result_for_model(result.get("content")),
+                    }
+                )
+            temp_blocks = []
+        else:
+            temp_blocks.append(block)
+
+    if temp_blocks:
+        content = serialize_content_blocks_for_model(temp_blocks)
+        if content:
+            messages.append({"role": "assistant", "content": content})
+    return messages
 
 
 def _truncate_stream(text: str, limit: int = _MAX_STREAM_CHARS) -> str:
@@ -308,6 +345,10 @@ def expand_assistant_content_to_messages(content: str) -> list[dict]:
     ``<details type="tool_calls">`` (and legacy ``<tool_calls>`` XML) become
     native ``tool_calls`` + ``role: tool`` turns. Reasoning/code_interpreter
     chrome is dropped.
+
+    Tool calls stored with a ``step`` mark are rebuilt as
+    content_blocks_to_messages sent them while the turn ran: one assistant
+    message per step.
     """
     if not isinstance(content, str):
         return []
@@ -342,9 +383,15 @@ def expand_assistant_content_to_messages(content: str) -> list[dict]:
             idx += 1
             continue
 
-        # Gather consecutive tool_calls into one assistant turn.
+        # Gather one step's tool calls into one assistant turn. Calls stored
+        # before the step mark existed have none, so they all gather together.
+        step = segment["attrs"].get("step")
         batch_attrs: list[dict] = []
-        while idx < len(segments) and segments[idx]["type"] == "tool_calls":
+        while (
+            idx < len(segments)
+            and segments[idx]["type"] == "tool_calls"
+            and segments[idx]["attrs"].get("step") == step
+        ):
             batch_attrs.append(segments[idx]["attrs"])
             idx += 1
 

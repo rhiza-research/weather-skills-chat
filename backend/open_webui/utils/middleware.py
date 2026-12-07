@@ -2025,7 +2025,10 @@ async def process_chat_response(
                         return ""
                     return f' started_at="{int(started)}"'
 
-                for block in content_blocks:
+                for block_index, block in enumerate(content_blocks):
+                    # On each tool call so expand_assistant_content_to_messages can
+                    # rebuild the turn's steps as they were sent while it ran.
+                    step_attr = f' step="{block_index}"'
                     if block["type"] == "text":
                         content = f"{content}{block['content'].strip()}\n"
                     elif block["type"] == "tool_calls":
@@ -2077,12 +2080,12 @@ async def process_chat_response(
                                         done=True,
                                         result=matched_result,
                                     )
-                                    tool_calls_display_content = f'{tool_calls_display_content}\n<details type="tool_calls" done="true" id="{tool_call_id}" name="{tool_name}" arguments="{html.escape(json.dumps(tool_arguments))}" result="{html.escape(json.dumps(tool_result))}" files="{files_attr}"{duration_attr}>\n<summary>Tool Executed</summary>\n</details>\n'
+                                    tool_calls_display_content = f'{tool_calls_display_content}\n<details type="tool_calls" done="true" id="{tool_call_id}" name="{tool_name}" arguments="{html.escape(json.dumps(tool_arguments))}" result="{html.escape(json.dumps(tool_result))}" files="{files_attr}"{duration_attr}{step_attr}>\n<summary>Tool Executed</summary>\n</details>\n'
                                 else:
                                     started_attr = tool_timing_attr(
                                         block, tool_call_id, done=False
                                     )
-                                    tool_calls_display_content = f'{tool_calls_display_content}\n<details type="tool_calls" done="false" id="{tool_call_id}" name="{tool_name}" arguments="{html.escape(json.dumps(tool_arguments))}"{started_attr}>\n<summary>Executing...</summary>\n</details>'
+                                    tool_calls_display_content = f'{tool_calls_display_content}\n<details type="tool_calls" done="false" id="{tool_call_id}" name="{tool_name}" arguments="{html.escape(json.dumps(tool_arguments))}"{started_attr}{step_attr}>\n<summary>Executing...</summary>\n</details>'
 
                             if not raw:
                                 content = f"{content}\n{tool_calls_display_content}\n\n"
@@ -2108,7 +2111,7 @@ async def process_chat_response(
                                     block, tool_call_id, done=False
                                 )
 
-                                tool_calls_display_content = f'{tool_calls_display_content}\n<details type="tool_calls" done="false" id="{tool_call_id}" name="{tool_name}" arguments="{html.escape(json.dumps(tool_arguments))}"{started_attr}>\n<summary>Executing...</summary>\n</details>'
+                                tool_calls_display_content = f'{tool_calls_display_content}\n<details type="tool_calls" done="false" id="{tool_call_id}" name="{tool_name}" arguments="{html.escape(json.dumps(tool_arguments))}"{started_attr}{step_attr}>\n<summary>Executing...</summary>\n</details>'
 
                             if not raw:
                                 content = f"{content}\n{tool_calls_display_content}\n\n"
@@ -2168,56 +2171,6 @@ async def process_chat_response(
                         content = f"{content}{block['type']}: {block_content}\n"
 
                 return repair_unclosed_details(content.strip())
-
-            def convert_content_blocks_to_messages(content_blocks):
-                from open_webui.utils.model_messages import (
-                    compact_tool_result_for_model,
-                    serialize_content_blocks_for_model,
-                )
-
-                messages = []
-
-                temp_blocks = []
-                for idx, block in enumerate(content_blocks):
-                    if block["type"] == "tool_calls":
-                        assistant_content = serialize_content_blocks_for_model(
-                            temp_blocks
-                        )
-                        messages.append(
-                            {
-                                "role": "assistant",
-                                "content": assistant_content or None,
-                                "tool_calls": block.get("content"),
-                            }
-                        )
-
-                        results = block.get("results", [])
-
-                        for result in results:
-                            messages.append(
-                                {
-                                    "role": "tool",
-                                    "tool_call_id": result["tool_call_id"],
-                                    "content": compact_tool_result_for_model(
-                                        result.get("content")
-                                    ),
-                                }
-                            )
-                        temp_blocks = []
-                    else:
-                        temp_blocks.append(block)
-
-                if temp_blocks:
-                    content = serialize_content_blocks_for_model(temp_blocks)
-                    if content:
-                        messages.append(
-                            {
-                                "role": "assistant",
-                                "content": content,
-                            }
-                        )
-
-                return messages
 
             def tag_content_handler(content_type, tags, content, content_blocks):
                 end_flag = False
@@ -3120,13 +3073,14 @@ async def process_chat_response(
                     try:
                         from open_webui.utils.model_messages import (
                             attach_read_artifact_images,
+                            content_blocks_to_messages,
                             deepcopy_messages,
                         )
 
                         followup_messages = attach_read_artifact_images(
                             [
                                 *deepcopy_messages(form_data["messages"]),
-                                *convert_content_blocks_to_messages(content_blocks),
+                                *content_blocks_to_messages(content_blocks),
                             ],
                             content_blocks,
                         )

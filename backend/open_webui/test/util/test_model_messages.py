@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import html
 import json
+import re
 import unittest
 from datetime import datetime
 
 from open_webui.utils.misc import add_or_update_system_message
 from open_webui.utils.model_messages import (
     compact_tool_result_for_model,
+    content_blocks_to_messages,
     expand_assistant_content_to_messages,
     expand_ui_tool_history_messages,
     serialize_content_blocks_for_model,
@@ -118,14 +121,12 @@ class StripTaskHistoryTest(unittest.TestCase):
 
 
 class SerializeForModelTest(unittest.TestCase):
-    def test_no_details_html(self):
+    def test_text_only_without_reasoning(self):
         blocks = [
             {"type": "reasoning", "content": "I will call a tool"},
             {"type": "text", "content": "Done."},
         ]
-        text = serialize_content_blocks_for_model(blocks)
-        self.assertEqual(text, "I will call a tool\nDone.")
-        self.assertNotIn("<details", text)
+        self.assertEqual(serialize_content_blocks_for_model(blocks), "Done.")
 
 
 class ExpandUiToolHistoryTest(unittest.TestCase):
@@ -226,6 +227,80 @@ class ExpandUiToolHistoryTest(unittest.TestCase):
         self.assertEqual(out[3]["content"], "Here is the forecast.")
         self.assertEqual(out[4]["role"], "user")
         self.assertEqual(out[4]["content"], "now IFS ENS")
+
+
+def _stored(content_blocks: list[dict]) -> str:
+    """Content blocks as the chat stores them: what middleware's
+    serialize_content_blocks writes for text, reasoning and finished tool calls."""
+    out = ""
+    for index, block in enumerate(content_blocks):
+        if block["type"] == "text":
+            out += f"{block['content'].strip()}\n"
+        elif block["type"] == "reasoning":
+            quoted = "\n".join(f"> {line}" for line in block["content"].splitlines())
+            out += (
+                f'\n<details type="reasoning" done="true" duration="3">\n'
+                f"<summary>Thought for 3 seconds</summary>\n{quoted}\n</details>\n"
+            )
+        else:
+            shown = ""
+            for call, result in zip(block["content"], block["results"]):
+                shown += (
+                    f'\n<details type="tool_calls" done="true" id="{call["id"]}" '
+                    f'name="{call["function"]["name"]}" '
+                    f'arguments="{html.escape(json.dumps(call["function"]["arguments"]))}" '
+                    f'result="{html.escape(json.dumps(result["content"]))}" files="" '
+                    f'duration="2" step="{index}">\n<summary>Tool Executed</summary>\n</details>\n'
+                )
+            out += f"\n{shown}\n\n"
+    return out.strip()
+
+
+def _step(*names: str) -> dict:
+    calls = [
+        {"id": f"toolu_{name}", "type": "function", "function": {"name": name, "arguments": '{"a": 1}'}}
+        for name in names
+    ]
+    results = [{"tool_call_id": call["id"], "content": f"{call['id']} done"} for call in calls]
+    return {"type": "tool_calls", "content": calls, "results": results}
+
+
+class TurnReplayTest(unittest.TestCase):
+    """A finished turn is rebuilt from the stored chat exactly as it was sent
+    while it ran, so the next message reads the provider's prompt cache.
+    Reasoning text is in neither."""
+
+    BLOCKS = [
+        {"type": "reasoning", "content": "I need the region first.\nThen the rainfall."},
+        {"type": "text", "content": "Fetching both."},
+        _step("resolve_region", "chirps_fetch"),
+        {"type": "text", "content": ""},
+        _step("clip_region"),
+        {"type": "text", "content": ""},
+        {"type": "reasoning", "content": "Now the map."},
+        _step("plot"),
+        {"type": "text", "content": ""},
+    ]
+
+    def test_the_rebuilt_turn_starts_with_what_was_sent_while_it_ran(self):
+        sent = content_blocks_to_messages(self.BLOCKS)
+        answer = [
+            {"type": "reasoning", "content": "Done."},
+            {"type": "text", "content": "Here is the map."},
+        ]
+        rebuilt = expand_assistant_content_to_messages(_stored(self.BLOCKS + answer))
+        self.assertEqual(rebuilt[: len(sent)], sent)
+        # One assistant message per step, with its text and no reasoning.
+        steps = [m for m in sent if m.get("tool_calls")]
+        self.assertEqual([len(m["tool_calls"]) for m in steps], [2, 1, 1])
+        self.assertEqual([m["content"] for m in steps], ["Fetching both.", None, None])
+        self.assertEqual(rebuilt[len(sent) :], [{"role": "assistant", "content": "Here is the map."}])
+
+    def test_a_turn_stored_without_step_marks_gathers_adjacent_tool_calls(self):
+        old = re.sub(r' step="\d+"', "", _stored(self.BLOCKS))
+        calls = [m for m in expand_assistant_content_to_messages(old) if m.get("tool_calls")]
+        self.assertEqual([len(m["tool_calls"]) for m in calls], [4])
+        self.assertEqual(calls[0]["content"], "Fetching both.")
 
 
 class OpenRouterCacheTest(unittest.TestCase):
