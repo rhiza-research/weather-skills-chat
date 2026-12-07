@@ -172,6 +172,7 @@ class SwitchTest(IsolatedAsyncioTestCase):
         k8s._switched_chats.clear()
         k8s._runner_users.clear()
         k8s._handed_out_at.clear()
+        k8s._told_size.clear()
 
     def tearDown(self):
         runner_types._choices.clear()
@@ -345,9 +346,29 @@ class SwitchTest(IsolatedAsyncioTestCase):
                 chat_id="c1", skill_dir=Path("/x"), script_path=Path("/x/s.py"), args=[], env={}, timeout=30
             )
 
-    async def test_a_skill_result_names_a_size_other_than_the_starting_one(self):
-        self.assertEqual((await self._run_skill(MEDIUM))["runner_size"], "medium")
-        self.assertNotIn("runner_size", await self._run_skill(None))
+    async def test_the_first_skill_result_after_a_change_says_the_size(self):
+        k8s._catalog_cache = (time.monotonic(), 300, _catalog())
+        try:
+            key = k8s.RUNNER_CHANGED_KEY
+            self.assertNotIn(key, await self._run_skill(None))
+            # The user's size picker or a scheduled task: not the model's doing.
+            self.assertEqual(
+                (await self._run_skill(MEDIUM))[key],
+                "Now using the `medium` (8 CPU, 16 GiB memory) tool runner.",
+            )
+            self.assertNotIn(key, await self._run_skill(MEDIUM))
+            # Back on the starting size after idling.
+            self.assertEqual(
+                (await self._run_skill(None))[key],
+                "Now using the `standard` (8 CPU, 8 GiB memory) tool runner.",
+            )
+            self.assertNotIn(key, await self._run_skill(None))
+        finally:
+            k8s._catalog_cache = None
+
+    async def test_the_models_own_switch_is_not_repeated_on_a_skill_result(self):
+        k8s.switch_runner_type("c1", MEDIUM, _catalog(), told=True)
+        self.assertNotIn(k8s.RUNNER_CHANGED_KEY, await self._run_skill(MEDIUM))
 
 
 class RequestToolRunnerTest(IsolatedAsyncioTestCase):

@@ -441,7 +441,7 @@ RUNNER_FAILURE_GUIDANCE = (
 # the infra chart. The system prompt never follows a chat's switch to another
 # size: it sits ahead of the conversation, so a change in it makes the provider
 # re-read the whole chat uncached. The model learns of a switch in order, from
-# request_tool_runner's result and from `runner_size` on skill results.
+# request_tool_runner's result or from RUNNER_CHANGED_KEY on a skill result.
 RUNNER_RESOURCES_GUIDANCE = (
     "The tool runner has {cpus} and {memory} of memory, shared by all tool "
     "calls running at once. Please split and/or parallelize work as "
@@ -463,8 +463,8 @@ RUNNER_SIZES_GUIDANCE = (
     "need it. Sizes marked as needing approval ask the user first and can "
     "take a few minutes to start. Switch back to a smaller size once the "
     "heavy work is done. The chat returns to {default} on its own after its "
-    "runner idles out, and the user can switch sizes too: a skill that ran on "
-    "another size than {default} names it in its result's `runner_size`."
+    "runner idles out, and the user can switch sizes too: the first skill "
+    "result after such a change says which size is now in use."
 )
 RUNTIME_PROBE_TIMEOUT_SEC = 2
 # A start that failed this recently is returned to new callers instead of
@@ -725,8 +725,13 @@ def runner_size_public(chat_id: Optional[str]) -> Optional[dict]:
     return {**rtype.public(), "default": rtype.name == default_runner_type(catalog).name}
 
 
-def switch_runner_type(chat_id: str, rtype: RunnerType, catalog: list[RunnerType]) -> None:
+def switch_runner_type(
+    chat_id: str, rtype: RunnerType, catalog: list[RunnerType], *, told: bool = False
+) -> None:
     """Send this chat's new skill calls to a runner of this size.
+
+    ``told``: the model made the switch and its tool result says so, so the
+    next skill result need not.
 
     The chat keeps the size until its runner would idle-stop; the start time
     is counted in, so a slow start does not end the choice. The default
@@ -740,6 +745,8 @@ def switch_runner_type(chat_id: str, rtype: RunnerType, catalog: list[RunnerType
         runner_types.choose(
             chat_id, rtype, _type_start_timeout(rtype) + _type_ttl(rtype)
         )
+    if told:
+        _set_told_size(chat_id, runner_types.chosen(chat_id))
     hit = _ready_cache.get(chat_id)
     if hit is not None and not runner_types.same(hit[1].get("rtype"), runner_types.chosen(chat_id)):
         _ready_cache.pop(chat_id, None)
@@ -762,16 +769,43 @@ async def runner_types_for_org(organization_id: Optional[str]) -> list[RunnerTyp
     return allowed
 
 
-def _size_line(rtype: RunnerType) -> str:
+def _size_line(rtype: RunnerType, approval: bool = True) -> str:
     parts = []
     if rtype.cpus:
         parts.append(f"{_amount(rtype.cpus)} CPU")
     if rtype.memory_gib:
         parts.append(f"{_amount(round(rtype.memory_gib, 1))} GiB memory")
     text = f"`{rtype.type}` ({', '.join(parts)})" if parts else f"`{rtype.type}`"
-    if rtype.requires_approval:
+    if approval and rtype.requires_approval:
         text += " [needs the user's approval]"
     return text
+
+
+# Key on a skill result telling the model its chat changed runner size without
+# the model asking: the user's size picker, a scheduled task's size, or the
+# return to the starting size after idling.
+RUNNER_CHANGED_KEY = "tool_runner_changed"
+# The non-starting size each chat's model was last told it is on.
+# shortcut: in memory, like the chosen size itself. After a chat server
+# restart a chat that was on another size is not told it is back on the
+# starting one; keep it with the chat if that confuses models.
+_told_size: dict[str, RunnerType] = {}
+
+
+def _set_told_size(chat_id: str, rtype: Optional[RunnerType]) -> None:
+    if rtype is None:
+        _told_size.pop(chat_id, None)
+    else:
+        _told_size[chat_id] = rtype
+
+
+def _note_runner_change(chat_id: str, rtype: Optional[RunnerType], result: dict) -> None:
+    """Say on this skill result which size ran it, when the model has not been told."""
+    if runner_types.same(rtype, _told_size.get(chat_id)):
+        return
+    _set_told_size(chat_id, rtype)
+    now = rtype or default_runner_type(_cached_catalog())
+    result[RUNNER_CHANGED_KEY] = f"Now using the {_size_line(now, approval=False)} tool runner."
 
 
 async def runner_sizes_guidance(allowed: list[RunnerType]) -> Optional[str]:
@@ -2224,9 +2258,8 @@ async def run_skill_on_runner(
         )
     finally:
         _give_back_runner(chat_id, info)
-    if info.get("rtype") is not None:
-        # In the result, not the system prompt: see RUNNER_RESOURCES_GUIDANCE.
-        result["runner_size"] = info["rtype"].type
+    # In the result, not the system prompt: see RUNNER_RESOURCES_GUIDANCE.
+    _note_runner_change(chat_id, info.get("rtype"), result)
     usage = result.get(TOOL_RESOURCE_USAGE_KEY)
     if usage:
         _last_skill_usage[chat_id] = {
