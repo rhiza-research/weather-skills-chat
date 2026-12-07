@@ -80,8 +80,6 @@ dependencies = [
     "Markdown==3.7",
     "pypandoc==1.15",
     "pandas==2.2.3",
-    "xarray>=2024.1.0",
-    "zarr>=2.18.0,<3",
     "matplotlib>=3.8.0",
     "openpyxl==3.1.5",
     "pyxlsb==1.0.10",
@@ -163,6 +161,9 @@ dev = [
     "pytest~=8.3.2",
     "moto[s3]>=5.0.26",
     "gcp-storage-emulator>=2024.8.3",
+    # The Zarr HTTP tests open stores the way a user's script does. No app code imports these.
+    "xarray>=2024.1.0",
+    "zarr>=3,<4",
 ]
 
 [tool.uv]
