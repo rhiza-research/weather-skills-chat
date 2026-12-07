@@ -28,6 +28,20 @@ Page rules:
 - Current behavior only. No history.
 - Each fact lives on one page; other pages link to it.
 
+## Translations
+
+UI text goes through `$i18n.t('...')`, and the English text is the key. Locale files are `src/lib/i18n/locales/<locale>/translation.json`. A missing or empty value shows the English text.
+
+Every PR that adds or changes UI text updates the locale files in the same PR:
+
+- Add each new key to every locale's `translation.json`. In `en-US` and every locale other than French and Spanish, set its value to `""`.
+- Translate it in the supported locales, `fr-FR` and `es-ES`. Follow the wording those files already use for similar strings.
+- Record each AI translation in that locale's `translation.ai.json` under `translations`, with `ai_generated`, `model` and `translated_at`. A reviewer deletes the entry once a speaker of the language has checked it.
+- When you change the English text of a key, rename the key in every locale, and translate it again in French and Spanish.
+- When you remove the last use of a key, remove it from every locale and from both `translation.ai.json` files.
+- Keys are sorted case-insensitively. Insert lines in place instead of re-serializing a file, since re-serializing rewrites some of them.
+- Do not run `npm run i18n:parse`. It rewrites every locale file.
+
 ## Local development stack
 
 `scripts/preview.sh` builds a local stack from the current checkout, with staging's settings, models, skill packs, and sample chats. Each branch or worktree gets its own stack, so several can run side by side. It needs `gcloud` signed in with access to secrets in GCP project `sheerwater`, Tailscale connected, and Docker running.
