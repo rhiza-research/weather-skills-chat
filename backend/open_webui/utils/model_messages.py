@@ -48,11 +48,11 @@ def strip_message_details_for_tasks(messages: Optional[list[dict]]) -> list[dict
 
 
 def serialize_content_blocks_for_model(content_blocks: list[dict]) -> str:
-    """Plain text from content blocks — no UI ``<details>`` chrome."""
+    """Plain text from content blocks — no UI ``<details>`` chrome, no reasoning."""
     parts: list[str] = []
     for block in content_blocks or []:
         btype = block.get("type")
-        if btype in ("text", "reasoning", "solution"):
+        if btype in ("text", "solution"):
             text = (block.get("content") or "").strip()
             if text:
                 parts.append(text)
@@ -302,17 +302,8 @@ def _tool_arguments_string(value: Any) -> str:
     return json.dumps(value)
 
 
-def _reasoning_text(body: str) -> str:
-    """A stored reasoning block's text, without the summary and the "> " quoting."""
-    body = re.sub(r"<summary>.*?</summary>", "", body, count=1, flags=re.DOTALL)
-    return "\n".join(
-        line[2:] if line.startswith("> ") else "" if line == ">" else line
-        for line in body.strip().splitlines()
-    )
-
-
 def _segment_assistant_content(content: str) -> list[dict]:
-    """Split UI assistant HTML into text / reasoning / tool_calls segments (order preserved)."""
+    """Split UI assistant HTML into text / tool_calls segments (order preserved)."""
     segments: list[dict] = []
 
     def push_text(text: str):
@@ -343,9 +334,7 @@ def _segment_assistant_content(content: str) -> list[dict]:
         dtype = (attrs.get("type") or "").lower()
         if dtype == "tool_calls":
             segments.append({"type": "tool_calls", "attrs": attrs})
-        elif dtype == "reasoning":
-            segments.append({"type": "reasoning", "content": _reasoning_text(match.group(2))})
-        # code_interpreter / unknown → omitted for the model
+        # reasoning / code_interpreter / unknown → omitted for the model
     push_legacy_tools_from_text(content[pos:])
     return segments
 
@@ -354,13 +343,12 @@ def expand_assistant_content_to_messages(content: str) -> list[dict]:
     """Convert UI-serialized assistant content into OpenAI assistant/tool messages.
 
     ``<details type="tool_calls">`` (and legacy ``<tool_calls>`` XML) become
-    native ``tool_calls`` + ``role: tool`` turns. code_interpreter chrome is
-    dropped.
+    native ``tool_calls`` + ``role: tool`` turns. Reasoning/code_interpreter
+    chrome is dropped.
 
     Tool calls stored with a ``step`` mark are rebuilt as
     content_blocks_to_messages sent them while the turn ran: one assistant
-    message per step, with the reasoning that came before it. Reasoning is
-    dropped everywhere else.
+    message per step.
     """
     if not isinstance(content, str):
         return []
@@ -378,23 +366,20 @@ def expand_assistant_content_to_messages(content: str) -> list[dict]:
 
     segments = _segment_assistant_content(content)
     messages: list[dict] = []
-    pending: list[dict] = []
+    pending_text: list[str] = []
     idx = 0
 
-    def take_pending(reasoning: bool) -> str:
-        nonlocal pending
-        parts = [
-            segment["content"].strip()
-            for segment in pending
-            if reasoning or segment["type"] == "text"
-        ]
-        pending = []
-        return "\n".join(part for part in parts if part).strip()
+    def flush_text_only():
+        nonlocal pending_text
+        text = "\n".join(part.strip() for part in pending_text if part.strip()).strip()
+        pending_text = []
+        if text:
+            messages.append({"role": "assistant", "content": text})
 
     while idx < len(segments):
         segment = segments[idx]
-        if segment["type"] != "tool_calls":
-            pending.append(segment)
+        if segment["type"] == "text":
+            pending_text.append(segment["content"])
             idx += 1
             continue
 
@@ -444,18 +429,18 @@ def expand_assistant_content_to_messages(content: str) -> list[dict]:
                     }
                 )
 
+        text = "\n".join(part.strip() for part in pending_text if part.strip()).strip()
+        pending_text = []
         messages.append(
             {
                 "role": "assistant",
-                "content": take_pending(reasoning=step is not None) or None,
+                "content": text or None,
                 "tool_calls": tool_calls,
             }
         )
         messages.extend(tool_messages)
 
-    text = take_pending(reasoning=False)
-    if text:
-        messages.append({"role": "assistant", "content": text})
+    flush_text_only()
     return messages
 
 

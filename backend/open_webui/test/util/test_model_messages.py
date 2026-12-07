@@ -121,14 +121,12 @@ class StripTaskHistoryTest(unittest.TestCase):
 
 
 class SerializeForModelTest(unittest.TestCase):
-    def test_no_details_html(self):
+    def test_text_only_without_reasoning(self):
         blocks = [
             {"type": "reasoning", "content": "I will call a tool"},
             {"type": "text", "content": "Done."},
         ]
-        text = serialize_content_blocks_for_model(blocks)
-        self.assertEqual(text, "I will call a tool\nDone.")
-        self.assertNotIn("<details", text)
+        self.assertEqual(serialize_content_blocks_for_model(blocks), "Done.")
 
 
 class ExpandUiToolHistoryTest(unittest.TestCase):
@@ -269,7 +267,8 @@ def _step(*names: str) -> dict:
 
 class TurnReplayTest(unittest.TestCase):
     """A finished turn is rebuilt from the stored chat exactly as it was sent
-    while it ran, so the next message reads the provider's prompt cache."""
+    while it ran, so the next message reads the provider's prompt cache.
+    Reasoning text is in neither."""
 
     BLOCKS = [
         {"type": "reasoning", "content": "I need the region first.\nThen the rainfall."},
@@ -291,18 +290,17 @@ class TurnReplayTest(unittest.TestCase):
         ]
         rebuilt = expand_assistant_content_to_messages(_stored(self.BLOCKS + answer))
         self.assertEqual(rebuilt[: len(sent)], sent)
-        # One assistant message per step, each with its reasoning and text.
-        self.assertEqual([len(m["tool_calls"]) for m in sent if m.get("tool_calls")], [2, 1, 1])
-        self.assertEqual(sent[0]["content"], "I need the region first.\nThen the rainfall.\nFetching both.")
-        # The answer after the last step keeps only its text, as before.
+        # One assistant message per step, with its text and no reasoning.
+        steps = [m for m in sent if m.get("tool_calls")]
+        self.assertEqual([len(m["tool_calls"]) for m in steps], [2, 1, 1])
+        self.assertEqual([m["content"] for m in steps], ["Fetching both.", None, None])
         self.assertEqual(rebuilt[len(sent) :], [{"role": "assistant", "content": "Here is the map."}])
 
-    def test_a_turn_stored_without_step_marks_is_rebuilt_without_its_reasoning(self):
+    def test_a_turn_stored_without_step_marks_gathers_adjacent_tool_calls(self):
         old = re.sub(r' step="\d+"', "", _stored(self.BLOCKS))
         calls = [m for m in expand_assistant_content_to_messages(old) if m.get("tool_calls")]
-        # Adjacent tool calls gather into one message, whatever step they were.
-        self.assertEqual([len(m["tool_calls"]) for m in calls], [3, 1])
-        self.assertEqual([m["content"] for m in calls], ["Fetching both.", None])
+        self.assertEqual([len(m["tool_calls"]) for m in calls], [4])
+        self.assertEqual(calls[0]["content"], "Fetching both.")
 
 
 class OpenRouterCacheTest(unittest.TestCase):

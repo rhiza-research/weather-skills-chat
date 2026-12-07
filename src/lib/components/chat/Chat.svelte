@@ -2327,14 +2327,12 @@
 			// Keep UI <details type="tool_calls"> intact. The backend expands them
 			// into native assistant tool_calls + role:tool messages. Do not run
 			// processDetails() here — that rewrote tools as <tool_calls> XML and
-			// taught the model a fake tool dialect on follow-up turns. Reasoning
-			// stays too: the backend needs it to rebuild a turn's tool steps as
-			// they were first sent, and drops the rest.
+			// taught the model a fake tool dialect on follow-up turns.
 			...createMessagesList(_history, responseMessageId).map((message) => ({
 				...message,
 				content:
 					typeof message.content === 'string'
-						? removeDetails(message.content, ['code_interpreter'])
+						? removeDetails(message.content, ['reasoning', 'code_interpreter'])
 						: message.content
 			}))
 		];

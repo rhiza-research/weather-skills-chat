@@ -1070,7 +1070,7 @@ def start_chat_payload(form_data: dict, model: dict) -> tuple[dict, list]:
     log.debug(f"form_data: {form_data}")
 
     # Rebuild native assistant/tool turns from UI <details type="tool_calls">
-    # history, as they were sent while each turn ran. Prevents the client processDetails
+    # history (and strip reasoning chrome). Prevents the client processDetails
     # XML rewrite from teaching the model a fake tool-call dialect on follow-ups.
     try:
         from open_webui.utils.model_messages import expand_ui_tool_history_messages
