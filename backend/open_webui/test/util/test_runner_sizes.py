@@ -172,7 +172,6 @@ class SwitchTest(IsolatedAsyncioTestCase):
         k8s._switched_chats.clear()
         k8s._runner_users.clear()
         k8s._handed_out_at.clear()
-        k8s._told_size.clear()
 
     def tearDown(self):
         runner_types._choices.clear()
@@ -331,44 +330,16 @@ class SwitchTest(IsolatedAsyncioTestCase):
             self.assertEqual(await lines(), before)
         self.assertIn("8 CPU cores and 8 GiB", before[0])
 
-    async def _run_skill(self, rtype):
-        info = {"pod_name": "p", "pod_ip": "10.0.0.1", "rtype": rtype}
-
-        async def ensure(chat_id, *, emitter=None, take=False):
-            if take:
-                k8s._take_runner(chat_id, info)
-            return info
-
-        with patch(f"{K}.ensure_runner", side_effect=ensure), patch(
-            f"{K}._run_skill_with_runner", AsyncMock(return_value={"ok": True})
-        ):
-            return await k8s.run_skill_on_runner(
-                chat_id="c1", skill_dir=Path("/x"), script_path=Path("/x/s.py"), args=[], env={}, timeout=30
-            )
-
-    async def test_the_first_skill_result_after_a_change_says_the_size(self):
+    def test_only_a_switched_to_size_has_a_line_for_the_model(self):
         k8s._catalog_cache = (time.monotonic(), 300, _catalog())
         try:
-            key = k8s.RUNNER_CHANGED_KEY
-            self.assertNotIn(key, await self._run_skill(None))
-            # The user's size picker or a scheduled task: not the model's doing.
-            self.assertEqual(
-                (await self._run_skill(MEDIUM))[key],
-                "Now using the `medium` (8 CPU, 16 GiB memory) tool runner.",
-            )
-            self.assertNotIn(key, await self._run_skill(MEDIUM))
-            # Back on the starting size after idling.
-            self.assertEqual(
-                (await self._run_skill(None))[key],
-                "Now using the `standard` (8 CPU, 8 GiB memory) tool runner.",
-            )
-            self.assertNotIn(key, await self._run_skill(None))
+            self.assertIsNone(k8s.chosen_size_line("c1"))
+            k8s.switch_runner_type("c1", MEDIUM, _catalog())
+            self.assertEqual(k8s.chosen_size_line("c1"), "`medium` (8 CPU, 16 GiB memory)")
+            k8s.switch_runner_type("c1", k8s.default_runner_type(_catalog()), _catalog())
+            self.assertIsNone(k8s.chosen_size_line("c1"))
         finally:
             k8s._catalog_cache = None
-
-    async def test_the_models_own_switch_is_not_repeated_on_a_skill_result(self):
-        k8s.switch_runner_type("c1", MEDIUM, _catalog(), told=True)
-        self.assertNotIn(k8s.RUNNER_CHANGED_KEY, await self._run_skill(MEDIUM))
 
 
 class RequestToolRunnerTest(IsolatedAsyncioTestCase):

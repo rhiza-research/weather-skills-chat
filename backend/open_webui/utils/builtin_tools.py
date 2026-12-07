@@ -1760,7 +1760,7 @@ async def request_tool_runner(
         if denied:
             return denied
 
-    switch_runner_type(chat_id, rtype, catalog, told=True)
+    switch_runner_type(chat_id, rtype, catalog)
     # Start it now, so it boots while the reply goes on.
     start_runner(chat_id)
     schedule_runner_metrics(chat_id)

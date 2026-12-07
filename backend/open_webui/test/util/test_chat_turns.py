@@ -1,7 +1,11 @@
 import unittest
 from unittest.mock import MagicMock, patch
 
-from open_webui.utils.chat_turns import messages_for_model, store_refused_turn
+from open_webui.utils.chat_turns import (
+    messages_for_model,
+    prepare_completion_messages,
+    store_refused_turn,
+)
 
 
 class MessagesForModelTest(unittest.TestCase):
@@ -231,6 +235,51 @@ class ArtifactNoteTest(unittest.TestCase):
 
         self.assertEqual(messages[0]["content"], "Plot it\n\nFiles: `map.png`\n\nUnits: mm")
         self.assertEqual(messages[2]["content"], "Again")
+
+
+class RunnerSizeNoteTest(unittest.TestCase):
+    """A user message sent after the chat's tool runner size changed tells the
+    model, the same way on every later turn."""
+
+    @staticmethod
+    def _chat(*sizes):
+        messages, parent = {}, None
+        for index, size in enumerate(sizes):
+            for role in ("user", "assistant"):
+                id = f"{role[0]}{index}"
+                messages[id] = {"id": id, "parentId": parent, "role": role, "content": id}
+                if role == "user" and size:
+                    messages[id]["toolRunner"] = size
+                parent = id
+        return {"history": {"messages": messages}}, parent
+
+    def test_only_the_message_after_a_change_says_the_size(self):
+        chat, last = self._chat(None, "`large` (16 CPU)", "`large` (16 CPU)", None, None)
+        users = [m["content"] for m in messages_for_model(chat, last) if m["role"] == "user"]
+        self.assertEqual(
+            users,
+            [
+                "u0",
+                "u1\n\nNow using the `large` (16 CPU) tool runner.",
+                "u2",
+                "u3\n\nNow using the tool runner size this chat started on again.",
+                "u4",
+            ],
+        )
+
+    @patch("open_webui.utils.chat_turns.can_write_chat", return_value=True)
+    @patch("open_webui.utils.chat_turns.Chats")
+    def test_a_new_user_message_is_stored_with_the_switched_to_size(self, chats, _can_write):
+        chats.append_turn.return_value = (MagicMock(chat={"history": {"messages": {}}}), "ok")
+        turn = {
+            # A client cannot set it.
+            "user_message": {"id": "u1", "content": "hi", "toolRunner": "anything"},
+            "assistant_message": {"id": "a1"},
+        }
+        for size in ("`large` (16 CPU)", None):
+            with patch("open_webui.utils.skill_k8s_sandbox.chosen_size_line", return_value=size):
+                prepare_completion_messages("c1", turn, MagicMock())
+            self.assertEqual(chats.append_turn.call_args.args[1].get("toolRunner"), size)
 
 
 if __name__ == "__main__":

@@ -96,6 +96,22 @@ def prepend_note(content, note):
     return note
 
 
+# On a stored user message: the tool runner size the chat was switched to when
+# the message was sent (skill_k8s_sandbox.chosen_size_line). Absent on the
+# starting size.
+RUNNER_SIZE_KEY = "toolRunner"
+
+
+def runner_size_note(previous: Optional[str], current: Optional[str]) -> str:
+    """What a user message tells the model when the chat's tool runner size is
+    not the one the user message before it had."""
+    if current == previous:
+        return ""
+    if current:
+        return f"Now using the {current} tool runner."
+    return "Now using the tool runner size this chat started on again."
+
+
 def compacted_at(message) -> Optional[str]:
     """The summary when a compaction finished at this message, else None."""
     compaction = message.get("compaction") if isinstance(message, dict) else None
@@ -114,7 +130,8 @@ def messages_for_model(chat: dict, message_id: str) -> list[dict]:
     """Linearize a stored chat the way the client used to, minus hidden details.
 
     The chat's ``chatNotes`` go after the first user message on every turn,
-    so the transcript prefix never changes. Messages up to the latest
+    so the transcript prefix never changes. A user message sent after the
+    chat's tool runner size changed says so, on every turn. Messages up to the latest
     compaction are left out; its summary goes before the first user message
     after it.
     """
@@ -129,6 +146,7 @@ def messages_for_model(chat: dict, message_id: str) -> list[dict]:
             chain = chain[index + 1 :]
             break
     prepared = []
+    runner_size = None
     for message in chain:
         if not isinstance(message, dict):
             continue
@@ -141,6 +159,9 @@ def messages_for_model(chat: dict, message_id: str) -> list[dict]:
             content = _HIDDEN_DETAILS.sub("", content)
         if role == "user":
             content = with_artifact_upload_note(content, message.get("files"))
+            size = message.get(RUNNER_SIZE_KEY) or None
+            content = _append_note(content, runner_size_note(runner_size, size))
+            runner_size = size
             content = _append_note(content, notes)
             notes = ""  # first user message only
             if summary:
@@ -247,6 +268,15 @@ def prepare_completion_messages(
     chat = Chats.get_chat_access_row(chat_id)
     if chat is None or not can_write_chat(user, chat):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail="Access prohibited")
+
+    from open_webui.utils.skill_k8s_sandbox import chosen_size_line
+
+    # Ours to set, never the client's. Kept with the message so the transcript
+    # says the same thing on every later turn.
+    user_message = {k: v for k, v in user_message.items() if k != RUNNER_SIZE_KEY}
+    size = chosen_size_line(chat_id)
+    if size:
+        user_message[RUNNER_SIZE_KEY] = size
 
     try:
         stored, state = Chats.append_turn(
