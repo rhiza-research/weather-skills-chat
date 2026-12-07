@@ -59,6 +59,43 @@ def serialize_content_blocks_for_model(content_blocks: list[dict]) -> str:
     return "\n".join(parts).strip()
 
 
+def content_blocks_to_messages(content_blocks: list[dict]) -> list[dict]:
+    """The running turn's content blocks as model messages, one assistant message per step.
+
+    expand_assistant_content_to_messages rebuilds the same messages from the
+    stored chat on later turns. They must stay identical: the provider's
+    prompt cache holds what was sent while the turn ran.
+    """
+    messages = []
+    temp_blocks = []
+    for block in content_blocks:
+        if block["type"] == "tool_calls":
+            messages.append(
+                {
+                    "role": "assistant",
+                    "content": serialize_content_blocks_for_model(temp_blocks) or None,
+                    "tool_calls": block.get("content"),
+                }
+            )
+            for result in block.get("results", []):
+                messages.append(
+                    {
+                        "role": "tool",
+                        "tool_call_id": result["tool_call_id"],
+                        "content": compact_tool_result_for_model(result.get("content")),
+                    }
+                )
+            temp_blocks = []
+        else:
+            temp_blocks.append(block)
+
+    if temp_blocks:
+        content = serialize_content_blocks_for_model(temp_blocks)
+        if content:
+            messages.append({"role": "assistant", "content": content})
+    return messages
+
+
 def _truncate_stream(text: str, limit: int = _MAX_STREAM_CHARS) -> str:
     if not isinstance(text, str) or len(text) <= limit:
         return text
@@ -265,8 +302,17 @@ def _tool_arguments_string(value: Any) -> str:
     return json.dumps(value)
 
 
+def _reasoning_text(body: str) -> str:
+    """A stored reasoning block's text, without the summary and the "> " quoting."""
+    body = re.sub(r"<summary>.*?</summary>", "", body, count=1, flags=re.DOTALL)
+    return "\n".join(
+        line[2:] if line.startswith("> ") else "" if line == ">" else line
+        for line in body.strip().splitlines()
+    )
+
+
 def _segment_assistant_content(content: str) -> list[dict]:
-    """Split UI assistant HTML into text / tool_calls segments (order preserved)."""
+    """Split UI assistant HTML into text / reasoning / tool_calls segments (order preserved)."""
     segments: list[dict] = []
 
     def push_text(text: str):
@@ -297,7 +343,9 @@ def _segment_assistant_content(content: str) -> list[dict]:
         dtype = (attrs.get("type") or "").lower()
         if dtype == "tool_calls":
             segments.append({"type": "tool_calls", "attrs": attrs})
-        # reasoning / code_interpreter / unknown → omitted for the model
+        elif dtype == "reasoning":
+            segments.append({"type": "reasoning", "content": _reasoning_text(match.group(2))})
+        # code_interpreter / unknown → omitted for the model
     push_legacy_tools_from_text(content[pos:])
     return segments
 
@@ -306,8 +354,13 @@ def expand_assistant_content_to_messages(content: str) -> list[dict]:
     """Convert UI-serialized assistant content into OpenAI assistant/tool messages.
 
     ``<details type="tool_calls">`` (and legacy ``<tool_calls>`` XML) become
-    native ``tool_calls`` + ``role: tool`` turns. Reasoning/code_interpreter
-    chrome is dropped.
+    native ``tool_calls`` + ``role: tool`` turns. code_interpreter chrome is
+    dropped.
+
+    Tool calls stored with a ``step`` mark are rebuilt as
+    content_blocks_to_messages sent them while the turn ran: one assistant
+    message per step, with the reasoning that came before it. Reasoning is
+    dropped everywhere else.
     """
     if not isinstance(content, str):
         return []
@@ -325,26 +378,35 @@ def expand_assistant_content_to_messages(content: str) -> list[dict]:
 
     segments = _segment_assistant_content(content)
     messages: list[dict] = []
-    pending_text: list[str] = []
+    pending: list[dict] = []
     idx = 0
 
-    def flush_text_only():
-        nonlocal pending_text
-        text = "\n".join(part.strip() for part in pending_text if part.strip()).strip()
-        pending_text = []
-        if text:
-            messages.append({"role": "assistant", "content": text})
+    def take_pending(reasoning: bool) -> str:
+        nonlocal pending
+        parts = [
+            segment["content"].strip()
+            for segment in pending
+            if reasoning or segment["type"] == "text"
+        ]
+        pending = []
+        return "\n".join(part for part in parts if part).strip()
 
     while idx < len(segments):
         segment = segments[idx]
-        if segment["type"] == "text":
-            pending_text.append(segment["content"])
+        if segment["type"] != "tool_calls":
+            pending.append(segment)
             idx += 1
             continue
 
-        # Gather consecutive tool_calls into one assistant turn.
+        # Gather one step's tool calls into one assistant turn. Calls stored
+        # before the step mark existed have none, so they all gather together.
+        step = segment["attrs"].get("step")
         batch_attrs: list[dict] = []
-        while idx < len(segments) and segments[idx]["type"] == "tool_calls":
+        while (
+            idx < len(segments)
+            and segments[idx]["type"] == "tool_calls"
+            and segments[idx]["attrs"].get("step") == step
+        ):
             batch_attrs.append(segments[idx]["attrs"])
             idx += 1
 
@@ -382,18 +444,18 @@ def expand_assistant_content_to_messages(content: str) -> list[dict]:
                     }
                 )
 
-        text = "\n".join(part.strip() for part in pending_text if part.strip()).strip()
-        pending_text = []
         messages.append(
             {
                 "role": "assistant",
-                "content": text or None,
+                "content": take_pending(reasoning=step is not None) or None,
                 "tool_calls": tool_calls,
             }
         )
         messages.extend(tool_messages)
 
-    flush_text_only()
+    text = take_pending(reasoning=False)
+    if text:
+        messages.append({"role": "assistant", "content": text})
     return messages
 
 
