@@ -390,6 +390,27 @@ class ContextBudgetTest(unittest.IsolatedAsyncioTestCase):
         # 200 of the call's 207 characters are system message and tools.
         self.assertEqual(usage["context_kept"], 2000)
 
+    async def test_the_kept_tokens_are_counted_once_and_again_after_a_compaction(self):
+        context_budget = cc.ContextBudget("c", "a2", _parent())
+        call = [{"role": "system", "content": "s" * 100}, *self.base]
+        tools = [{"name": "t" * 86}]  # 100 characters as JSON
+        await context_budget.fit(MagicMock(), MagicMock(), {}, {}, call, call, tools)
+        context_budget.record({"prompt_tokens": 2070})
+        # A tool result costs twice the tokens per character: by its share of
+        # this call's characters the kept part would count as 3586.
+        longer = [*call, {"role": "tool", "content": "z" * 793}]
+        await context_budget.fit(MagicMock(), MagicMock(), {}, {}, call, longer, tools)
+        usage = {"prompt_tokens": 2070 + 793 * 20}
+        context_budget.record(usage)
+        self.assertEqual(usage["context_kept"], 2000)
+
+        for compaction, prompt, expected in ((None, 17930, 2000), (self.done, 4140, 4000)):
+            next_turn = cc.ContextBudget("c", "a3", _parent(usage=usage, compaction=compaction))
+            await next_turn.fit(MagicMock(), MagicMock(), {}, {}, call, call, tools)
+            later = {"prompt_tokens": prompt}
+            next_turn.record(later)
+            self.assertEqual(later["context_kept"], expected)
+
     async def test_finish_compacts_the_reply_over_ninety_percent(self):
         for used, expected in ((901, 1), (900, 0)):
             context_budget = cc.ContextBudget("c", "a2", _parent())
