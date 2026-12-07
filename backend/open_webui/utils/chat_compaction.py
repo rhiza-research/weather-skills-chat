@@ -490,15 +490,27 @@ class ContextBudget:
         # Characters of the last call, and of its system messages and tools.
         self.call_chars = 0
         self.kept_chars = 0
+        # Tokens of the system messages and tools, from the reply before. None
+        # at the start of a chat and after a compaction: record() counts them.
+        compacted = (self.parent.get("compaction") or {}).get("status") == "done"
+        self.kept = None if compacted else (self.parent.get("usage") or {}).get("context_kept")
 
     def record(self, usage: Optional[dict]) -> None:
-        """Keep the call's usage, adding context_kept: its prompt tokens that a
-        compaction keeps (system messages and tools), by their share of its
-        characters. The caller saves usage after this."""
+        """Keep the call's usage, adding context_kept: the prompt tokens that a
+        compaction keeps (system messages and tools). The caller saves usage
+        after this.
+
+        They are counted once, on the first call of a chat or after a
+        compaction, as their share of that call's characters: that call is
+        nearly all system messages and tools. Later calls reuse the count,
+        because a character of conversation costs more tokens, so the same
+        share of a long call counts them too high."""
         if isinstance(usage, dict):
             prompt = usage.get("prompt_tokens")
-            if isinstance(prompt, (int, float)) and self.call_chars:
-                usage["context_kept"] = int(prompt * self.kept_chars / self.call_chars)
+            if self.kept is None and isinstance(prompt, (int, float)) and self.call_chars:
+                self.kept = int(prompt * self.kept_chars / self.call_chars)
+            if self.kept is not None:
+                usage["context_kept"] = self.kept
             self.usage = usage
 
     def _first_call(self, call: list[dict]) -> None:
