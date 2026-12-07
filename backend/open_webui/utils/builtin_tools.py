@@ -1188,41 +1188,32 @@ def read_chat(
 SEARCH_CHATS_SPEC = {
     "name": "search_chats",
     "description": (
-        "Find the user's other chats in the current organization, including "
-        "chats shared with the organization, by text, by when they were in use, "
-        "or both. Returns each chat's id, title, and when it was created and last "
-        "updated, with the current time. With a query, a chat matches only if it "
-        "has every word; a query word matches the start of a word, so `precip` "
-        "finds `precipitation`, and the best matches come first with a score. "
-        "Use a few distinctive words. With no query, the most recently used chats "
-        "come first: use this, with since and until, for requests like `what we "
-        "did yesterday`. Archived chats are not searched."
+        "Find the user's other chats by text, by when they were used, or both. "
+        "Returns each chat's id, title, and created and last-updated times. With "
+        "a query, every word must start a word in the chat (`precip` finds "
+        "`precipitation`); best matches first. With no query, most recently used "
+        "first: add since/until for `what we did yesterday`. Archived chats are "
+        "excluded."
     ),
     "parameters": {
         "type": "object",
         "properties": {
             "query": {
                 "type": "string",
-                "description": "Words to search for. Omit to list chats by time.",
+                "description": "Words to search for. Omit to list by time.",
             },
             "since": {
                 "type": "string",
                 "description": (
-                    "Only chats used at or after this: a date (2026-12-06) or a "
-                    "date and time (2026-12-06T14:00), in the user's timezone."
+                    "Used at or after this date (2026-12-06) or date-time "
+                    "(2026-12-06T14:00), in the user's timezone."
                 ),
             },
             "until": {
                 "type": "string",
-                "description": (
-                    "Only chats created by this. A date alone means through the "
-                    "end of that day."
-                ),
+                "description": "Created by this. A date means through the end of that day.",
             },
-            "limit": {
-                "type": "integer",
-                "description": "How many chats to return. Default 10, at most 50.",
-            },
+            "limit": {"type": "integer", "description": "Default 10, max 50."},
         },
         "required": [],
     },
@@ -1232,20 +1223,16 @@ SEARCH_CHATS_SPEC = {
 FIND_IN_CHAT_SPEC = {
     "name": "find_in_chat",
     "description": (
-        "Find where words are inside one chat the user can read. Returns the best "
-        "places, each with a score, the message's id, the character offset in that "
-        "message, who wrote it, when, and the text around it. Unlike search_chats, "
-        "a place needs only one of the words; places with more of them score higher."
+        "Find where words appear in one chat. Returns the best places, each with "
+        "a score, message_id, offset, author, time and surrounding text. A place "
+        "needs only one of the words."
     ),
     "parameters": {
         "type": "object",
         "properties": {
             "chat_id": {"type": "string", "description": "Chat id from search_chats."},
             "query": {"type": "string", "description": "Words to look for."},
-            "limit": {
-                "type": "integer",
-                "description": "How many places to return. Default 10, at most 50.",
-            },
+            "limit": {"type": "integer", "description": "Default 10, max 50."},
         },
         "required": ["chat_id", "query"],
     },
@@ -1255,12 +1242,9 @@ FIND_IN_CHAT_SPEC = {
 READ_CHAT_SPEC = {
     "name": "read_chat",
     "description": (
-        "Read a chat the user can read, or part of it, as a transcript: each "
-        "message with its number, author, time and id, images left out. With no "
-        "message_id it starts at the first message. With a message_id and offset "
-        "from find_in_chat it reads around that place. The result ends with how "
-        "much is left and the message_id and offset to pass to read on. A chat can "
-        "be long: start with the defaults and read more only if needed."
+        "Read a chat as a transcript, from the start or around a message_id and "
+        "offset from find_in_chat. Images are omitted. The result ends with the "
+        "message_id and offset to continue from."
     ),
     "parameters": {
         "type": "object",
@@ -1268,21 +1252,21 @@ READ_CHAT_SPEC = {
             "chat_id": {"type": "string", "description": "Chat id from search_chats."},
             "message_id": {
                 "type": "string",
-                "description": "Message to read around. Omit to start at the first message.",
+                "description": "Message to read around. Omit to start at the beginning.",
             },
             "offset": {
                 "type": "integer",
-                "description": "Character offset in that message's text. Default 0.",
+                "description": "Character offset in that message. Default 0.",
             },
             "before": {
                 "type": "integer",
-                "description": "Characters to include before the place. Default 2000.",
+                "description": "Characters before the place. Default 2000.",
             },
             "after": {
                 "type": "integer",
                 "description": (
-                    "Characters to include after the place. Default 20000. Before "
-                    "and after together are capped at 800000."
+                    "Characters after the place. Default 20000. before + after "
+                    "max 800000."
                 ),
             },
         },
