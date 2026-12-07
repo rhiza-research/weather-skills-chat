@@ -660,6 +660,86 @@ class HoldRunnerForSkillTest(IsolatedAsyncioTestCase):
             "2026-10-14T19:27:05Z",
         )
 
+    async def test_short_hold_after_a_long_hold_keeps_the_later_shutdown(self):
+        puts = []
+
+        async def k8s(method, path, body=None, timeout=30):
+            puts.append(body)
+            return body or {}
+
+        # A 1800 s skill already holds the claim until 19:47:05.
+        claim = {
+            "metadata": {"name": "runner-chat-1"},
+            "spec": {"lifecycle": {"shutdownTime": "2026-10-14T19:47:05Z"}},
+        }
+        with patch(
+            "open_webui.utils.skill_k8s_sandbox._k8s", side_effect=k8s
+        ), patch(
+            "open_webui.utils.skill_k8s_sandbox.datetime"
+        ) as dt:
+            from datetime import datetime, timezone
+
+            dt.now.return_value = datetime(2026, 10, 14, 19, 16, 5, tzinfo=timezone.utc)
+            await extend_claim_ttl(claim, seconds=660)
+        self.assertEqual(
+            puts[0]["spec"]["lifecycle"]["shutdownTime"], "2026-10-14T19:47:05Z"
+        )
+
+    async def test_hold_is_retried_when_another_skill_wrote_the_claim_first(self):
+        gets = []
+        puts = []
+
+        async def k8s(method, path, body=None, timeout=30):
+            if method == "GET":
+                gets.append(path)
+                return {
+                    "metadata": {
+                        "name": "runner-chat-1",
+                        "resourceVersion": str(len(gets)),
+                    },
+                    "spec": {"lifecycle": {}},
+                }
+            puts.append(body)
+            if len(puts) == 1:
+                raise RuntimeError(
+                    f"k8s PUT {path} -> 409: b'the object has been modified'"
+                )
+            return body
+
+        with patch(
+            "open_webui.utils.skill_k8s_sandbox._ttl_seconds", return_value=600
+        ), patch(
+            "open_webui.utils.skill_k8s_sandbox._k8s", side_effect=k8s
+        ), patch(
+            "open_webui.utils.skill_k8s_sandbox.asyncio.sleep", AsyncMock()
+        ), patch(
+            "open_webui.utils.skill_k8s_sandbox.datetime"
+        ) as dt:
+            from datetime import datetime, timezone
+
+            dt.now.return_value = datetime(2026, 10, 14, 19, 16, 5, tzinfo=timezone.utc)
+            await hold_runner_for_skill("chat-1", 1800)
+        # The retry re-read the claim and wrote the hold on the fresh copy.
+        self.assertEqual(len(gets), 2)
+        self.assertEqual(len(puts), 2)
+        self.assertEqual(puts[1]["metadata"]["resourceVersion"], "2")
+        self.assertEqual(
+            puts[1]["spec"]["lifecycle"]["shutdownTime"], "2026-10-14T19:47:05Z"
+        )
+
+    async def test_hold_that_keeps_failing_is_logged_as_a_warning(self):
+        async def k8s(method, path, body=None, timeout=30):
+            if method == "GET":
+                return {"metadata": {"name": "runner-chat-1"}, "spec": {}}
+            raise RuntimeError(f"k8s PUT {path} -> 409: b'the object has been modified'")
+
+        with patch(
+            "open_webui.utils.skill_k8s_sandbox._k8s", side_effect=k8s
+        ), patch(
+            "open_webui.utils.skill_k8s_sandbox.asyncio.sleep", AsyncMock()
+        ), self.assertLogs("open_webui.utils.skill_k8s_sandbox", level="WARNING"):
+            await hold_runner_for_skill("chat-1", 1800)
+
 
 class RunnerResourceUsageTest(IsolatedAsyncioTestCase):
     def tearDown(self):

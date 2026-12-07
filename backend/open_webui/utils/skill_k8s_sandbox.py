@@ -17,6 +17,7 @@ import json
 import logging
 import math
 import os
+import random
 import re
 import ssl
 import subprocess
@@ -97,6 +98,8 @@ def _type_ttl(rtype: Optional[RunnerType]) -> int:
 
 # Past the skill's own exec HTTP wait (timeout + 15s) and a controller tick.
 RUNNER_HOLD_BUFFER_SEC = 60
+# Tries at writing a hold when skills started together write the same claim.
+RUNNER_HOLD_ATTEMPTS = 5
 
 
 def runner_hold_seconds(timeout: int, rtype: Optional[RunnerType] = None) -> int:
@@ -345,7 +348,11 @@ async def extend_claim_ttl(claim: dict, seconds: Optional[int] = None) -> dict:
     claim = dict(claim)
     spec = dict(claim.get("spec") or {})
     lifecycle = dict(spec.get("lifecycle") or {})
-    lifecycle["shutdownTime"] = shutdown.strftime("%Y-%m-%dT%H:%M:%SZ")
+    # Never earlier: a skill still running may hold the claim for longer.
+    # Both stamps are UTC to the second, so they order as text.
+    lifecycle["shutdownTime"] = max(
+        lifecycle.get("shutdownTime") or "", shutdown.strftime("%Y-%m-%dT%H:%M:%SZ")
+    )
     lifecycle["shutdownPolicy"] = "Delete"
     spec["lifecycle"] = lifecycle
     spec.pop("shutdownTime", None)
@@ -363,13 +370,23 @@ async def hold_runner_for_skill(
     """
     hold = runner_hold_seconds(timeout, rtype)
     runner_types.keep(chat_id, rtype, hold)
-    try:
-        claim = await get_claim(chat_id, rtype)
-        if not claim or claim.get("metadata", {}).get("deletionTimestamp"):
+    for attempt in range(1, RUNNER_HOLD_ATTEMPTS + 1):
+        try:
+            claim = await get_claim(chat_id, rtype)
+            if not claim or claim.get("metadata", {}).get("deletionTimestamp"):
+                return
+            await extend_claim_ttl(claim, seconds=hold)
             return
-        await extend_claim_ttl(claim, seconds=hold)
-    except Exception:
-        log.debug("extend runner hold failed", exc_info=True)
+        except Exception as exc:
+            # 409: something else wrote the claim since it was read, such as
+            # another skill of the same batch. Read it again and retry.
+            if "-> 409" in str(exc) and attempt < RUNNER_HOLD_ATTEMPTS:
+                await asyncio.sleep(random.uniform(0.05, 0.3) * attempt)
+                continue
+            log.warning(
+                "runner hold not set chat=%s hold=%ss", chat_id, hold, exc_info=True
+            )
+            return
 
 
 async def _delete_claim_named(name: str, uid: Optional[str] = None) -> None:
