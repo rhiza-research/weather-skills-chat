@@ -16,6 +16,7 @@
 - [[Live Chat Updates]]
 - [[Queued Messages]]
 - [[Chat Compaction]]
+- [[Chat Search]]
 - [[Notifications]]
 - [[Languages]]
 - [[Banners]]
