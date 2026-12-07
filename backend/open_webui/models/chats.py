@@ -12,7 +12,7 @@ from open_webui.env import SRC_LOG_LEVELS
 
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import BigInteger, Boolean, Column, String, Text, JSON
-from sqlalchemy import or_, func, select, and_, text
+from sqlalchemy import or_, func, select, and_, text, literal_column
 from sqlalchemy.sql import exists
 
 ####################
@@ -1440,6 +1440,96 @@ class ChatTable:
 
             # Validate and return chats
             return [ChatModel.model_validate(chat) for chat in all_chats]
+
+    def find_visible_chats(
+        self,
+        user_id: str,
+        organization_id: str,
+        search_text: str = "",
+        since: Optional[int] = None,
+        until: Optional[int] = None,
+        limit: int = 10,
+        exclude_id: Optional[str] = None,
+    ) -> list[dict]:
+        """Unarchived chats the user can see, each as
+        {id, title, created_at, updated_at, score}.
+
+        With text, the chats that match it as they do in
+        get_chats_by_user_id_and_search_text, best match first. Without, the
+        newest first. since and until (epoch seconds) keep the chats that were
+        in use in that span: updated at or after since, created by until.
+        """
+        search_text = search_text.strip()
+        in_span = []
+        if since is not None:
+            in_span.append(Chat.updated_at >= since)
+        if until is not None:
+            in_span.append(Chat.created_at <= until)
+
+        with get_db() as db:
+            indexed = db.bind.dialect.name == "postgresql"
+            if indexed or not search_text:
+                score = literal_column("0.0")
+                query = db.query(Chat.id, Chat.title, Chat.created_at, Chat.updated_at)
+                if search_text:
+                    tsv = literal_column("chat.search_tsv")
+                    tsquery = func.chat_search_query(search_text)
+                    # 1: divide by the log of the chat's length, so a long
+                    # chat does not win on size alone.
+                    score = func.ts_rank_cd(tsv, tsquery, 1)
+                    query = query.filter(tsv.op("@@")(tsquery)).order_by(score.desc())
+                rows = (
+                    query.add_columns(score.label("score"))
+                    .filter(
+                        _chat_visible_filter(user_id, organization_id),
+                        Chat.archived == False,
+                        Chat.id != (exclude_id or ""),
+                        *in_span,
+                    )
+                    .order_by(Chat.updated_at.desc())
+                    .limit(limit)
+                    .all()
+                )
+                return [
+                    {
+                        "id": row.id,
+                        "title": row.title,
+                        "created_at": row.created_at,
+                        "updated_at": row.updated_at,
+                        "score": float(row.score),
+                    }
+                    for row in rows
+                ]
+
+        # shortcut: sqlite has no index, so only the 50 newest matches are
+        # scored, by how often the text occurs. Postgres scores every match.
+        needle = search_text.lower()
+        ranked = []
+        for chat in self.get_chats_by_user_id_and_search_text(
+            user_id, needle, limit=50, organization_id=organization_id
+        ):
+            if (
+                chat.id == exclude_id
+                or (since is not None and chat.updated_at < since)
+                or (until is not None and chat.created_at > until)
+            ):
+                continue
+            messages = (chat.chat.get("history") or {}).get("messages") or {}
+            body = " ".join(
+                [chat.title or ""]
+                + [str(m.get("content") or "") for m in messages.values()]
+            ).lower()
+            ranked.append(
+                {
+                    "id": chat.id,
+                    "title": chat.title,
+                    "created_at": chat.created_at,
+                    "updated_at": chat.updated_at,
+                    "score": float(body.count(needle)),
+                }
+            )
+        ranked.sort(key=lambda chat: -chat["score"])
+        return ranked[:limit]
 
     def get_chats_by_folder_id_and_user_id(
         self, folder_id: str, user_id: str

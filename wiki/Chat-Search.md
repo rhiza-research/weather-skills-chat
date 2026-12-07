@@ -24,6 +24,10 @@ A chat with an unusually large amount of text is found only by its title and its
 
 `tag:` followed by a tag's name shows only the chats with that tag, and `tag:none` shows the chats with no tags. Typing `tag:` lists the user's tags to pick from. Tags and text can be combined: `tag:kenya rainfall` finds the chats tagged `kenya` that mention rainfall.
 
+## Search by the model
+
+The model can search and read the user's other chats with the tools on [[Built-in Tools#reading-other-chats]].
+
 ## With SQLite
 
 The matching above needs Postgres. On SQLite (see [[Deployment]]) the typed text is matched as one run of characters, anywhere in a title or message. `cast` finds "forecast", and `kenya rainfall` finds only chats where those two words appear together in that order. Search also gets slower as chats grow, because every chat is read on each search.

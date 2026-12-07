@@ -1028,6 +1028,253 @@ async def create_preference(
     )
 
 
+CHAT_SLICE_MAX_CHARS = 800_000
+
+
+def _user_zone(metadata: Optional[dict]):
+    """The timezone the user's browser reported, or UTC."""
+    from zoneinfo import ZoneInfo
+
+    name = _chat_timezone(metadata or {})
+    return ZoneInfo(name) if name else timezone.utc
+
+
+def _local_time(epoch, zone) -> str:
+    try:
+        return datetime.fromtimestamp(float(epoch), zone).strftime("%Y-%m-%d %H:%M")
+    except (TypeError, ValueError, OverflowError, OSError):
+        return "time unknown"
+
+
+def _span_end(value: str, zone, end_of_day: bool = False) -> Optional[int]:
+    """Epoch seconds for a date or a date and time the model gave, in the
+    user's timezone unless it names one. Raises ValueError."""
+    value = (value or "").strip()
+    if not value:
+        return None
+    stamp = datetime.fromisoformat(value)
+    if stamp.tzinfo is None:
+        stamp = stamp.replace(tzinfo=zone)
+    if end_of_day and len(value) == 10:
+        stamp = stamp.replace(hour=23, minute=59, second=59)
+    return int(stamp.timestamp())
+
+
+def _readable_chat(__user__, chat_id: str) -> Optional[dict]:
+    """The chat's stored JSON when the user may read it. A chat that is missing
+    and one the user may not read look the same to the model."""
+    if not _load_chat_access((__user__ or {}).get("id"), chat_id).readable:
+        return None
+    chat = Chats.get_chat_by_id(chat_id)
+    return chat.chat if chat else None
+
+
+def search_chats(
+    query: str = "",
+    since: str = "",
+    until: str = "",
+    limit: int = 10,
+    __user__=None,
+    __metadata__=None,
+    **_ignored,
+) -> str:
+    """List the user's other chats by text, by when they were in use, or both."""
+    user, org_id = _preference_actor(__user__, __metadata__)
+    if not user:
+        return "Cannot search chats without an authenticated user."
+    query = (query or "").strip()
+    zone = _user_zone(__metadata__)
+    try:
+        span = (_span_end(since, zone), _span_end(until, zone, end_of_day=True))
+    except ValueError:
+        return (
+            "since and until must be a date such as 2026-12-06 or a date and "
+            "time such as 2026-12-06T14:00."
+        )
+    chats = Chats.find_visible_chats(
+        user.id,
+        org_id,
+        query,
+        since=span[0],
+        until=span[1],
+        limit=max(1, min(int(limit or 10), 50)),
+        # This chat holds the query itself, in this tool call.
+        exclude_id=(__metadata__ or {}).get("chat_id"),
+    )
+    now = f"It is now {_local_time(time.time(), zone)} ({zone}); times below are in that timezone."
+    asked = " ".join(
+        part
+        for part in (
+            f"with every word of `{query}`" if query else "",
+            f"in use since {since}" if span[0] is not None else "",
+            f"until {until}" if span[1] is not None else "",
+        )
+        if part
+    )
+    if not chats:
+        hint = (
+            " Each word must start a word in the chat, so try fewer or shorter words."
+            if query
+            else ""
+        )
+        return f"{now}\nNo other chat {asked or 'found'}.{hint}"
+    lines = [
+        now,
+        f"{len(chats)} other chats {asked}".rstrip()
+        + (", best match first:" if query else ", most recently used first:"),
+    ]
+    for chat in chats:
+        lines.append(
+            "- "
+            + (f"score {chat['score']:.4f} | " if query else "")
+            + f"id {chat['id']} | created {_local_time(chat['created_at'], zone)}"
+            f" | last updated {_local_time(chat['updated_at'], zone)} | {chat['title']}"
+        )
+    lines.append(
+        "Call read_chat with an id to read a chat, or find_in_chat to see where "
+        "words are in it."
+    )
+    return "\n".join(lines)
+
+
+def find_in_chat(
+    chat_id: str, query: str, limit: int = 10, __user__=None, **_ignored
+) -> str:
+    """List the places in one chat that best match the query."""
+    from open_webui.utils.chat_transcript import find_places
+
+    chat = _readable_chat(__user__, chat_id)
+    if chat is None:
+        return "No chat with that id that you can read."
+    places = find_places(chat, query, limit=max(1, min(int(limit or 10), 50)))
+    if not places:
+        return f"None of the words of `{query}` are in that chat."
+    lines = [f"Places in the chat that match `{query}`, best first:"]
+    for place in places:
+        lines.append(
+            f"- score {place['score']} | message_id {place['message_id']} | offset"
+            f" {place['offset']} | {place['role']} | {place['time']}"
+        )
+        lines.append(f"  {place['snippet']}")
+    lines.append("Call read_chat with a message_id and offset to read around a place.")
+    return "\n".join(lines)
+
+
+def read_chat(
+    chat_id: str,
+    message_id: str = "",
+    offset: int = 0,
+    before: int = 2000,
+    after: int = 20000,
+    __user__=None,
+    **_ignored,
+) -> str:
+    """Return a chat's transcript, or the part of it around a place."""
+    from open_webui.utils.chat_transcript import read_slice
+
+    chat = _readable_chat(__user__, chat_id)
+    if chat is None:
+        return "No chat with that id that you can read."
+    before = max(0, min(int(before or 0), CHAT_SLICE_MAX_CHARS))
+    after = max(0, min(int(after or 0), CHAT_SLICE_MAX_CHARS - before))
+    text = read_slice(
+        chat, (message_id or "").strip() or None, int(offset or 0), before, after
+    )
+    if text is None:
+        return "That chat has no message with that id."
+    return f"Chat `{chat.get('title') or 'untitled'}`\n{text}"
+
+
+SEARCH_CHATS_SPEC = {
+    "name": "search_chats",
+    "description": (
+        "Find the user's other chats by text, by when they were used, or both. "
+        "Returns each chat's id, title, and created and last-updated times. With "
+        "a query, every word must start a word in the chat (`precip` finds "
+        "`precipitation`); best matches first. With no query, most recently used "
+        "first: add since/until for `what we did yesterday`. Archived chats are "
+        "excluded."
+    ),
+    "parameters": {
+        "type": "object",
+        "properties": {
+            "query": {
+                "type": "string",
+                "description": "Words to search for. Omit to list by time.",
+            },
+            "since": {
+                "type": "string",
+                "description": (
+                    "Used at or after this date (2026-12-06) or date-time "
+                    "(2026-12-06T14:00), in the user's timezone."
+                ),
+            },
+            "until": {
+                "type": "string",
+                "description": "Created by this. A date means through the end of that day.",
+            },
+            "limit": {"type": "integer", "description": "Default 10, max 50."},
+        },
+        "required": [],
+    },
+}
+
+
+FIND_IN_CHAT_SPEC = {
+    "name": "find_in_chat",
+    "description": (
+        "Find where words appear in one chat. Returns the best places, each with "
+        "a score, message_id, offset, author, time and surrounding text. A place "
+        "needs only one of the words."
+    ),
+    "parameters": {
+        "type": "object",
+        "properties": {
+            "chat_id": {"type": "string", "description": "Chat id from search_chats."},
+            "query": {"type": "string", "description": "Words to look for."},
+            "limit": {"type": "integer", "description": "Default 10, max 50."},
+        },
+        "required": ["chat_id", "query"],
+    },
+}
+
+
+READ_CHAT_SPEC = {
+    "name": "read_chat",
+    "description": (
+        "Read a chat as a transcript, from the start or around a message_id and "
+        "offset from find_in_chat. Images are omitted. The result ends with the "
+        "message_id and offset to continue from."
+    ),
+    "parameters": {
+        "type": "object",
+        "properties": {
+            "chat_id": {"type": "string", "description": "Chat id from search_chats."},
+            "message_id": {
+                "type": "string",
+                "description": "Message to read around. Omit to start at the beginning.",
+            },
+            "offset": {
+                "type": "integer",
+                "description": "Character offset in that message. Default 0.",
+            },
+            "before": {
+                "type": "integer",
+                "description": "Characters before the place. Default 2000.",
+            },
+            "after": {
+                "type": "integer",
+                "description": (
+                    "Characters after the place. Default 20000. before + after "
+                    "max 800000."
+                ),
+            },
+        },
+        "required": ["chat_id"],
+    },
+}
+
+
 LIST_PREFERENCES_SPEC = {
     "name": "list_preferences",
     "description": (
@@ -2664,6 +2911,9 @@ async def list_available_tools(
         ("secrets_page", "Link to the secrets page with a secret name already filled in."),
         ("list_preferences", "Read saved preferences for this organization."),
         ("create_preference", "Save a preference after the user agrees. Ask them first."),
+        ("search_chats", "Find the user's other chats by text or by when they were used; ids, times, scores."),
+        ("find_in_chat", "Find where words are inside one chat, best places first."),
+        ("read_chat", "Read a chat, or the part of it around a place."),
         ("copy_intermediate_result", "Copy a file/folder into or out of intermediate_results."),
         ("create_folder", "Create a folder in the chat artifact sandbox for organizing outputs."),
         ("list_artifacts", "List files/folders in the chat artifact sandbox."),
@@ -3407,6 +3657,11 @@ def get_builtin_tools(extra_params: dict) -> dict:
                 "delete_scheduled_task": _tool(
                     delete_scheduled_task, DELETE_SCHEDULED_TASK_SPEC
                 ),
+                # Not for a scheduled run: its result can be shared with an
+                # organization, and no one is present to see what it read.
+                "search_chats": _tool(search_chats, SEARCH_CHATS_SPEC),
+                "find_in_chat": _tool(find_in_chat, FIND_IN_CHAT_SPEC),
+                "read_chat": _tool(read_chat, READ_CHAT_SPEC),
             }
         )
     from open_webui.env import tool_runner_enabled
