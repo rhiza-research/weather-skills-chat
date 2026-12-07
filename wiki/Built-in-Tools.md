@@ -22,6 +22,9 @@ The others are always on, apart from those that need a chat feature such as web 
 | `secrets_page` | Give the user a link to the page where they enter a secret. The model never receives the value. See [[Secrets]]. |
 | `list_preferences` | Read the user's saved [[Preferences]]. |
 | `create_preference` | Save a new preference. The model is told to ask the user first. |
+| `search_chats` | Find the user's other chats by text, by when they were in use, or both. Each chat is listed with its id, its title, and when it was created and last updated, in the user's timezone. With text, it searches the same chats and matches the same way as [[Chat Search]], and lists the best matches first with a score. Without text, it lists the most recently used chats first, so the model can find "what we did yesterday". See [Reading other chats](#reading-other-chats). |
+| `find_in_chat` | List the places in one chat where words appear, best first: the message, how far into it, who wrote it, when, and the text around it. A place needs only one of the words; places with more of them score higher. |
+| `read_chat` | Read a chat as a transcript, from its start or around a place from `find_in_chat`. The model chooses how much to read before and after the place and can ask for the next part. Images are left out. |
 | `list_artifacts` | List the chat's files, or one folder of them. The model can limit how many folder levels are listed, and can ask which skills produced each image, HTML page, and Zarr store directly in the folder it lists. |
 | `read_artifact` | Send a file from the chat's files to the model. The user approves each read in a popup, unless the user has allowed it to read files (see below). Images are sent as images; other files are searched and matching text is added to the model's context. Folders and Zarr stores cannot be read this way. |
 | `create_folder` | Create a folder in the chat's files. |
@@ -35,6 +38,15 @@ The others are always on, apart from those that need a chat feature such as web 
 The chat's files are described on [[Chat Artifacts]].
 
 The scheduled task tools act as the user, so the model can change or delete only the tasks the user could change on the Scheduled tasks page. A scheduled task's run is not given these tools, so it cannot create, change, or delete scheduled tasks. Instead it has `report_task_result`, which records whether the run succeeded or failed, with a short summary and optionally an image from the chat's files for the task's picture. The results are described on [[Scheduled Tasks]].
+
+## Reading other chats
+
+With `search_chats`, `find_in_chat`, and `read_chat` the model can look up what was said in the user's earlier chats, for example to reuse a result or continue past work.
+
+- The tools act as the user. `search_chats` covers the chats [[Chat Search]] covers: the user's own chats in the chat's organization and the chats shared with it, except archived ones. `find_in_chat` and `read_chat` work on any chat the user can open, and treat any other chat as if it did not exist.
+- The chat the model is in is left out of `search_chats`.
+- What the model reads becomes part of the current chat's context. In a chat shared with an organization, the other members see what the model writes about it.
+- A scheduled task's run is not given these tools.
 
 ## Reading chat files
 
