@@ -310,15 +310,44 @@ class SwitchTest(IsolatedAsyncioTestCase):
         finally:
             k8s._catalog_cache = None
 
-    async def test_guidance_lists_sizes_and_the_current_one(self):
-        k8s.switch_runner_type("c1", MEDIUM, _catalog())
+    async def test_guidance_lists_sizes_and_the_starting_one(self):
         with patch(f"{K}.runner_catalog", AsyncMock(return_value=_catalog())):
-            text = await k8s.runner_sizes_guidance("c1", _catalog())
+            text = await k8s.runner_sizes_guidance(_catalog())
             self.assertIn("`large`", text)
             self.assertIn("needs the user's approval", text)
-            self.assertIn("This chat is on `medium`", text)
-            self.assertIsNone(await k8s.runner_sizes_guidance("c1", [STANDARD]))
-        self.assertIn("16 GiB", await k8s.runner_resources_guidance("c1"))
+            self.assertIn("starts on `standard`", text)
+            self.assertIsNone(await k8s.runner_sizes_guidance([STANDARD]))
+
+    async def test_a_switch_leaves_the_system_prompt_lines_unchanged(self):
+        # The lines sit ahead of the conversation in the prompt, so a change
+        # in them makes the provider re-read the whole chat uncached.
+        async def lines():
+            return await k8s.runner_resources_guidance(), await k8s.runner_sizes_guidance(_catalog())
+
+        with patch(f"{K}.runner_catalog", AsyncMock(return_value=_catalog())):
+            before = await lines()
+            k8s.switch_runner_type("c1", MEDIUM, _catalog())
+            self.assertEqual(await lines(), before)
+        self.assertIn("8 CPU cores and 8 GiB", before[0])
+
+    async def _run_skill(self, rtype):
+        info = {"pod_name": "p", "pod_ip": "10.0.0.1", "rtype": rtype}
+
+        async def ensure(chat_id, *, emitter=None, take=False):
+            if take:
+                k8s._take_runner(chat_id, info)
+            return info
+
+        with patch(f"{K}.ensure_runner", side_effect=ensure), patch(
+            f"{K}._run_skill_with_runner", AsyncMock(return_value={"ok": True})
+        ):
+            return await k8s.run_skill_on_runner(
+                chat_id="c1", skill_dir=Path("/x"), script_path=Path("/x/s.py"), args=[], env={}, timeout=30
+            )
+
+    async def test_a_skill_result_names_a_size_other_than_the_starting_one(self):
+        self.assertEqual((await self._run_skill(MEDIUM))["runner_size"], "medium")
+        self.assertNotIn("runner_size", await self._run_skill(None))
 
 
 class RequestToolRunnerTest(IsolatedAsyncioTestCase):
@@ -512,7 +541,7 @@ class CatalogWithoutListTest(IsolatedAsyncioTestCase):
 
         with patch(f"{K}._k8s", AsyncMock(side_effect=answer)):
             sizes = await k8s.runner_catalog()
-            text = await k8s.runner_resources_guidance("c1")
+            text = await k8s.runner_resources_guidance()
         self.assertEqual([t.type for t in sizes], ["standard"])
         self.assertIn("8 CPU cores and 8 GiB", text)
         self.assertEqual(k8s._catalog_cache[1], k8s.RUNNER_LIMITS_RETRY_SEC)

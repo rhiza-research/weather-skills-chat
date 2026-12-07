@@ -436,8 +436,12 @@ RUNNER_FAILURE_GUIDANCE = (
     "the call: first simply retry the same call, and only lower the amount of "
     "work if it fails again."
 )
-# Also added to the system prompt, with the limits read from the runner's
-# SandboxTemplate (runner_resources_guidance), so it follows the infra chart.
+# Also added to the system prompt, with the limits of the size a chat starts
+# on, read from its SandboxTemplate (runner_resources_guidance), so it follows
+# the infra chart. The system prompt never follows a chat's switch to another
+# size: it sits ahead of the conversation, so a change in it makes the provider
+# re-read the whole chat uncached. The model learns of a switch in order, from
+# request_tool_runner's result and from `runner_size` on skill results.
 RUNNER_RESOURCES_GUIDANCE = (
     "The tool runner has {cpus} and {memory} of memory, shared by all tool "
     "calls running at once. Please split and/or parallelize work as "
@@ -451,14 +455,16 @@ RUNNER_OOM_LARGER_HINT = (
 )
 # Added to the system prompt when the chat can switch sizes.
 RUNNER_SIZES_GUIDANCE = (
-    "Tool runner sizes this chat can use: {sizes}. This chat is on {current}. "
-    "When work needs more memory or CPU than this runner has, for example "
+    "Tool runner sizes this chat can use: {sizes}. The chat starts on "
+    "{default}, the size with the limits above. "
+    "When work needs more memory or CPU than its runner has, for example "
     "after a skill ran out of memory and the work cannot be split, call "
     "request_tool_runner to switch, by itself and before the skills that "
     "need it. Sizes marked as needing approval ask the user first and can "
     "take a few minutes to start. Switch back to a smaller size once the "
     "heavy work is done. The chat returns to {default} on its own after its "
-    "runner idles out."
+    "runner idles out, and the user can switch sizes too: a skill that ran on "
+    "another size than {default} names it in its result's `runner_size`."
 )
 RUNTIME_PROBE_TIMEOUT_SEC = 2
 # A start that failed this recently is returned to new callers instead of
@@ -613,14 +619,14 @@ def _limits_text(cpus: float, memory: float) -> str:
     )
 
 
-async def runner_resources_guidance(chat_id: Optional[str] = None) -> Optional[str]:
-    """The system-prompt line with the chat's runner CPU and memory limits.
+async def runner_resources_guidance() -> Optional[str]:
+    """The system-prompt line with the CPU and memory limits of the size chats start on.
 
     Read from the size catalog, so it matches what the infra chart deploys in
-    each environment, and follows a switch to another size. None (no line)
-    when the limits cannot be read.
+    each environment. The same for every chat, whatever size it is on now.
+    None (no line) when the limits cannot be read.
     """
-    rtype = effective_runner_type(chat_id, await runner_catalog())
+    rtype = default_runner_type(await runner_catalog())
     if rtype.cpus and rtype.memory_gib:
         return _limits_text(rtype.cpus, rtype.memory_gib)
     return None
@@ -768,16 +774,13 @@ def _size_line(rtype: RunnerType) -> str:
     return text
 
 
-async def runner_sizes_guidance(chat_id: Optional[str], allowed: list[RunnerType]) -> Optional[str]:
-    """The system-prompt line listing the sizes this chat can switch to, or None for one size."""
+async def runner_sizes_guidance(allowed: list[RunnerType]) -> Optional[str]:
+    """The system-prompt line listing the sizes a chat can switch to, or None for one size."""
     if len(allowed) < 2:
         return None
-    catalog = await runner_catalog()
-    current = effective_runner_type(chat_id, catalog)
     return RUNNER_SIZES_GUIDANCE.format(
         sizes="; ".join(_size_line(t) for t in allowed),
-        current=f"`{current.type}`",
-        default=f"`{default_runner_type(catalog).type}`",
+        default=f"`{default_runner_type(await runner_catalog()).type}`",
     )
 
 
@@ -2221,6 +2224,9 @@ async def run_skill_on_runner(
         )
     finally:
         _give_back_runner(chat_id, info)
+    if info.get("rtype") is not None:
+        # In the result, not the system prompt: see RUNNER_RESOURCES_GUIDANCE.
+        result["runner_size"] = info["rtype"].type
     usage = result.get(TOOL_RESOURCE_USAGE_KEY)
     if usage:
         _last_skill_usage[chat_id] = {
