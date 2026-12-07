@@ -342,8 +342,8 @@ def _first_model_id(*model_lists: Optional[str]) -> Optional[str]:
     return None
 
 
-async def _use_task_runner_size(automation, chat_id: str) -> None:
-    """Put the run's chat on the task's tool runner size.
+async def _task_runner_type(automation):
+    """The tool runner size the task names, or None for the default.
 
     Choosing the size on the task counts as the approval a chat asks for.
     A size the organization can no longer use leaves the default.
@@ -351,14 +351,10 @@ async def _use_task_runner_size(automation, chat_id: str) -> None:
     from open_webui.env import tool_runner_enabled
 
     if not automation.runner_type or not tool_runner_enabled():
-        return
+        return None
     try:
         from open_webui.utils.runner_types import find
-        from open_webui.utils.skill_k8s_sandbox import (
-            runner_catalog,
-            runner_types_for_org,
-            switch_runner_type,
-        )
+        from open_webui.utils.skill_k8s_sandbox import runner_types_for_org
 
         rtype = find(await runner_types_for_org(automation.organization_id), automation.runner_type)
         if rtype is None:
@@ -367,10 +363,10 @@ async def _use_task_runner_size(automation, chat_id: str) -> None:
                 automation.id,
                 automation.runner_type,
             )
-            return
-        switch_runner_type(chat_id, rtype, await runner_catalog())
+        return rtype
     except Exception:
         log.warning("could not set the runner size for task %s", automation.id, exc_info=True)
+        return None
 
 
 async def execute_automation(
@@ -425,6 +421,21 @@ async def execute_automation(
     features = automation.features if isinstance(automation.features, dict) else {}
     prompt = automation.prompt + readable_files_note(features)
     user_message = _new_message("user", prompt)
+    rtype = await _task_runner_type(automation)
+    if rtype is not None:
+        from open_webui.utils.chat_turns import RUNNER_SIZE_KEY, runner_size_note
+        from open_webui.utils.skill_k8s_sandbox import (
+            runner_catalog,
+            switch_runner_type,
+            switched_size_line,
+        )
+
+        # The run's first message tells the model its size, as a chat's does
+        # after a switch (chat_turns.messages_for_model).
+        size = switched_size_line(rtype)
+        if size:
+            user_message[RUNNER_SIZE_KEY] = size
+            prompt = f"{prompt}\n\n{runner_size_note(None, size)}"
     assistant = _new_message("assistant", "", model_id)
     assistant["parentId"] = user_message["id"]
     user_message["childrenIds"] = [assistant["id"]]
@@ -456,7 +467,8 @@ async def execute_automation(
             raise ValueError("Failed to create chat")
         run = AutomationRuns.update_run(run.id, chat_id=chat.id)
         await notify_run(automation, run)
-        await _use_task_runner_size(automation, chat.id)
+        if rtype is not None:
+            switch_runner_type(chat.id, rtype, await runner_catalog())
 
         notify_ids = [owner_id]
         if automation.visibility == "organization" and automation.organization_id:

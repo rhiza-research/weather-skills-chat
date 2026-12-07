@@ -1435,13 +1435,12 @@ async def process_chat_payload(request, form_data, user, metadata, model):
 
                         hints.append(RUNNER_FAILURE_GUIDANCE)
                         chat_id = metadata.get("chat_id")
-                        resources = await runner_resources_guidance(chat_id)
+                        resources = await runner_resources_guidance()
                         if resources:
                             hints.append(resources)
                         if chat_id and chat_id != "local":
                             try:
                                 sizes = await runner_sizes_guidance(
-                                    chat_id,
                                     await runner_types_for_org(
                                         metadata.get("organization_id")
                                     ),
