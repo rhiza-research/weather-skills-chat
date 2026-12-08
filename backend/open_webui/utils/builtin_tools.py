@@ -1028,7 +1028,7 @@ async def create_preference(
     )
 
 
-CHAT_SLICE_MAX_CHARS = 800_000
+CHAT_SLICE_MAX_CHARS = 100_000
 
 
 def _user_zone(metadata: Optional[dict]):
@@ -1266,7 +1266,7 @@ READ_CHAT_SPEC = {
                 "type": "integer",
                 "description": (
                     "Characters after the place. Default 20000. before + after "
-                    "max 800000."
+                    "max 100000."
                 ),
             },
         },
