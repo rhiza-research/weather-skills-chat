@@ -283,9 +283,17 @@
 	});
 
 	const scrollWindow = () => cur && place();
+
+	// A press outside the graph and its popover unpins it; the svg's own click handles inside.
+	const pressWindow = (ev: PointerEvent) => {
+		const t = ev.target as Node;
+		if (!pin || svgEl?.contains(t) || popEl?.contains(t)) return;
+		pin = null;
+		hideNow();
+	};
 </script>
 
-<svelte:window on:scroll|capture={scrollWindow} />
+<svelte:window on:scroll|capture={scrollWindow} on:pointerdown|capture={pressWindow} />
 
 <div class="flex flex-col min-w-0 {fill ? 'h-full min-h-0' : ''}">
 	<div class="flex items-center justify-between gap-2 mb-1 min-h-5">
