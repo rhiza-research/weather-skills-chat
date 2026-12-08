@@ -229,6 +229,7 @@ async def _stream_automation_chat(
     tool_ids: Optional[list[str]],
     features: dict,
     organization_id: Optional[str] = None,
+    organization_name: Optional[str] = None,
     timeout_s: Optional[float] = None,
 ) -> bool:
     """Run the chat middleware + streaming tool loop for an automation chat.
@@ -267,6 +268,7 @@ async def _stream_automation_chat(
         "headless": True,
         "automation_run_id": run_id,
         "organization_id": organization_id,
+        "organization_name": organization_name,
         "usage_source": "automation",
     }
     request.state.metadata = metadata
@@ -389,13 +391,12 @@ async def execute_automation(
     if not user:
         raise ValueError("Automation owner not found")
 
+    from open_webui.models.organizations import Organizations
+
+    org_id = automation.organization_id or owner_id
+    org = Organizations.get_organization_by_id(org_id)
     model_id = automation.model
     if not model_id:
-        from open_webui.models.organizations import Organizations
-
-        org = Organizations.get_organization_by_id(
-            automation.organization_id or owner_id
-        )
         model_id = _first_model_id(
             org and org.default_models, request.app.state.config.DEFAULT_MODELS
         )
@@ -406,7 +407,6 @@ async def execute_automation(
     if not BYPASS_MODEL_ACCESS_CONTROL and user.role == "user":
         check_model_access(user, model)
 
-    org_id = automation.organization_id or owner_id
     try:
         check_usage_caps(org_id, owner_id)
     except UsageLimitExceeded as e:
@@ -502,6 +502,7 @@ async def execute_automation(
                     tool_ids=tool_ids,
                     features=features,
                     organization_id=org_id,
+                    organization_name=org.name if org else None,
                     timeout_s=timeout_minutes * 60,
                 )
                 await notify_run(automation, finish_run(run.id, stopped=stopped))
