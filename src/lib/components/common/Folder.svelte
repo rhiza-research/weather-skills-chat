@@ -9,7 +9,6 @@
 	import Collapsible from './Collapsible.svelte';
 	import Tooltip from './Tooltip.svelte';
 	import Plus from '../icons/Plus.svelte';
-	import DropLine from './DropLine.svelte';
 	import { dropTarget } from '$lib/stores';
 
 	export let open = true;
@@ -24,8 +23,6 @@
 	export let onAdd: null | Function = null;
 
 	export let dragAndDrop = true;
-	/** Mark the top of this list as where a chat dropped on it, or on a section holding it, lands. */
-	export let dropLine = false;
 
 	export let className = '';
 
@@ -204,9 +201,6 @@
 			</div>
 
 			<div slot="content" class="w-full">
-				{#if dropLine && $dropTarget?.el.contains(folderElement)}
-					<DropLine />
-				{/if}
 				<slot></slot>
 			</div>
 		</Collapsible>

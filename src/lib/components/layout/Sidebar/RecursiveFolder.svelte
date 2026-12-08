@@ -11,7 +11,6 @@
 	import ChevronRight from '../../icons/ChevronRight.svelte';
 	import Collapsible from '../../common/Collapsible.svelte';
 	import DragGhost from '$lib/components/common/DragGhost.svelte';
-	import DropLine from '$lib/components/common/DropLine.svelte';
 
 	import FolderOpen from '$lib/components/icons/FolderOpen.svelte';
 	import EllipsisHorizontal from '$lib/components/icons/EllipsisHorizontal.svelte';
@@ -512,10 +511,6 @@
 								}}
 							/>
 						{/each}
-					{/if}
-
-					{#if $dropTarget?.el === folderElement}
-						<DropLine />
 					{/if}
 
 					{#if folders[folderId].items?.chats}

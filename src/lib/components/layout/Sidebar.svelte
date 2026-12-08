@@ -890,7 +890,6 @@
 					<div class="flex flex-col space-y-1 rounded-xl">
 						<Folder
 							className=""
-							dropLine
 							bind:open={showPinnedChat}
 							on:change={(e) => {
 								localStorage.setItem('showPinnedChat', e.detail);
@@ -990,7 +989,6 @@
 							{#each groupChatsByTimeRange(privateChats) as group, groupIdx (group.time_range)}
 								<Folder
 									className={groupIdx === 0 ? '' : 'pt-3'}
-									dropLine={groupIdx === 0}
 									name={$i18n.t(group.time_range)}
 									open={isTimeRangeOpen('private', group.time_range)}
 									dragAndDrop={false}
@@ -1111,7 +1109,6 @@
 							<div class="flex flex-col space-y-1 rounded-xl">
 								<Folder
 									className=""
-									dropLine
 									name={$i18n.t('Pinned')}
 									on:drop={async (e) => {
 										const { type, id, item } = e.detail;
@@ -1189,7 +1186,6 @@
 									{#each groupChatsByTimeRange(teamChats) as group, groupIdx (group.time_range)}
 										<Folder
 											className={groupIdx === 0 ? '' : 'pt-3'}
-											dropLine={groupIdx === 0}
 											name={$i18n.t(group.time_range)}
 											open={isTimeRangeOpen('team', group.time_range)}
 											dragAndDrop={false}
