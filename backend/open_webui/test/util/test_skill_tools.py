@@ -115,6 +115,7 @@ class SkillToolsTest(unittest.TestCase):
         params = tools_dict[RUN_SKILL]["spec"]["parameters"]
         self.assertEqual(list(params["properties"]), ["skill", "argv"])
         self.assertEqual(params["required"], ["skill"])
+        self.assertEqual(params["properties"]["skill"]["enum"], ["imerg_fetch", "plot", "standardize_anomaly"])
 
     def test_depends_on_a_skill_name_waits_for_that_run_skill_call(self):
         calls = [("run_skill", {"skill": "select"}), ("run_skill", {"skill": "label_group"})]

@@ -90,7 +90,7 @@ def add_skill_tools(tools_dict: dict, messages: list[dict] = ()) -> set[str]:
         "parameters": {
             **params,
             "properties": {
-                "skill": {"type": "string", "description": "Skill name, e.g. 'plot'"},
+                "skill": {"type": "string", "enum": sorted(skills), "description": "Skill name, e.g. 'plot'"},
                 **(params.get("properties") or {}),
             },
             "required": ["skill", *(params.get("required") or [])],
