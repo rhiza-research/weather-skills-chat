@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import time
 import unittest
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
@@ -166,6 +167,26 @@ class SendHookTest(unittest.IsolatedAsyncioTestCase):
     async def test_a_task_call_leaves_the_chats_timer_alone(self):
         restart = await self._send(_call(reply_usage=None))
         restart.assert_not_called()
+
+
+
+class IsWarmTest(unittest.TestCase):
+    def setUp(self):
+        p = patch.dict(cache_keepalive._last_calls, clear=True)
+        p.start()
+        self.addCleanup(p.stop)
+        self.call = SimpleNamespace(reply_usage={**USAGE, "model_id": "opus"})
+
+    def test_a_call_to_the_same_model_within_the_cache_lifetime_is_warm(self):
+        cache_keepalive._last_calls["chat-1"] = [self.call, time.monotonic()]
+        self.assertTrue(cache_keepalive.is_warm("chat-1", "opus"))
+
+    def test_another_model_or_an_expired_cache_is_not(self):
+        cache_keepalive._last_calls["chat-1"] = [self.call, time.monotonic()]
+        self.assertFalse(cache_keepalive.is_warm("chat-1", "sonnet"))
+        cache_keepalive._last_calls["chat-1"] = [self.call, time.monotonic() - 300]
+        self.assertFalse(cache_keepalive.is_warm("chat-1", "opus"))
+        self.assertFalse(cache_keepalive.is_warm(None, "opus"))
 
 
 if __name__ == "__main__":

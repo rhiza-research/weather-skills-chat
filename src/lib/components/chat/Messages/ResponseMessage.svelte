@@ -68,6 +68,7 @@
 			action: string;
 			description: string;
 			elapsed?: number;
+			cached?: boolean;
 			urls?: string[];
 			query?: string;
 		}[];
@@ -76,6 +77,7 @@
 			action: string;
 			description: string;
 			elapsed?: number;
+			cached?: boolean;
 			urls?: string[];
 			query?: string;
 		};
@@ -155,7 +157,9 @@
 		messageStatus?.action === 'waiting_response' && !messageStatus.done
 			? (contextShown(history)?.used ?? 0)
 			: null;
-	$: slow = context !== null && (messageStatus?.elapsed ?? 0) >= slowWaitSeconds(context);
+	$: slow =
+		context !== null &&
+		(messageStatus?.elapsed ?? 0) >= slowWaitSeconds(context, messageStatus?.cached);
 	$: latestStatus = slow
 		? {
 				...messageStatus,

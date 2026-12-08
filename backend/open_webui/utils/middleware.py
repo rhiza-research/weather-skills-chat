@@ -55,6 +55,7 @@ from open_webui.utils.task import (
     tools_function_calling_generation_template,
 )
 from open_webui.utils.model_messages import tool_result_for_chat
+from open_webui.utils import cache_keepalive
 from open_webui.utils.chat_compaction import ContextBudget
 from open_webui.utils.misc import (
     deep_update,
@@ -294,12 +295,15 @@ def tool_call_files_for_display(
 class WaitingResponseHeartbeat:
     """Periodic status events so the UI shows the model is still being waited on."""
 
-    def __init__(self, event_emitter):
+    def __init__(self, event_emitter, chat_id=None, model_id=None):
         self.event_emitter = event_emitter
+        self.chat_id = chat_id
+        self.model_id = model_id
         self._task = None
         self._started_at = None
         self._active = False
         self._cleared = False
+        self._cached = False
 
     async def start(self):
         await self.stop(clear=False)
@@ -308,6 +312,8 @@ class WaitingResponseHeartbeat:
         self._started_at = time.time()
         self._active = True
         self._cleared = False
+        # Read before the call starts, which records itself as the chat's last.
+        self._cached = cache_keepalive.is_warm(self.chat_id, self.model_id)
         await self._emit(done=False)
         self._task = asyncio.create_task(self._loop())
 
@@ -348,8 +354,10 @@ class WaitingResponseHeartbeat:
                 "description": "Waiting for model…",
                 "done": False,
             }
-        # The page tells the person when this runs longer than expected.
+        # The page tells the person when this runs longer than expected, which
+        # is sooner when the prompt should come from the provider's cache.
         data["elapsed"] = elapsed
+        data["cached"] = self._cached
         try:
             await self.event_emitter({"type": "status", "data": data})
         except Exception:
@@ -1962,7 +1970,9 @@ async def process_chat_response(
         task_id = str(uuid4())  # Create a unique task ID.
         model_id = form_data.get("model", "")
         if waiting_heartbeat is None:
-            waiting_heartbeat = WaitingResponseHeartbeat(event_emitter)
+            waiting_heartbeat = WaitingResponseHeartbeat(
+                event_emitter, metadata.get("chat_id"), model_id
+            )
 
         filter_functions, saved_message = await asyncio.to_thread(
             start_chat_response,
@@ -2438,7 +2448,9 @@ async def process_chat_response(
                     stream_events_seen = 0
                     heartbeat = waiting_heartbeat
                     if heartbeat is None:
-                        heartbeat = WaitingResponseHeartbeat(event_emitter)
+                        heartbeat = WaitingResponseHeartbeat(
+                            event_emitter, metadata.get("chat_id"), model_id
+                        )
                     if not heartbeat.is_active:
                         log_timing(
                             "waiting_response_heartbeat_start",

@@ -6,10 +6,14 @@ export const COMPACT_RETRY_TOKENS = 400_000;
 
 /**
  * Seconds a model call may wait for its first token before the page calls it
- * slow: 10 per 100k tokens of context, at least 20. Based on production
- * timings in Langfuse, where nearly every cached call starts sooner.
+ * slow, a quarter sooner than production timings in Langfuse suggest. A
+ * prompt read from the provider's cache starts much sooner, so it gets half as
+ * long: 3.75 s per 100k tokens of context and at least 7.5, against 7.5 s and
+ * at least 15.
  */
-export const slowWaitSeconds = (contextUsed = 0) => Math.max(20, contextUsed / 10_000);
+export const slowWaitSeconds = (contextUsed = 0, cached = false) =>
+	0.75 *
+	(cached ? Math.max(10, contextUsed / 20_000) : Math.max(20, contextUsed / 10_000));
 
 export type CompactionStep = 'sending' | 'waiting' | 'receiving';
 

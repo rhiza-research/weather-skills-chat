@@ -1462,7 +1462,11 @@ async def chat_completion(
             chat_id=job_metadata.get("chat_id"),
             message_id=job_metadata.get("message_id"),
         )
-        waiting_heartbeat = WaitingResponseHeartbeat(get_event_emitter(job_metadata))
+        waiting_heartbeat = WaitingResponseHeartbeat(
+            get_event_emitter(job_metadata),
+            job_metadata.get("chat_id"),
+            job_form_data.get("model"),
+        )
         try:
             if LANGFUSE_ENABLED:
                 begin_chat_trace(

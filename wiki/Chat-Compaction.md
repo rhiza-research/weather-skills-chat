@@ -25,7 +25,7 @@ If compaction fails, or does not finish in time, the line goes away, an error is
 
 ## Slow replies
 
-When the model takes longer than expected to respond, the line under the reply says **Your request is taking longer than expected**, with a **Cancel** button that stops the reply. This can happen at any point in a reply, in a chat of any size. How long counts as expected grows with the chat, since the model takes longer to read a long one.
+When the model takes longer than expected to respond, the line under the reply says **Your request is taking longer than expected**, with a **Cancel** button that stops the reply. This can happen at any point in a reply, in a chat of any size. How long counts as expected grows with the chat, since the model takes longer to read a long one. It is half as long when the model should still have the chat in its cache from the last few minutes, since it then starts much sooner.
 
 In a chat over 400k tokens, when the reply has not started yet, **Compact and retry** also appears: it stops the reply, compacts the chat up to the previous reply, and sends the request again.
 
