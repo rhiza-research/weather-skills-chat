@@ -108,3 +108,23 @@ test('a pinned chat with no folder shows under Pinned and in the chat list', () 
 	expect(next.chats.map((item) => item.id)).toEqual(['mine', 'keep']);
 	expect(next.pinnedChats.map((item) => item.id)).toEqual(['mine']);
 });
+
+test('a scheduled-task run chat stays out of the chat list, pinned or not', () => {
+	const run = row('run', { automation_id: 'task-1', updated_at: 200 });
+	const next = applyChatListRow(run, [row('keep')], [], { organizationId: orgA, folderId: null });
+	expect(next.chats.map((item) => item.id)).toEqual(['keep']);
+
+	const pinned = applyChatListRow({ ...run, pinned: true }, [row('keep')], [], {
+		organizationId: orgA,
+		folderId: null
+	});
+	expect(pinned.chats.map((item) => item.id)).toEqual(['keep']);
+	expect(pinned.pinnedChats.map((item) => item.id)).toEqual(['run']);
+
+	const unpinned = applyChatListRow({ ...run, pinned: false }, [row('keep')], pinned.pinnedChats, {
+		organizationId: orgA,
+		folderId: null
+	});
+	expect(unpinned.chats.map((item) => item.id)).toEqual(['keep']);
+	expect(unpinned.pinnedChats).toEqual([]);
+});

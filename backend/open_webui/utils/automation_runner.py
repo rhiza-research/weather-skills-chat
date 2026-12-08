@@ -462,6 +462,7 @@ async def execute_automation(
                 organization_id=automation.organization_id,
                 visibility=automation.visibility,
             ),
+            automation_id=automation.id,
         )
         if not chat:
             raise ValueError("Failed to create chat")

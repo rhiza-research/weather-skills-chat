@@ -42,6 +42,8 @@ Tasks are sorted by most recent run by default. The sort button in the section's
 
 Clicking a task opens the chat of its latest run. A task that has never run opens its page.
 
+The chats that runs create are left out of the sidebar's chat list, so they do not bury other chats. The arrow beside a task shows its five most recent runs' chats beneath it, by date unless renamed, with the same menu as any chat in the sidebar, and they change as runs start and finish. A run chat can be pinned, and then also shows among the pinned chats. Run chats are still found by [[Chat Search]], still listed with archived chats once archived, and still shown in a folder they are moved into. An archived run chat is left out of its task's list. Every run is listed on the task's page. A run chat stays private when it was made while the task was private, so after the task is shared, other members see that run without its chat.
+
 A dot beside a task shows its latest run:
 
 | Dot | Meaning |
@@ -74,7 +76,7 @@ A run starts on schedule, or when someone presses Run now.
 
 1. A scheduled run acts as the task's owner. A manual run acts as the person who pressed Run now.
 2. The run checks that this person may use the model and is under the spending limits on [[Usage and Spending Caps]]. If not, no chat is created.
-3. The run creates a new chat for that person in the task's organization, with the task's visibility. The chat is titled with the task's name and the date. When the task is shared, every member sees the new chat appear.
+3. The run creates a new chat for that person in the task's organization, with the task's visibility. The chat is titled with the task's name and the date. It is listed under its task in the sidebar, as described in [In the sidebar](#in-the-sidebar).
 4. The prompt is sent with the task's tools and features. Skills in that run use the chat's [[Tool Runner]] when runners are on. No one is present to answer follow-up questions from the model.
 5. The run is recorded with its result and a link to its chat.
 
@@ -103,4 +105,4 @@ A scheduled task can have a picture, shown on its page, on the Scheduled tasks p
 - View and run a scheduled task: its owner, and every member of the organization when the task is shared.
 - Edit and delete a scheduled task: its owner, and the organization's admins when the task is shared.
 
-Deleting a scheduled task also deletes its run history and stops its schedule.
+Deleting a scheduled task also deletes its run history and stops its schedule. Its run chats are archived, including those of members who pressed Run now, and can be found in the archived chats.

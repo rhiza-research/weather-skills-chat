@@ -803,7 +803,7 @@
 				: ''}"
 		>
 			{#if !search}
-				<ScheduledTasks />
+				<ScheduledTasks isPersonal={isPersonalOrg} on:change={initChatList} />
 			{/if}
 
 			<Folder

@@ -17,6 +17,7 @@ from open_webui.models.automations import (
     Automations,
     AutomationUserStates,
 )
+from open_webui.models.chats import ChatForm, Chats
 from open_webui.routers import automations as router
 from open_webui.utils import automation_runner, automation_scheduler
 
@@ -120,6 +121,107 @@ class ListForSidebarTest(_Tasks):
         AutomationUserStates.set_state(self.owner, task.id, pinned=False)
         Automations.delete_automation(task.id)
         self.assertEqual(AutomationUserStates.get_states(self.owner, [task.id]), {})
+
+
+class RunChatsTest(_Tasks, unittest.IsolatedAsyncioTestCase):
+    """Run chats leave the chat list and are listed under their task."""
+
+    def _chat(self, title, automation_id=None):
+        chat = Chats.insert_new_chat(
+            self.owner,
+            ChatForm(
+                chat={"title": title, "messages": []},
+                organization_id=self.org,
+                visibility="organization",
+            ),
+            automation_id=automation_id,
+        )
+        self.addCleanup(Chats.delete_chat_by_id, chat.id)
+        return chat
+
+    def _run_chat(self, task, title):
+        """A chat made by a run of the task, as the runner makes it."""
+        chat = self._chat(title, automation_id=task.id)
+        AutomationRuns.insert_run(task.id, status="success", chat_id=chat.id)
+        return chat
+
+    def _listed(self, user_id):
+        return [
+            c.id
+            for c in Chats.get_chat_title_id_list_by_user_id(
+                user_id, organization_id=self.org
+            )
+        ]
+
+    def test_run_chats_leave_the_chat_list(self):
+        task = self._task()
+        plain = self._chat("Plain chat")
+        run_chat = self._run_chat(task, "Daily map run")
+
+        for user_id in (self.owner, self.member):
+            self.assertEqual(self._listed(user_id), [plain.id])
+        found = Chats.get_chats_by_user_id_and_search_text(
+            self.owner, "daily map run", organization_id=self.org
+        )
+        self.assertEqual([c.id for c in found], [run_chat.id])
+
+    def test_a_pinned_run_chat_stays_pinned(self):
+        task = self._task()
+        run_chat = self._run_chat(task, "Pinned run")
+        Chats.set_chat_pinned(run_chat.id, self.owner, True)
+        pinned = Chats.get_pinned_chats_by_user_id(self.owner, organization_id=self.org)
+        self.assertEqual([c.id for c in pinned], [run_chat.id])
+
+    def test_deleting_a_task_archives_its_run_chats(self):
+        task = Automations.insert_new_automation(
+            self.owner, AutomationForm(name="Gone", prompt="p", organization_id=self.org)
+        )
+        plain = self._chat("Plain chat")
+        run_chat = self._run_chat(task, "Orphan run")
+        Automations.delete_automation(task.id)
+        self.assertTrue(Chats.get_chat_by_id(run_chat.id).archived)
+        # Unarchived, it is an ordinary chat again.
+        self.assertIsNone(Chats.get_chat_by_id(run_chat.id).automation_id)
+        self.assertFalse(Chats.get_chat_by_id(plain.id).archived)
+        self.assertEqual(self._listed(self.owner), [plain.id])
+
+    async def test_recent_runs_carry_their_chat(self):
+        task = self._task()
+        chats = [self._chat(f"Run {i}") for i in range(3)]
+        for i, chat in enumerate(chats):
+            run = AutomationRuns.insert_run(task.id, status="success", chat_id=chat.id)
+            with get_db() as db:
+                db.query(AutomationRun).filter_by(id=run.id).update(
+                    {"started_at": run.started_at + i}
+                )
+                db.commit()
+        Chats.toggle_chat_archive_by_id(chats[0].id)
+
+        runs = await router.list_runs(task.id, limit=2, user=self._user(self.member))
+
+        self.assertEqual([r.chat_id for r in runs], [chats[2].id, chats[1].id])
+        self.assertEqual(runs[0].chat_title, "Run 2")
+        self.assertEqual(runs[0].chat_user_id, self.owner)
+        self.assertEqual(runs[0].chat_visibility, "organization")
+        self.assertFalse(runs[0].chat_archived)
+        everything = await router.list_runs(task.id, limit=50, user=self._user(self.owner))
+        self.assertTrue(everything[-1].chat_archived)
+
+
+    async def test_runs_hide_chats_the_viewer_cannot_read(self):
+        task = self._task()
+        private = Chats.insert_new_chat(
+            self.owner,
+            ChatForm(chat={"title": "From when it was private"}, organization_id=self.org),
+        )
+        self.addCleanup(Chats.delete_chat_by_id, private.id)
+        AutomationRuns.insert_run(task.id, status="success", chat_id=private.id)
+
+        (seen,) = await router.list_runs(task.id, limit=5, user=self._user(self.member))
+        self.assertIsNone(seen.chat_id)
+        self.assertIsNone(seen.chat_title)
+        (mine,) = await router.list_runs(task.id, limit=5, user=self._user(self.owner))
+        self.assertEqual(mine.chat_id, private.id)
 
 
 class StartupSweepTest(_Tasks):

@@ -9,6 +9,7 @@ export type ChatListRow = {
 	pinned?: boolean;
 	archived?: boolean;
 	removed?: boolean;
+	automation_id?: string | null;
 	updated_at?: number;
 	title?: string;
 	visibility?: string;
@@ -54,7 +55,8 @@ export function applyChatListRow(
 		: without(pinnedChats, row.id);
 
 	const viewingFolder = context.folderId != null && context.folderId !== '';
-	if (viewingFolder ? row.folder_id !== context.folderId : row.folder_id) {
+	// A scheduled-task run is listed under its task instead.
+	if (viewingFolder ? row.folder_id !== context.folderId : row.folder_id || row.automation_id) {
 		return { chats: without(chats, row.id), pinnedChats: nextPinned };
 	}
 

@@ -131,6 +131,9 @@ class AutomationRunModel(BaseModel):
     finished_at: Optional[int] = None
     triggered_by: Optional[str] = None
     chat_title: Optional[str] = None
+    chat_user_id: Optional[str] = None
+    chat_visibility: Optional[str] = None
+    chat_archived: Optional[bool] = None
 
 
 def known_timezone(value: Optional[str]) -> Optional[str]:
@@ -273,7 +276,14 @@ class AutomationTable:
         return self.get_automation_by_id(id)
 
     def delete_automation(self, id: str) -> bool:
+        from open_webui.models.chats import Chat
+
         with get_db() as db:
+            # Archived rather than returned to the chat list; unarchiving one
+            # puts it back there.
+            db.query(Chat).filter_by(automation_id=id).update(
+                {"archived": True, "automation_id": None}, synchronize_session=False
+            )
             db.query(AutomationRun).filter_by(automation_id=id).delete()
             db.query(AutomationUserState).filter_by(automation_id=id).delete()
             db.query(AutomationImage).filter_by(automation_id=id).delete()
