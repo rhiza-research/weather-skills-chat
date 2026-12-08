@@ -9,6 +9,7 @@
 	import Collapsible from './Collapsible.svelte';
 	import Tooltip from './Tooltip.svelte';
 	import Plus from '../icons/Plus.svelte';
+	import DropLine from './DropLine.svelte';
 	import { dropTarget } from '$lib/stores';
 
 	export let open = true;
@@ -23,18 +24,17 @@
 	export let onAdd: null | Function = null;
 
 	export let dragAndDrop = true;
+	/** Mark the top of this list as where a chat dropped on it, or on a section holding it, lands. */
+	export let dropLine = false;
 
 	export let className = '';
 
-	let folderElement;
-
-	let draggedOver = false;
+	let folderElement: HTMLDivElement;
 
 	const onDragOver = (e) => {
 		e.preventDefault();
 		e.stopPropagation();
-		draggedOver = true;
-		dropTarget.set(name);
+		dropTarget.set({ el: folderElement, name });
 	};
 
 	const onDrop = (e) => {
@@ -83,7 +83,7 @@
 				}
 			}
 
-			draggedOver = false;
+			dropTarget.set(null);
 		}
 	};
 
@@ -91,14 +91,17 @@
 		e.preventDefault();
 		e.stopPropagation();
 
-		draggedOver = false;
-		dropTarget.set(null);
+		// dragenter on the new target runs first, so only clear when the pointer left for no target.
+		if (!folderElement.contains(e.relatedTarget) && $dropTarget?.el === folderElement) {
+			dropTarget.set(null);
+		}
 	};
 
 	onMount(() => {
 		if (!dragAndDrop) {
 			return;
 		}
+		folderElement.addEventListener('dragenter', onDragOver);
 		folderElement.addEventListener('dragover', onDragOver);
 		folderElement.addEventListener('drop', onDrop);
 		folderElement.addEventListener('dragleave', onDragLeave);
@@ -109,13 +112,14 @@
 			return;
 		}
 		folderElement.addEventListener('dragover', onDragOver);
+		folderElement.removeEventListener('dragenter', onDragOver);
 		folderElement.removeEventListener('drop', onDrop);
 		folderElement.removeEventListener('dragleave', onDragLeave);
 	});
 </script>
 
 <div bind:this={folderElement} class="relative {className}">
-	{#if draggedOver}
+	{#if $dropTarget?.el === folderElement}
 		<div
 			class="absolute top-0 left-0 w-full h-full rounded-lg bg-blue-500/10 ring-1 ring-inset ring-blue-500/60 z-50 pointer-events-none touch-none"
 		></div>
@@ -200,6 +204,9 @@
 			</div>
 
 			<div slot="content" class="w-full">
+				{#if dropLine && $dropTarget?.el.contains(folderElement)}
+					<DropLine />
+				{/if}
 				<slot></slot>
 			</div>
 		</Collapsible>

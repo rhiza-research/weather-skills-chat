@@ -42,8 +42,8 @@ export const chatTitle = writable('');
 
 export const chats = writable(null);
 export const pinnedChats = writable([]);
-// Name of the sidebar section or folder a dragged chat or folder would drop into.
-export const dropTarget: Writable<string | null> = writable(null);
+// Sidebar section or folder a dragged chat or folder would drop into.
+export const dropTarget: Writable<{ el: HTMLElement; name: string } | null> = writable(null);
 // Scheduled tasks in the active organization, with each one's last run.
 export const scheduledTasks = writable(null);
 export const tags = writable([]);
