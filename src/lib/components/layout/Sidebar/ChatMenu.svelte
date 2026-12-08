@@ -26,7 +26,6 @@
 	import { goto } from '$app/navigation';
 	import { activeOrganizationId, organizations, pinnedChats, theme } from '$lib/stores';
 	import { putChatListRow } from '$lib/chat/listRow';
-	import { refreshSidebar } from '$lib/chat/reconnect';
 	import { toast } from 'svelte-sonner';
 	import { createMessagesList } from '$lib/utils';
 	import { downloadChatAsPDF } from '$lib/apis/utils';
@@ -51,10 +50,8 @@
 	$: pinned = ($pinnedChats ?? []).some((chat) => chat.id === chatId);
 
 	const pinHandler = async () => {
-		const chat = await toggleChatPinnedStatusById(localStorage.token, chatId);
-		// An unpinned chat goes back to its folder, and a folder's chats only come with a reload.
-		if (chat?.folder_id && !chat.pinned) await refreshSidebar(true);
-		else putChatListRow(chat);
+		// A pinned chat stays in its folder, so the folder needs no reload.
+		putChatListRow(await toggleChatPinnedStatusById(localStorage.token, chatId));
 		dispatch('change');
 	};
 
@@ -192,7 +189,6 @@
 			align="start"
 			transition={flyAndScale}
 		>
-			{#if isMine}
 			<DropdownMenu.Item
 				class="menu-item"
 				on:click={() => {
@@ -208,6 +204,7 @@
 				{/if}
 			</DropdownMenu.Item>
 
+			{#if isMine}
 			<DropdownMenu.Item
 				class="menu-item"
 				on:click={() => {

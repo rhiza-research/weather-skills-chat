@@ -81,3 +81,30 @@ test('a pinned chat that has a folder stays in the pinned list', () => {
 	);
 	expect(next.pinnedChats.map((item) => item.id)).toEqual(['kept']);
 });
+
+test('a pinned chat in a folder stays under Pinned and out of the unfiled list', () => {
+	const next = applyChatListRow(
+		row('shared', { folder_id: 'team-folder', updated_at: 200 }),
+		[row('keep')],
+		[row('shared')],
+		{ organizationId: orgA, folderId: null }
+	);
+	expect(next.chats.map((item) => item.id)).toEqual(['keep']);
+	expect(next.pinnedChats.map((item) => item.id)).toEqual(['shared']);
+});
+
+test('an explicit unpin takes the chat off Pinned', () => {
+	const next = applyChatListRow(row('mine', { pinned: false }), [], [row('mine')], {
+		organizationId: orgA
+	});
+	expect(next.chats.map((item) => item.id)).toEqual(['mine']);
+	expect(next.pinnedChats).toEqual([]);
+});
+
+test('a pinned chat with no folder shows under Pinned and in the chat list', () => {
+	const next = applyChatListRow(row('mine', { updated_at: 200 }), [row('keep')], [row('mine')], {
+		organizationId: orgA
+	});
+	expect(next.chats.map((item) => item.id)).toEqual(['mine', 'keep']);
+	expect(next.pinnedChats.map((item) => item.id)).toEqual(['mine']);
+});

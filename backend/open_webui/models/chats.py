@@ -36,12 +36,22 @@ class Chat(Base):
 
     share_id = Column(Text, unique=True, nullable=True)
     archived = Column(Boolean, default=False)
-    pinned = Column(Boolean, default=False, nullable=True)
 
     meta = Column(JSON, server_default="{}")
     folder_id = Column(Text, nullable=True)
     organization_id = Column(Text, nullable=False)
     visibility = Column(Text, nullable=False, default="private")
+
+
+class ChatPin(Base):
+    """A chat pinned in one user's sidebar. Pins are per user, so a member can
+    pin a chat shared with their organization without changing it."""
+
+    __tablename__ = "chat_pin"
+
+    user_id = Column(Text, primary_key=True)
+    chat_id = Column(Text, primary_key=True, index=True)
+    created_at = Column(BigInteger)
 
 
 class ChatModel(BaseModel):
@@ -57,7 +67,6 @@ class ChatModel(BaseModel):
 
     share_id: Optional[str] = None
     archived: bool = False
-    pinned: Optional[bool] = False
 
     meta: dict = {}
     folder_id: Optional[str] = None
@@ -389,7 +398,6 @@ class ChatTable:
                     ),
                     "chat": form_data.chat,
                     "meta": form_data.meta,
-                    "pinned": form_data.pinned,
                     "folder_id": form_data.folder_id,
                     "organization_id": form_data.organization_id or user_id,
                     "visibility": (
@@ -404,6 +412,8 @@ class ChatTable:
 
             result = Chat(**chat.model_dump())
             db.add(result)
+            if form_data.pinned:
+                db.add(ChatPin(user_id=user_id, chat_id=id, created_at=int(time.time())))
             db.commit()
             db.refresh(result)
             if result:
@@ -1010,18 +1020,18 @@ class ChatTable:
         except Exception:
             return None
 
-    def toggle_chat_pinned_by_id(self, id: str) -> Optional[ChatModel]:
-        try:
-            with self._locked_chat(id) as (db, chat):
-                chat.pinned = not chat.pinned
-                self._touch_visible(chat)
-                db.commit()
-                db.refresh(chat)
-                result = ChatModel.model_validate(chat)
-            self._schedule_visible_commit(id)
-            return result
-        except Exception:
-            return None
+    def is_chat_pinned(self, id: str, user_id: str) -> bool:
+        with get_db() as db:
+            return db.get(ChatPin, (user_id, id)) is not None
+
+    def set_chat_pinned(self, id: str, user_id: str, pinned: bool) -> None:
+        with get_db() as db:
+            pin = db.get(ChatPin, (user_id, id))
+            if pinned and pin is None:
+                db.add(ChatPin(user_id=user_id, chat_id=id, created_at=int(time.time())))
+            elif not pinned and pin is not None:
+                db.delete(pin)
+            db.commit()
 
     def toggle_chat_archive_by_id(self, id: str) -> Optional[ChatModel]:
         try:
@@ -1113,7 +1123,6 @@ class ChatTable:
                 .filter(_chat_visible_filter(user_id, organization_id))
                 .filter_by(folder_id=None)
             )
-            query = query.filter(or_(Chat.pinned == False, Chat.pinned == None))
 
             if not include_archived:
                 query = query.filter_by(archived=False)
@@ -1289,7 +1298,12 @@ class ChatTable:
             all_chats = (
                 db.query(Chat)
                 .filter(_chat_visible_filter(user_id, organization_id))
-                .filter_by(pinned=True, archived=False)
+                .filter(
+                    exists().where(
+                        ChatPin.chat_id == Chat.id, ChatPin.user_id == user_id
+                    )
+                )
+                .filter_by(archived=False)
                 .order_by(Chat.updated_at.desc())
             )
             return [ChatModel.model_validate(chat) for chat in all_chats]
@@ -1559,7 +1573,6 @@ class ChatTable:
             return []
         with get_db() as db:
             query = db.query(Chat).filter(Chat.folder_id.in_(folder_ids))
-            query = query.filter(or_(Chat.pinned == False, Chat.pinned == None))
             query = query.filter_by(archived=False)
             if visibility == "organization":
                 query = query.filter(Chat.visibility == "organization")
@@ -1588,7 +1601,6 @@ class ChatTable:
         try:
             with self._locked_chat(id) as (db, chat):
                 chat.folder_id = folder_id
-                chat.pinned = False
                 self._touch_visible(chat)
                 db.commit()
                 db.refresh(chat)

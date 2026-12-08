@@ -71,18 +71,19 @@ test('chatting with an older chat moves it into Today on every open page', async
 	}
 });
 
-test('pinning from the chat menu moves the chat to Pinned without reloading the lists', async ({
+test('pinning from the chat menu adds the chat to Pinned without reloading the lists', async ({
 	page
 }) => {
 	await clearChats();
 	const chat = await seedChat('pin me', 'pinned reply');
 	await page.goto(`/c/${chat.id}`);
 	await openSidebar(page);
-	const sectionOf = async () => {
-		const rows = (await listing(page)).chats.filter((row) => row.id === chat.id);
-		return rows.length === 1 ? rows[0].section : `${rows.length} rows`;
-	};
-	await expect.poll(sectionOf).toBe('Today');
+	const sectionsOf = async () =>
+		(await listing(page)).chats
+			.filter((row) => row.id === chat.id)
+			.map((row) => row.section)
+			.sort();
+	await expect.poll(sectionsOf).toEqual(['Today']);
 
 	const reloads: string[] = [];
 	page.on('request', (request) => {
@@ -101,8 +102,8 @@ test('pinning from the chat menu moves the chat to Pinned without reloading the 
 	await page.getByRole('menuitem', { name: 'Pin', exact: true }).click();
 	await pinned;
 
-	// Pinned sits above the date groups.
-	await expect.poll(sectionOf).toBe('');
+	// Pinned sits above the date groups; the chat stays in Today too.
+	await expect.poll(sectionsOf).toEqual(['', 'Today']);
 	await expect(page.locator('#sidebar').getByRole('button', { name: 'Pinned' })).toBeVisible();
 	expect(reloads).toEqual([]);
 });

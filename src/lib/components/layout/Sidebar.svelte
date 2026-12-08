@@ -819,7 +819,7 @@
 					importChatHandler(e.detail);
 				}}
 				on:drop={async (e) => {
-					const { type, id, item } = e.detail;
+					const { type, id, item, fromPinned } = e.detail;
 
 					if (type === 'chat') {
 						let chat = await getChatById(localStorage.token, id).catch((error) => {
@@ -842,9 +842,8 @@
 									}
 								);
 							}
-
-							if (chat.pinned) {
-								const res = await toggleChatPinnedStatusById(localStorage.token, chat.id);
+							if (fromPinned && chat.pinned) {
+								await toggleChatPinnedStatusById(localStorage.token, chat.id);
 							}
 
 							initChatList();
@@ -905,17 +904,6 @@
 										if ((chat.visibility || 'private') === 'organization') {
 											return;
 										}
-										if (chat.folder_id) {
-											const res = await updateChatFolderIdById(
-												localStorage.token,
-												chat.id,
-												null
-											).catch((error) => {
-												toast.error(`${error}`);
-												return null;
-											});
-										}
-
 										if (!chat.pinned) {
 											const res = await toggleChatPinnedStatusById(localStorage.token, chat.id);
 										}
@@ -929,6 +917,7 @@
 							<div class="flex flex-col overflow-y-auto scrollbar-hidden">
 								{#each privatePinned as chat, idx}
 									<ChatItem
+										pinned
 										className=""
 										id={chat.id}
 										title={chat.title}
@@ -1046,7 +1035,7 @@
 					}}
 					onAddLabel={$i18n.t('New Folder')}
 					on:drop={async (e) => {
-						const { type, id, item } = e.detail;
+						const { type, id, item, fromPinned } = e.detail;
 
 						if (type === 'chat') {
 							let chat = await getChatById(localStorage.token, id).catch(() => null);
@@ -1062,7 +1051,7 @@
 									return null;
 								});
 							}
-							if (chat.pinned) {
+							if (fromPinned && chat.pinned) {
 								await toggleChatPinnedStatusById(localStorage.token, chat.id);
 							}
 							initChatList();
@@ -1105,14 +1094,6 @@
 										if (!chat || chat.visibility !== 'organization') {
 											return;
 										}
-										if (chat.folder_id) {
-											await updateChatFolderIdById(localStorage.token, chat.id, null).catch(
-												(error) => {
-													toast.error(`${error}`);
-													return null;
-												}
-											);
-										}
 										if (!chat.pinned) {
 											await toggleChatPinnedStatusById(localStorage.token, chat.id);
 										}
@@ -1122,6 +1103,7 @@
 									<div class="flex flex-col overflow-y-auto scrollbar-hidden">
 										{#each teamPinned as chat (chat.id)}
 											<ChatItem
+												pinned
 												className=""
 												id={chat.id}
 												title={chat.title}

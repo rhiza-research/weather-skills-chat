@@ -575,7 +575,9 @@ async def get_user_chat_list_by_tag_name(
 @router.get("/{id}", response_model=Optional[ChatResponse])
 def get_chat_by_id(id: str, user=Depends(get_verified_user)):
     chat = _require_readable_chat(id, user)
-    return ChatResponse(**chat.model_dump())
+    return ChatResponse(
+        **chat.model_dump(), pinned=Chats.is_chat_pinned(id, user.id)
+    )
 
 
 ############################
@@ -830,8 +832,8 @@ async def delete_chat_by_id(request: Request, id: str, user=Depends(get_verified
 
 @router.get("/{id}/pinned", response_model=Optional[bool])
 def get_pinned_status_by_id(id: str, user=Depends(get_verified_user)):
-    chat = _require_readable_chat(id, user)
-    return chat.pinned
+    _require_readable_chat(id, user)
+    return Chats.is_chat_pinned(id, user.id)
 
 
 ############################
@@ -841,8 +843,14 @@ def get_pinned_status_by_id(id: str, user=Depends(get_verified_user)):
 
 @router.post("/{id}/pin", response_model=Optional[ChatResponse])
 async def pin_chat_by_id(id: str, user=Depends(get_verified_user)):
-    await asyncio.to_thread(require_chat_write, id, user)
-    return await asyncio.to_thread(Chats.toggle_chat_pinned_by_id, id)
+    """Pin or unpin the chat in this user's sidebar only. Reading it is enough."""
+    from open_webui.utils.chat_realtime import emit_chat_list_to_user
+
+    chat = await asyncio.to_thread(_require_readable_chat, id, user)
+    pinned = not await asyncio.to_thread(Chats.is_chat_pinned, id, user.id)
+    await asyncio.to_thread(Chats.set_chat_pinned, id, user.id, pinned)
+    await emit_chat_list_to_user(user.id, chat, pinned=pinned)
+    return ChatResponse(**chat.model_dump(), pinned=pinned)
 
 
 ############################

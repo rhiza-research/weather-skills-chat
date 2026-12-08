@@ -104,7 +104,6 @@ def list_row(chat) -> dict:
         "organization_id": chat.organization_id,
         "user_id": chat.user_id,
         "owner_name": owner,
-        "pinned": bool(chat.pinned),
         "archived": bool(chat.archived),
         "revision": chat_revision(chat),
     }
@@ -253,6 +252,12 @@ async def emit_chat_list(
         user_id = getattr(member, "user_id", None)
         if user_id and user_id != chat.user_id:
             await _emit_to_user(user_id, "chat:list", member_payload)
+
+
+async def emit_chat_list_to_user(user_id: str, chat, *, pinned: bool) -> None:
+    """Pins are per user, so only that user's tabs hear the chat move."""
+    row = await asyncio.to_thread(list_row, chat)
+    await _emit_to_user(user_id, "chat:list", {**row, "pinned": pinned})
 
 
 async def emit_chat_updated(chat) -> None:
