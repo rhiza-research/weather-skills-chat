@@ -53,6 +53,7 @@
 	import AddFilesPlaceholder from '../AddFilesPlaceholder.svelte';
 	import SearchInput from './Sidebar/SearchInput.svelte';
 	import Folder from '../common/Folder.svelte';
+	import Pin from '../icons/Pin.svelte';
 	import Plus from '../icons/Plus.svelte';
 	import Tooltip from '../common/Tooltip.svelte';
 	import Folders from './Sidebar/Folders.svelte';
@@ -831,7 +832,8 @@
 
 						if (chat) {
 							console.log(chat);
-							if ((chat.visibility || 'private') === 'organization') {
+							// Only the owner can move a chat: ignore a member's drop of a shared chat.
+							if ((chat.visibility || 'private') === 'organization' || chat.user_id !== $user?.id) {
 								return;
 							}
 							if (chat.folder_id) {
@@ -913,6 +915,7 @@
 								}
 							}}
 							name={$i18n.t('Pinned')}
+							icon={Pin}
 						>
 							<div class="flex flex-col overflow-y-auto scrollbar-hidden">
 								{#each privatePinned as chat, idx}
@@ -1042,7 +1045,8 @@
 							if (!chat && item) {
 								chat = await importChat(localStorage.token, item.chat, item?.meta ?? {});
 							}
-							if (!chat || chat.visibility !== 'organization') {
+							// Only the owner can move a chat: ignore a member's drop of a shared chat.
+							if (!chat || chat.visibility !== 'organization' || chat.user_id !== $user?.id) {
 								return;
 							}
 							if (chat.folder_id) {
@@ -1082,6 +1086,7 @@
 								<Folder
 									className=""
 									name={$i18n.t('Pinned')}
+									icon={Pin}
 									on:drop={async (e) => {
 										const { type, id, item } = e.detail;
 										if (type !== 'chat') {
