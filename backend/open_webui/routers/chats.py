@@ -1185,7 +1185,7 @@ async def update_chat_folder_id_by_id(
             if error:
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
-                    detail=ERROR_MESSAGES.DEFAULT(error),
+                    detail=error,
                 )
         chat = await asyncio.to_thread(
             Chats.update_chat_folder_id_by_id_and_user_id,
