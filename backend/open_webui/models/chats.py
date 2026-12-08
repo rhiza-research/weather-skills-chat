@@ -41,6 +41,8 @@ class Chat(Base):
     folder_id = Column(Text, nullable=True)
     organization_id = Column(Text, nullable=False)
     visibility = Column(Text, nullable=False, default="private")
+    # The scheduled task whose run made this chat.
+    automation_id = Column(Text, nullable=True)
 
 
 class ChatPin(Base):
@@ -72,6 +74,7 @@ class ChatModel(BaseModel):
     folder_id: Optional[str] = None
     organization_id: Optional[str] = None
     visibility: str = "private"
+    automation_id: Optional[str] = None
 
 
 class ChatAccessRow(BaseModel):
@@ -159,6 +162,7 @@ class ChatResponse(BaseModel):
     folder_id: Optional[str] = None
     organization_id: Optional[str] = None
     visibility: str = "private"
+    automation_id: Optional[str] = None
 
 
 class ChatTitleIdResponse(BaseModel):
@@ -326,7 +330,12 @@ class ChatTable:
                 visibility=chat.visibility or "private",
             )
 
-    def insert_new_chat(self, user_id: str, form_data: ChatForm) -> Optional[ChatModel]:
+    def insert_new_chat(
+        self,
+        user_id: str,
+        form_data: ChatForm,
+        automation_id: Optional[str] = None,
+    ) -> Optional[ChatModel]:
         from open_webui.utils.chat_timing import log_timing
 
         t0 = time.perf_counter()
@@ -348,6 +357,7 @@ class ChatTable:
                     "chat": form_data.chat,
                     "organization_id": organization_id,
                     "visibility": visibility,
+                    "automation_id": automation_id,
                     "created_at": int(time.time()),
                     "updated_at": int(time.time()),
                     "meta": {"revision": 1},
@@ -1124,9 +1134,7 @@ class ChatTable:
                 .filter_by(folder_id=None)
             )
             # Scheduled-task runs are listed under their task instead.
-            from open_webui.models.automations import AutomationRun
-
-            query = query.filter(~exists().where(AutomationRun.chat_id == Chat.id))
+            query = query.filter(Chat.automation_id.is_(None))
 
             if not include_archived:
                 query = query.filter_by(archived=False)

@@ -126,7 +126,7 @@ class ListForSidebarTest(_Tasks):
 class RunChatsTest(_Tasks, unittest.IsolatedAsyncioTestCase):
     """Run chats leave the chat list and are listed under their task."""
 
-    def _chat(self, title):
+    def _chat(self, title, automation_id=None):
         chat = Chats.insert_new_chat(
             self.owner,
             ChatForm(
@@ -134,8 +134,15 @@ class RunChatsTest(_Tasks, unittest.IsolatedAsyncioTestCase):
                 organization_id=self.org,
                 visibility="organization",
             ),
+            automation_id=automation_id,
         )
         self.addCleanup(Chats.delete_chat_by_id, chat.id)
+        return chat
+
+    def _run_chat(self, task, title):
+        """A chat made by a run of the task, as the runner makes it."""
+        chat = self._chat(title, automation_id=task.id)
+        AutomationRuns.insert_run(task.id, status="success", chat_id=chat.id)
         return chat
 
     def _listed(self, user_id):
@@ -149,8 +156,7 @@ class RunChatsTest(_Tasks, unittest.IsolatedAsyncioTestCase):
     def test_run_chats_leave_the_chat_list(self):
         task = self._task()
         plain = self._chat("Plain chat")
-        run_chat = self._chat("Daily map run")
-        AutomationRuns.insert_run(task.id, status="success", chat_id=run_chat.id)
+        run_chat = self._run_chat(task, "Daily map run")
 
         for user_id in (self.owner, self.member):
             self.assertEqual(self._listed(user_id), [plain.id])
@@ -161,8 +167,7 @@ class RunChatsTest(_Tasks, unittest.IsolatedAsyncioTestCase):
 
     def test_a_pinned_run_chat_stays_pinned(self):
         task = self._task()
-        run_chat = self._chat("Pinned run")
-        AutomationRuns.insert_run(task.id, status="success", chat_id=run_chat.id)
+        run_chat = self._run_chat(task, "Pinned run")
         Chats.toggle_chat_pinned_by_id(run_chat.id)
         pinned = Chats.get_pinned_chats_by_user_id(self.owner, organization_id=self.org)
         self.assertEqual([c.id for c in pinned], [run_chat.id])
@@ -172,10 +177,11 @@ class RunChatsTest(_Tasks, unittest.IsolatedAsyncioTestCase):
             self.owner, AutomationForm(name="Gone", prompt="p", organization_id=self.org)
         )
         plain = self._chat("Plain chat")
-        run_chat = self._chat("Orphan run")
-        AutomationRuns.insert_run(task.id, status="success", chat_id=run_chat.id)
+        run_chat = self._run_chat(task, "Orphan run")
         Automations.delete_automation(task.id)
         self.assertTrue(Chats.get_chat_by_id(run_chat.id).archived)
+        # Unarchived, it is an ordinary chat again.
+        self.assertIsNone(Chats.get_chat_by_id(run_chat.id).automation_id)
         self.assertFalse(Chats.get_chat_by_id(plain.id).archived)
         self.assertEqual(self._listed(self.owner), [plain.id])
 

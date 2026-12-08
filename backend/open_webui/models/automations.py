@@ -279,10 +279,10 @@ class AutomationTable:
         from open_webui.models.chats import Chat
 
         with get_db() as db:
-            # Its run chats would otherwise return to the sidebar's chat list.
-            run_chats = db.query(AutomationRun.chat_id).filter_by(automation_id=id)
-            db.query(Chat).filter(Chat.id.in_(run_chats.scalar_subquery())).update(
-                {"archived": True}, synchronize_session=False
+            # Archived rather than returned to the chat list; unarchiving one
+            # puts it back there.
+            db.query(Chat).filter_by(automation_id=id).update(
+                {"archived": True, "automation_id": None}, synchronize_session=False
             )
             db.query(AutomationRun).filter_by(automation_id=id).delete()
             db.query(AutomationUserState).filter_by(automation_id=id).delete()

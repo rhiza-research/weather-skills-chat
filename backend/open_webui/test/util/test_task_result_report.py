@@ -139,6 +139,11 @@ class ExecuteAutomationReportTest(unittest.IsolatedAsyncioTestCase):
                 self.request, self.automation.id, "schedule"
             )
 
+    async def test_the_run_chat_is_marked_with_its_task(self):
+        await self._execute(AsyncMock())
+        kwargs = automation_runner.Chats.insert_new_chat.call_args.kwargs
+        self.assertEqual(kwargs["automation_id"], self.automation.id)
+
     async def test_the_model_reports_failure(self):
         async def stream(request, *, run_id, **kw):
             await report_task_result(

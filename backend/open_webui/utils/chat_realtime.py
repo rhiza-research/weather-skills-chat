@@ -105,6 +105,7 @@ def list_row(chat) -> dict:
         "user_id": chat.user_id,
         "owner_name": owner,
         "archived": bool(chat.archived),
+        "automation_id": getattr(chat, "automation_id", None),
         "revision": chat_revision(chat),
     }
 
