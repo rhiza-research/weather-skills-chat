@@ -8,9 +8,12 @@ import re
 from datetime import datetime, timezone
 from typing import Optional
 
+from open_webui.utils.model_messages import _decode_attr_value
+
 INLINE_IMAGE = re.compile(r"data:[a-z/+.-]+;base64,[A-Za-z0-9+/=]+")
-# Tool output keeps its newlines as a backslash and a letter.
-ESCAPED_BREAK = re.compile(r"\\+[nrt]")
+# A tool call's arguments and result are stored as escaped JSON in its tag.
+DETAILS_TAG = re.compile(r"<details\b[^>]*>")
+ATTRIBUTE = re.compile(r'(\w+)="([^"]*)"')
 # Matches in the same stretch of a message count as one place.
 PLACE_CHARS = 2000
 
@@ -21,8 +24,15 @@ def message_text(message: dict) -> str:
     content = message.get("content")
     if not isinstance(content, str):
         return ""
-    text = html.unescape(INLINE_IMAGE.sub("[image]", content))
-    return ESCAPED_BREAK.sub("\n", text)
+    text = INLINE_IMAGE.sub("[image]", content)
+    return DETAILS_TAG.sub(lambda tag: ATTRIBUTE.sub(_readable_attribute, tag[0]), text)
+
+
+def _readable_attribute(match) -> str:
+    value = _decode_attr_value(match[2])
+    if not isinstance(value, str):
+        value = html.unescape(match[2])
+    return f'{match[1]}="{value}"'
 
 
 def query_words(query: str) -> list[str]:

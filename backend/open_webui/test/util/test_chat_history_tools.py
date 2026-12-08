@@ -79,14 +79,16 @@ class TranscriptTest(unittest.TestCase):
                 (
                     "a1",
                     "assistant",
-                    '<details name="plot" arguments="&quot;kenya&quot;">'
-                    " data:image/png;base64,AAAAkenyaAAAA== done",
+                    '<details type="tool_calls" name="plot" arguments="&quot;kenya&quot;"'
+                    ' result="&quot;line one\\nline two&quot;">'
+                    " data:image/png;base64,AAAAkenyaAAAA== done $\\theta$ &lt;b&gt;",
                 )
             )
         }
         text = read_slice(chat)
-        self.assertIn('arguments=""kenya""', text)
-        self.assertIn("[image] done", text)
+        self.assertIn('arguments="kenya" result="line one\nline two"', text)
+        # Text outside a tool call's tag is read as written.
+        self.assertIn("[image] done $\\theta$ &lt;b&gt;", text)
         self.assertNotIn("AAAA", text)
         self.assertEqual(len(find_places(chat, "kenya")), 1)
 
