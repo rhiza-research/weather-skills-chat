@@ -4,8 +4,8 @@
 	import { flyAndScale } from '$lib/utils/transitions';
 	import Dropdown from '$lib/components/common/Dropdown.svelte';
 	import Tooltip from '$lib/components/common/Tooltip.svelte';
-	import Bookmark from '$lib/components/icons/Bookmark.svelte';
-	import BookmarkSlash from '$lib/components/icons/BookmarkSlash.svelte';
+	import Pin from '$lib/components/icons/Pin.svelte';
+	import PinSlash from '$lib/components/icons/PinSlash.svelte';
 	import Play from '$lib/components/icons/Play.svelte';
 	import Pencil from '$lib/components/icons/Pencil.svelte';
 
@@ -37,10 +37,10 @@
 		>
 			<DropdownMenu.Item class="menu-item" on:click={() => onPin(!pinned)}>
 				{#if pinned}
-					<BookmarkSlash strokeWidth="2" />
+					<PinSlash strokeWidth="2" />
 					<div class="flex items-center">{$i18n.t('Unpin')}</div>
 				{:else}
-					<Bookmark strokeWidth="2" />
+					<Pin strokeWidth="2" />
 					<div class="flex items-center">{$i18n.t('Pin')}</div>
 				{/if}
 			</DropdownMenu.Item>
