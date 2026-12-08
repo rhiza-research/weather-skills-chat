@@ -53,6 +53,7 @@
 	import AddFilesPlaceholder from '../AddFilesPlaceholder.svelte';
 	import SearchInput from './Sidebar/SearchInput.svelte';
 	import Folder from '../common/Folder.svelte';
+	import Bookmark from '../icons/Bookmark.svelte';
 	import Plus from '../icons/Plus.svelte';
 	import Tooltip from '../common/Tooltip.svelte';
 	import Folders from './Sidebar/Folders.svelte';
@@ -914,6 +915,7 @@
 								}
 							}}
 							name={$i18n.t('Pinned')}
+							icon={Bookmark}
 						>
 							<div class="flex flex-col overflow-y-auto scrollbar-hidden">
 								{#each privatePinned as chat, idx}
@@ -1084,6 +1086,7 @@
 								<Folder
 									className=""
 									name={$i18n.t('Pinned')}
+									icon={Bookmark}
 									on:drop={async (e) => {
 										const { type, id, item } = e.detail;
 										if (type !== 'chat') {

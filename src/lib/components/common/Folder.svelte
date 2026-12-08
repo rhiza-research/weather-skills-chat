@@ -15,6 +15,7 @@
 
 	export let id = '';
 	export let name = '';
+	export let icon = null;
 	export let collapsible = true;
 	/** `strong` for top-level sections, `medium` for My/Others, `default` for time-range groups. */
 	export let emphasis: 'default' | 'medium' | 'strong' = 'default';
@@ -161,6 +162,9 @@
 						{/if}
 					</div>
 
+					{#if icon}
+						<svelte:component this={icon} className="size-3.5" strokeWidth="2" />
+					{/if}
 					<div class="translate-y-[0.5px]">
 						{name}
 					</div>
