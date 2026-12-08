@@ -111,7 +111,7 @@
 {#if fullscreen}
 	<div
 		use:portal
-		class="fixed inset-0 z-[9999] flex flex-col bg-page px-4 pb-4"
+		class="fixed inset-0 z-[9999] flex flex-col bg-page text-strong px-4 pb-4"
 		role="dialog"
 		aria-modal="true"
 		aria-label={$i18n.t('Provenance')}

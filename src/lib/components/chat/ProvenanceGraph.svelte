@@ -421,7 +421,7 @@
 	<div
 		use:portal
 		bind:this={popEl}
-		class="fixed z-[10000] w-72 overflow-y-auto rounded-lg border border-line-strong bg-panel px-2.5 py-2 text-xs leading-snug body shadow-md"
+		class="fixed z-[10000] w-72 overflow-y-auto rounded-lg border border-line-strong bg-panel px-2.5 py-2 text-xs leading-snug text-strong shadow-md"
 		style={popStyle}
 		on:mouseenter={() => clearTimeout(hideTimer)}
 		on:mouseleave={hide}
