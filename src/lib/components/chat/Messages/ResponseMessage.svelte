@@ -866,7 +866,7 @@
 										{#if compactAndRetry && !message.content && (context ?? 0) >= COMPACT_RETRY_TOKENS && before?.role === 'assistant' && !before.compaction}
 											<button
 												type="button"
-												class="text-sm px-3 py-1.5 rounded-xl border border-line-strong hover:bg-tint transition"
+												class="text-sm px-3 py-1.5 rounded-xl border border-transparent bg-inverse text-on-inverse hover:bg-gray-900 dark:hover:bg-gray-100 transition"
 												on:click={() => compactAndRetry(message)}
 											>
 												{$i18n.t('Compact and retry')}
