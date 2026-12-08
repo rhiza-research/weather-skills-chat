@@ -168,7 +168,7 @@ class RunChatsTest(_Tasks, unittest.IsolatedAsyncioTestCase):
     def test_a_pinned_run_chat_stays_pinned(self):
         task = self._task()
         run_chat = self._run_chat(task, "Pinned run")
-        Chats.toggle_chat_pinned_by_id(run_chat.id)
+        Chats.set_chat_pinned(run_chat.id, self.owner, True)
         pinned = Chats.get_pinned_chats_by_user_id(self.owner, organization_id=self.org)
         self.assertEqual([c.id for c in pinned], [run_chat.id])
 

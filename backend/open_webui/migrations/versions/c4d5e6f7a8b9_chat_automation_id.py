@@ -4,7 +4,7 @@ The sidebar lists them under their task instead of in the chat list. Existing
 run chats are marked from the run history.
 
 Revision ID: c4d5e6f7a8b9
-Revises: a9b0c1d2e3f4
+Revises: b0c1d2e3f4a5
 Create Date: 2026-12-08 00:00:00.000000
 
 """
@@ -13,7 +13,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision = "c4d5e6f7a8b9"
-down_revision = "a9b0c1d2e3f4"
+down_revision = "b0c1d2e3f4a5"
 branch_labels = None
 depends_on = None
 
