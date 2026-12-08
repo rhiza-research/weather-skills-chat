@@ -389,7 +389,7 @@
 <div bind:this={folderElement} class="relative {className}" draggable="true">
 	{#if $dropTarget?.el === folderElement}
 		<div
-			class="absolute top-0 left-0 w-full h-full rounded-lg bg-blue-500/10 ring-1 ring-inset ring-blue-500/60 z-50 pointer-events-none touch-none"
+			class="absolute top-0 left-0 w-full h-full rounded-lg bg-tint ring-1 ring-inset ring-line-strong z-50 pointer-events-none touch-none"
 		></div>
 	{/if}
 
