@@ -828,7 +828,7 @@ export const updateChatFolderIdById = async (token: string, id: string, folderId
 			return json;
 		})
 		.catch((err) => {
-			error = err;
+			error = err?.detail ?? err;
 
 			console.log(err);
 			return null;
