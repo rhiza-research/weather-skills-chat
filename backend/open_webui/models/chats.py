@@ -1039,11 +1039,9 @@ class ChatTable:
     def archive_all_chats_by_user_id(self, user_id: str, organization_id: str) -> bool:
         try:
             with get_db() as db:
-                db.query(Chat).filter(
-                    _chat_visible_filter(user_id, organization_id)
-                ).update(
-                    {"archived": True}
-                )
+                db.query(Chat).filter_by(
+                    user_id=user_id, organization_id=organization_id
+                ).update({"archived": True})
                 db.commit()
                 return True
         except Exception:

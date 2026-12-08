@@ -14,10 +14,14 @@ class ArchivedChatsOrgTest(unittest.TestCase):
         self.personal = self._chat(None)
         self.team = self._chat(self.org)
 
-    def _chat(self, organization_id):
+    def _chat(self, organization_id, user=None, visibility=None):
         chat = Chats.insert_new_chat(
-            self.user,
-            ChatForm(chat={"title": "Rain"}, organization_id=organization_id),
+            user or self.user,
+            ChatForm(
+                chat={"title": "Rain"},
+                organization_id=organization_id,
+                visibility=visibility,
+            ),
         )
         self.addCleanup(Chats.delete_chat_by_id, chat.id)
         return chat
@@ -33,6 +37,13 @@ class ArchivedChatsOrgTest(unittest.TestCase):
 
         self.assertEqual(self._archived(self.org), {self.team.id})
         self.assertEqual(self._archived(self.user), set())
+
+    def test_archive_all_leaves_other_members_shared_chats(self):
+        shared = self._chat(self.org, f"user-{uuid.uuid4()}", "organization")
+        Chats.archive_all_chats_by_user_id(self.user, self.org)
+
+        self.assertTrue(Chats.get_chat_by_id(self.team.id).archived)
+        self.assertFalse(Chats.get_chat_by_id(shared.id).archived)
 
     def test_each_org_lists_only_its_own_archived_chats(self):
         Chats.archive_all_chats_by_user_id(self.user, self.org)
