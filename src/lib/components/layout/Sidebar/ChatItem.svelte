@@ -14,7 +14,6 @@
 		getAllTags,
 		updateChatById
 	} from '$lib/apis/chats';
-	import { putChatListRow } from '$lib/chat/listRow';
 	import ShareChatModal from '$lib/components/chat/ShareChatModal.svelte';
 	import CloneToOrganizationModal from '$lib/components/chat/CloneToOrganizationModal.svelte';
 	import { chatId, chatTitle as _chatTitle, dropTarget, mobile, showSidebar, tags } from '$lib/stores';
@@ -51,11 +50,9 @@
 		if (title === '') {
 			toast.error($i18n.t('Title cannot be an empty string.'));
 		} else {
-			putChatListRow(
-				await updateChatById(localStorage.token, id, {
-					title: title
-				})
-			);
+			await updateChatById(localStorage.token, id, {
+				title: title
+			});
 
 			if (id === $chatId) {
 				_chatTitle.set(title);
@@ -78,7 +75,6 @@
 		});
 
 		if (res) {
-			putChatListRow(res);
 			goto(`/c/${res.id}`);
 			dispatch('change');
 		}
@@ -91,7 +87,6 @@
 		});
 
 		if (res) {
-			putChatListRow({ id, removed: true });
 			// The server drops tags no other chat has.
 			tags.set(await getAllTags(localStorage.token));
 			if ($chatId === id) {
@@ -106,7 +101,7 @@
 	};
 
 	const archiveChatHandler = async (id) => {
-		putChatListRow(await archiveChatById(localStorage.token, id));
+		await archiveChatById(localStorage.token, id);
 		tags.set(await getAllTags(localStorage.token));
 		dispatch('change');
 	};

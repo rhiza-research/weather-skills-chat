@@ -76,7 +76,10 @@ test('pinning from the chat menu adds the chat to Pinned without reloading the l
 }) => {
 	await clearChats();
 	const chat = await seedChat('pin me', 'pinned reply');
+	// The sidebar hears the change over the socket.
+	const socket = waitForSocket(page);
 	await page.goto(`/c/${chat.id}`);
+	await socket;
 	await openSidebar(page);
 	const sectionsOf = async () =>
 		(await listing(page)).chats
@@ -106,4 +109,17 @@ test('pinning from the chat menu adds the chat to Pinned without reloading the l
 	await expect.poll(sectionsOf).toEqual(['', 'Today']);
 	await expect(page.locator('#sidebar').getByRole('button', { name: 'Pinned' })).toBeVisible();
 	expect(reloads).toEqual([]);
+
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('menu')).toHaveCount(0);
+	const pinnedRow = page.locator(`#sidebar a[href="/c/${chat.id}"]`).first().locator('..');
+	await pinnedRow.hover();
+	await pinnedRow.getByLabel('Chat Menu').click();
+	await page.getByRole('menuitem', { name: 'Rename', exact: true }).click();
+	await page.locator('#sidebar input:focus').fill('renamed pin');
+	await page.keyboard.press('Enter');
+	await expect
+		.poll(async () => (await listing(page)).chats.filter((row) => row.title === 'renamed pin').length)
+		.toBe(2);
+	expect(await sectionsOf()).toEqual(['', 'Today']);
 });

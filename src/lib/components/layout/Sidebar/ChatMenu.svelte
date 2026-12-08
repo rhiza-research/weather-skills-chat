@@ -25,7 +25,6 @@
 	} from '$lib/apis/chats';
 	import { goto } from '$app/navigation';
 	import { activeOrganizationId, organizations, pinnedChats, theme } from '$lib/stores';
-	import { putChatListRow } from '$lib/chat/listRow';
 	import { toast } from 'svelte-sonner';
 	import { createMessagesList } from '$lib/utils';
 	import { downloadChatAsPDF } from '$lib/apis/utils';
@@ -52,8 +51,7 @@
 	$: pinned = ($pinnedChats ?? []).some((chat) => chat.id === chatId);
 
 	const pinHandler = async () => {
-		// A pinned chat stays in its folder, so the folder needs no reload.
-		putChatListRow(await toggleChatPinnedStatusById(localStorage.token, chatId));
+		await toggleChatPinnedStatusById(localStorage.token, chatId);
 		dispatch('change');
 	};
 
@@ -256,9 +254,7 @@
 					class="menu-item"
 					on:click={async () => {
 						try {
-							putChatListRow(
-								await updateChatVisibilityById(localStorage.token, chatId, 'private')
-							);
+							await updateChatVisibilityById(localStorage.token, chatId, 'private');
 							toast.success($i18n.t('Moved to private'));
 							dispatch('change');
 						} catch (error) {
@@ -274,9 +270,7 @@
 					class="menu-item"
 					on:click={async () => {
 						try {
-							putChatListRow(
-								await updateChatVisibilityById(localStorage.token, chatId, 'organization')
-							);
+							await updateChatVisibilityById(localStorage.token, chatId, 'organization');
 							toast.success($i18n.t('Shared with organization'));
 							dispatch('change');
 						} catch (error) {

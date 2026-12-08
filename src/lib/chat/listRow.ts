@@ -66,12 +66,10 @@ export function applyChatListRow(
 	};
 }
 
-/** Put a chat:list row, or a chat this tab just changed, into the sidebar lists. */
-export function putChatListRow(row: (ChatListRow & { chat?: unknown }) | null | undefined) {
+/** Put a chat:list row into the sidebar lists. */
+export function putChatListRow(row: ChatListRow | null | undefined) {
 	if (!row?.id) return;
-	// A chat response also carries the transcript, which the list does not keep.
-	const { chat: _transcript, ...fields } = row;
-	const next = applyChatListRow(fields, get(chats) ?? [], get(pinnedChats) ?? [], {
+	const next = applyChatListRow(row, get(chats) ?? [], get(pinnedChats) ?? [], {
 		organizationId: get(activeOrganizationId),
 		folderId: null
 	});
