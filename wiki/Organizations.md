@@ -24,7 +24,7 @@ An organization member is an owner, an admin, or a user.
 
 An organization always keeps at least one owner. Organization admins add people by inviting them by email, whether or not they already have an account; see [[Invitations]]. Only platform admins add existing accounts directly, by searching users by name or email. Adding a person whose account is waiting for approval activates the account.
 
-Admins and owners can change the organization's name, description, logo, and default models.
+Admins and owners can change the organization's name, description, logo, and default models. In **Organization settings** they can also archive every chat shared with the organization. Each one is archived for every member, and its owner can unarchive it. Private chats are not changed.
 
 ## Platform admins
 

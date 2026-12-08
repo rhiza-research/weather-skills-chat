@@ -1047,6 +1047,17 @@ class ChatTable:
         except Exception:
             return False
 
+    def archive_shared_chats_by_organization_id(self, organization_id: str) -> bool:
+        try:
+            with get_db() as db:
+                db.query(Chat).filter_by(
+                    organization_id=organization_id, visibility="organization"
+                ).update({"archived": True})
+                db.commit()
+                return True
+        except Exception:
+            return False
+
     def get_archived_chat_list_by_user_id(
         self, user_id: str, organization_id: str, skip: int = 0, limit: int = 50
     ) -> list[ChatModel]:

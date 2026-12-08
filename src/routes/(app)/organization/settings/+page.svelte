@@ -2,8 +2,14 @@
 	import { getContext } from 'svelte';
 	import { toast } from 'svelte-sonner';
 
-	import { getOrganizationById, updateOrganizationById } from '$lib/apis/organizations';
+	import {
+		archiveOrganizationChats,
+		getOrganizationById,
+		updateOrganizationById
+	} from '$lib/apis/organizations';
 	import { activeOrganizationId, organizations } from '$lib/stores';
+	import { refreshSidebar } from '$lib/chat/reconnect';
+	import ConfirmDialog from '$lib/components/common/ConfirmDialog.svelte';
 
 	const i18n = getContext('i18n');
 
@@ -11,6 +17,7 @@
 	let logo = '';
 	let loadedId = '';
 	let saving = false;
+	let showArchiveConfirm = false;
 	let fileInput: HTMLInputElement;
 
 	const load = async (id: string) => {
@@ -99,6 +106,16 @@
 		}
 		saving = false;
 	};
+
+	const archiveShared = async () => {
+		try {
+			await archiveOrganizationChats(localStorage.token, $activeOrganizationId);
+			toast.success($i18n.t('Shared chats archived.'));
+			await refreshSidebar(true);
+		} catch (error) {
+			toast.error(`${error}`);
+		}
+	};
 </script>
 
 <div class="mt-0.5 mb-3 flex flex-col gap-1">
@@ -160,4 +177,28 @@
 			{$i18n.t('Save')}
 		</button>
 	</div>
+
+	<div class="flex flex-col gap-2 pt-4 border-t border-line">
+		<div class="text-xs font-medium text-muted">{$i18n.t('Archive shared chats')}</div>
+		<div class="text-xs text-muted">
+			{$i18n.t(
+				"Moves every chat shared with this organization to its owner's archived chats, where the owner can unarchive it. Private chats are not changed."
+			)}
+		</div>
+		<button
+			class="self-start px-3 py-1.5 rounded-xl bg-surface hover:bg-gray-100 dark:hover:bg-gray-800 transition font-medium"
+			type="button"
+			on:click={() => (showArchiveConfirm = true)}
+		>
+			{$i18n.t('Archive shared chats')}
+		</button>
+	</div>
 </div>
+
+<ConfirmDialog
+	bind:show={showArchiveConfirm}
+	title={$i18n.t('Archive shared chats')}
+	message={$i18n.t('Are you sure?')}
+	confirmLabel={$i18n.t('Archive')}
+	onConfirm={archiveShared}
+/>
