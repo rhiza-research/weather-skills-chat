@@ -35,6 +35,7 @@
 	export let isMine = true;
 	export let visibility = 'private';
 	export let isPersonal = false;
+	export let automationId: string | null = null;
 
 	export let selected = false;
 	// Shown in a Pinned list: dragging it elsewhere unpins it.
@@ -275,6 +276,9 @@
 			draggable="false"
 		>
 			<div class=" flex self-center flex-1 w-full min-w-0 items-start gap-1">
+				{#if $$slots.status}
+					<div class="self-center shrink-0 flex w-2 mr-1"><slot name="status" /></div>
+				{/if}
 				{#if !isMine}
 					<svg
 						xmlns="http://www.w3.org/2000/svg"
@@ -369,6 +373,7 @@
 					{isMine}
 					{visibility}
 					{isPersonal}
+					schedulable={!automationId}
 					cloneChatHandler={() => {
 						cloneChatHandler(id);
 					}}

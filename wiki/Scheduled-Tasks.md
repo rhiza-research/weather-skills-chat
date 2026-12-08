@@ -1,6 +1,6 @@
 # Scheduled Tasks
 
-A scheduled task sends the same prompt as a new chat on a schedule, for example a weekly rainfall summary every Monday morning. Users manage scheduled tasks on the Scheduled tasks page, opened from the sidebar. A user can also schedule a chat from its menu with **Schedule this chat**, which starts a new task with the chat's title, its requests as the prompt, its model, and its selected tools and features. In a chat, the model can also turn the current chat into a scheduled task, and list, change, or delete scheduled tasks, with the scheduled task tools on [[Built-in Tools]].
+A scheduled task sends the same prompt as a new chat on a schedule, for example a weekly rainfall summary every Monday morning. Users manage scheduled tasks on the Scheduled tasks page, opened from the sidebar. A user can also schedule a chat from its menu with **Schedule this chat**, except a chat that a run made, which starts a new task with the chat's title, its requests as the prompt, its model, and its selected tools and features. In a chat, the model can also turn the current chat into a scheduled task, and list, change, or delete scheduled tasks, with the scheduled task tools on [[Built-in Tools]].
 
 ## What a scheduled task holds
 
@@ -42,7 +42,7 @@ Tasks are sorted by most recent run by default. The sort button in the section's
 
 Clicking a task opens the chat of its latest run. A task that has never run opens its page.
 
-The chats that runs create are left out of the sidebar's chat list, so they do not bury other chats. The arrow beside a task shows its five most recent runs' chats beneath it, by date unless renamed, with the same menu as any chat in the sidebar, and they change as runs start and finish. A run chat can be pinned, and then also shows among the pinned chats. Run chats are still found by [[Chat Search]], still listed with archived chats once archived, and still shown in a folder they are moved into. An archived run chat is left out of its task's list. Every run is listed on the task's page. A run chat stays private when it was made while the task was private, so after the task is shared, other members see that run without its chat.
+The chats that runs create are left out of the sidebar's chat list, so they do not bury other chats. The arrow beside a task shows its five most recent runs' chats beneath it, by date unless renamed, each with the dot for its result and the same menu as any chat in the sidebar. About three show at a time and the rest scroll, so the other tasks stay in view. They change as runs start and finish. A run chat can be pinned, and then also shows among the pinned chats. Run chats are still found by [[Chat Search]], still listed with archived chats once archived, and still shown in a folder they are moved into. An archived run chat is left out of its task's list. Every run is listed on the task's page. A run chat stays private when it was made while the task was private, so after the task is shared, other members see that run without its chat.
 
 A dot beside a task shows its latest run:
 
