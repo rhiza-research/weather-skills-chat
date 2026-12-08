@@ -27,6 +27,7 @@
 		pinnedChats,
 		showSidebar,
 		currentChatPage,
+		dropTarget,
 		tags
 	} from '$lib/stores';
 
@@ -165,6 +166,7 @@
 
 		itemElement.style.opacity = '1'; // Reset visual cue after drag
 		dragged = false;
+		dropTarget.set(null);
 	};
 
 	onMount(() => {
@@ -228,6 +230,11 @@
 					{title}
 				</div>
 			</div>
+			{#if $dropTarget}
+				<div class="text-[11px] text-white/70 line-clamp-1">
+					{$i18n.t('Move to {{name}}', { name: $dropTarget })}
+				</div>
+			{/if}
 		</div>
 	</DragGhost>
 {/if}

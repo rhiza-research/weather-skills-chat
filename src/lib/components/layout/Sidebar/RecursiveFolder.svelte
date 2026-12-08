@@ -28,7 +28,7 @@
 		updateChatFolderIdById
 	} from '$lib/apis/chats';
 	import ChatItem from './ChatItem.svelte';
-	import { user } from '$lib/stores';
+	import { dropTarget, user } from '$lib/stores';
 	import FolderMenu from './Folders/FolderMenu.svelte';
 	import DeleteConfirmDialog from '$lib/components/common/ConfirmDialog.svelte';
 
@@ -58,6 +58,7 @@
 			return;
 		}
 		draggedOver = true;
+		dropTarget.set(folders[folderId].name);
 	};
 
 	const onDrop = async (e) => {
@@ -162,6 +163,7 @@
 		}
 
 		draggedOver = false;
+		dropTarget.set(null);
 	};
 
 	const dragImage = new Image();
@@ -200,6 +202,7 @@
 
 		folderElement.style.opacity = '1'; // Reset visual cue after drag
 		dragged = false;
+		dropTarget.set(null);
 	};
 
 	onMount(async () => {
@@ -372,6 +375,11 @@
 					{folders[folderId].name}
 				</div>
 			</div>
+			{#if $dropTarget}
+				<div class="text-[11px] text-white/70 line-clamp-1">
+					{$i18n.t('Move to {{name}}', { name: $dropTarget })}
+				</div>
+			{/if}
 		</div>
 	</DragGhost>
 {/if}
@@ -379,7 +387,7 @@
 <div bind:this={folderElement} class="relative {className}" draggable="true">
 	{#if draggedOver}
 		<div
-			class="absolute top-0 left-0 w-full h-full rounded-xs bg-gray-100/50 dark:bg-gray-700/20 bg-opacity-50 dark:bg-opacity-10 z-50 pointer-events-none touch-none"
+			class="absolute top-0 left-0 w-full h-full rounded-lg bg-blue-500/10 ring-1 ring-inset ring-blue-500/60 z-50 pointer-events-none touch-none"
 		></div>
 	{/if}
 

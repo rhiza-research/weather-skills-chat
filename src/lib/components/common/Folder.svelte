@@ -9,6 +9,7 @@
 	import Collapsible from './Collapsible.svelte';
 	import Tooltip from './Tooltip.svelte';
 	import Plus from '../icons/Plus.svelte';
+	import { dropTarget } from '$lib/stores';
 
 	export let open = true;
 
@@ -33,6 +34,7 @@
 		e.preventDefault();
 		e.stopPropagation();
 		draggedOver = true;
+		dropTarget.set(name);
 	};
 
 	const onDrop = (e) => {
@@ -90,6 +92,7 @@
 		e.stopPropagation();
 
 		draggedOver = false;
+		dropTarget.set(null);
 	};
 
 	onMount(() => {
@@ -114,7 +117,7 @@
 <div bind:this={folderElement} class="relative {className}">
 	{#if draggedOver}
 		<div
-			class="absolute top-0 left-0 w-full h-full rounded-xs bg-gray-100/50 dark:bg-gray-700/20 bg-opacity-50 dark:bg-opacity-10 z-50 pointer-events-none touch-none"
+			class="absolute top-0 left-0 w-full h-full rounded-lg bg-blue-500/10 ring-1 ring-inset ring-blue-500/60 z-50 pointer-events-none touch-none"
 		></div>
 	{/if}
 
