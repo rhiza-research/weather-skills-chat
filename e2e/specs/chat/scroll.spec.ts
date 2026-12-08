@@ -221,8 +221,6 @@ test('a chat left at the bottom returns to the latest line immediately', async (
 		await route.continue();
 	};
 	await page.route(`**/api/v1/chats/${id}`, holdGet);
-	await page.route(`**/api/v1/chats/${id}/tags`, holdGet);
-	await page.route('**/api/v1/users/user/settings', holdGet);
 	await page.route(`**/api/tasks/chat/${id}`, holdGet);
 
 	try {
@@ -232,8 +230,6 @@ test('a chat left at the bottom returns to the latest line immediately', async (
 	} finally {
 		release();
 		await page.unroute(`**/api/v1/chats/${id}`);
-		await page.unroute(`**/api/v1/chats/${id}/tags`);
-		await page.unroute('**/api/v1/users/user/settings');
 		await page.unroute(`**/api/tasks/chat/${id}`);
 	}
 });

@@ -275,6 +275,8 @@
 					)
 				);
 			}
+		} else if (type === 'chat:tags') {
+			tags.set(await getAllTags(localStorage.token));
 		}
 
 		// Session-targeted RPC (Pyodide, tool servers, direct completion) must always
@@ -455,10 +457,6 @@
 						unstyled: true
 					});
 				}
-			} else if (type === 'chat:title') {
-				// List refresh handled above.
-			} else if (type === 'chat:tags') {
-				tags.set(await getAllTags(localStorage.token));
 			}
 		}
 	};

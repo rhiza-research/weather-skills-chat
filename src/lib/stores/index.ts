@@ -46,7 +46,7 @@ export const pinnedChats = writable<any[]>([]);
 export const dropTarget: Writable<{ el: HTMLElement; name: string } | null> = writable(null);
 // Scheduled tasks in the active organization, with each one's last run.
 export const scheduledTasks = writable(null);
-export const tags = writable([]);
+export const tags = writable<any[]>([]);
 export const teams = writable([]);
 export const organizations = writable([]);
 export const activeOrganizationId = writable(null);
