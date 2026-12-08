@@ -2,7 +2,7 @@
 export const COMPACTION_TIMEOUT_MS = 180_000;
 
 /** Context from which a reply waiting too long offers to compact and retry. */
-export const COMPACT_RETRY_TOKENS = 100_000;
+export const COMPACT_RETRY_TOKENS = 400_000;
 
 /**
  * Seconds a model call may wait for its first token before the page calls it
