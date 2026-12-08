@@ -7,6 +7,8 @@ of the conversation. Skills stay in the chat's tools for execution.
 """
 
 import difflib
+import json
+import shlex
 from functools import partial
 
 READ_SKILL = "read_skill"
@@ -30,6 +32,17 @@ READ_SKILL_SPEC = {
         "required": ["names"],
     },
 }
+
+
+def _argv(value):
+    """argv sent as one string, JSON or shell-style, as a list."""
+    if not isinstance(value, str):
+        return value
+    try:
+        parsed = json.loads(value)
+    except ValueError:
+        return shlex.split(value)
+    return parsed if isinstance(parsed, list) else shlex.split(value)
 
 
 def _builtin(fn, spec: dict) -> dict:
@@ -71,6 +84,8 @@ def add_skill_tools(tools_dict: dict, messages: list[dict] = ()) -> set[str]:
     async def run_skill(skill: str = "", **kwargs):
         if skill not in skills:
             return unknown(skill)
+        if "argv" in kwargs:
+            kwargs["argv"] = _argv(kwargs["argv"])
         result = await callables[skill](**kwargs)
         # The first usage error from a skill the model never read: send its instructions.
         if skill not in explained and isinstance(result, dict) and str(result.get("stderr")).startswith("usage:"):
