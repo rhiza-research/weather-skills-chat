@@ -28,6 +28,7 @@ from open_webui.utils.schedule import parse_schedule
 from open_webui.utils.task_image import TASK_IMAGE_MIME
 from open_webui.utils.organizations import (
     can_manage_automation,
+    can_read_chat,
     can_view_automation,
     get_active_organization_id,
     is_member,
@@ -351,7 +352,10 @@ async def list_runs(
     for run in runs:
         if run.chat_id:
             chat = Chats.get_chat_by_id(run.chat_id)
-            if chat:
+            # A run made while the task was private keeps a private chat.
+            if not can_read_chat(user, chat):
+                run.chat_id = None
+            elif chat:
                 run.chat_title = chat.title
                 run.chat_user_id = chat.user_id
                 run.chat_visibility = chat.visibility

@@ -42,7 +42,7 @@ Tasks are sorted by most recent run by default. The sort button in the section's
 
 Clicking a task opens the chat of its latest run. A task that has never run opens its page.
 
-The chats that runs create are left out of the sidebar's chat list, so they do not bury other chats. The arrow beside a task shows its five most recent runs' chats beneath it, by date unless renamed, with the same menu as any chat in the sidebar, and they change as runs start and finish. A run chat can be pinned, and then also shows among the pinned chats. Run chats are still found by [[Chat Search]], still listed with archived chats once archived, and still shown in a folder they are moved into. An archived run chat is left out of its task's list. Every run is listed on the task's page.
+The chats that runs create are left out of the sidebar's chat list, so they do not bury other chats. The arrow beside a task shows its five most recent runs' chats beneath it, by date unless renamed, with the same menu as any chat in the sidebar, and they change as runs start and finish. A run chat can be pinned, and then also shows among the pinned chats. Run chats are still found by [[Chat Search]], still listed with archived chats once archived, and still shown in a folder they are moved into. An archived run chat is left out of its task's list. Every run is listed on the task's page. A run chat stays private when it was made while the task was private, so after the task is shared, other members see that run without its chat.
 
 A dot beside a task shows its latest run:
 

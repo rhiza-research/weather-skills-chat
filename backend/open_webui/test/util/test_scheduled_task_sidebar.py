@@ -202,6 +202,22 @@ class RunChatsTest(_Tasks, unittest.IsolatedAsyncioTestCase):
         self.assertTrue(everything[-1].chat_archived)
 
 
+    async def test_runs_hide_chats_the_viewer_cannot_read(self):
+        task = self._task()
+        private = Chats.insert_new_chat(
+            self.owner,
+            ChatForm(chat={"title": "From when it was private"}, organization_id=self.org),
+        )
+        self.addCleanup(Chats.delete_chat_by_id, private.id)
+        AutomationRuns.insert_run(task.id, status="success", chat_id=private.id)
+
+        (seen,) = await router.list_runs(task.id, limit=5, user=self._user(self.member))
+        self.assertIsNone(seen.chat_id)
+        self.assertIsNone(seen.chat_title)
+        (mine,) = await router.list_runs(task.id, limit=5, user=self._user(self.owner))
+        self.assertEqual(mine.chat_id, private.id)
+
+
 class StartupSweepTest(_Tasks):
     def test_runs_left_running_become_errors(self):
         task = self._task()
