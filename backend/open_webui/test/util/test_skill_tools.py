@@ -99,8 +99,19 @@ class SkillToolsTest(unittest.TestCase):
             tools_dict["plot"]["callable"] = lambda **_: asyncio.sleep(0, {"stderr": "usage: plot.py"})
             add_skill_tools(tools_dict, earlier)
             # Called by name first, as models do with a skill not sent as a tool.
-            sent = ["instructions" in _call(tools_dict, "plot"), "instructions" in _call(tools_dict, RUN_SKILL, skill="plot")]
+            sent = [
+                "instructions" in _call(tools_dict, "plot", argv=[]),
+                "instructions" in _call(tools_dict, RUN_SKILL, skill="plot"),
+            ]
             self.assertEqual(sent, [not earlier, False])
+
+    def test_a_skill_called_by_name_without_argv_says_how_to_run_it(self):
+        tools_dict = _tools_dict()
+        add_skill_tools(tools_dict)
+        out = _call(tools_dict, "plot")
+        self.assertTrue(out.startswith('Run `plot` with run_skill(skill="plot", argv=[...]).'))
+        self.assertIn("## plot\nDraw a figure.", out)
+        self.assertEqual(_call(tools_dict, "plot", argv=["-h"]), {"skill": "plot", "argv": ["-h"]})
 
     def test_run_skill_suggests_a_close_name(self):
         tools_dict = _tools_dict()
