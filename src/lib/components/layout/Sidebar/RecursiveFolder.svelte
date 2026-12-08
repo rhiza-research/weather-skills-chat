@@ -135,6 +135,10 @@
 							if (!chat && item) {
 								chat = await importChat(localStorage.token, item.chat, item?.meta ?? {});
 							}
+							// Only the owner can move a chat: ignore a member's drop of a shared chat.
+							if (!chat || chat.user_id !== $user?.id) {
+								return;
+							}
 
 							// Move the chat
 							const res = await updateChatFolderIdById(localStorage.token, chat.id, folderId).catch(

@@ -831,7 +831,8 @@
 
 						if (chat) {
 							console.log(chat);
-							if ((chat.visibility || 'private') === 'organization') {
+							// Only the owner can move a chat: ignore a member's drop of a shared chat.
+							if ((chat.visibility || 'private') === 'organization' || chat.user_id !== $user?.id) {
 								return;
 							}
 							if (chat.folder_id) {
@@ -1042,7 +1043,8 @@
 							if (!chat && item) {
 								chat = await importChat(localStorage.token, item.chat, item?.meta ?? {});
 							}
-							if (!chat || chat.visibility !== 'organization') {
+							// Only the owner can move a chat: ignore a member's drop of a shared chat.
+							if (!chat || chat.visibility !== 'organization' || chat.user_id !== $user?.id) {
 								return;
 							}
 							if (chat.folder_id) {
