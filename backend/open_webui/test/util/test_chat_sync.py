@@ -1002,7 +1002,7 @@ class TestBroadcastFromWorkerThreads(AbstractPostgresTest):
 
         async def run():
             chat_realtime.set_main_loop(asyncio.get_running_loop())
-            await asyncio.to_thread(Chats.toggle_chat_pinned_by_id, chat.id)
+            await asyncio.to_thread(Chats.toggle_chat_archive_by_id, chat.id)
             for _ in range(5):
                 await asyncio.sleep(0.01)
 

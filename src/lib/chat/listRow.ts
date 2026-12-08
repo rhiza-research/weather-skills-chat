@@ -45,26 +45,22 @@ export function applyChatListRow(
 		return { chats: without(chats, row.id), pinnedChats: without(pinnedChats, row.id) };
 	}
 
+	const next = { ...row, time_range: getTimeRange(row.updated_at) };
+	// Pins are per user, so a row without `pinned` keeps the pin as it is. A
+	// pinned chat also stays in its folder or in the chat list.
+	const pinned = row.pinned ?? pinnedChats.some((item) => item.id === row.id);
+	const nextPinned = pinned
+		? [...without(pinnedChats, row.id), next].sort(byUpdatedAt)
+		: without(pinnedChats, row.id);
+
 	const viewingFolder = context.folderId != null && context.folderId !== '';
-	if (viewingFolder) {
-		if (row.folder_id !== context.folderId) {
-			return { chats: without(chats, row.id), pinnedChats: without(pinnedChats, row.id) };
-		}
-	} else if (row.folder_id && !row.pinned) {
-		// The server lists a pinned chat as pinned, not in its folder.
-		return { chats: without(chats, row.id), pinnedChats: without(pinnedChats, row.id) };
+	if (viewingFolder ? row.folder_id !== context.folderId : row.folder_id) {
+		return { chats: without(chats, row.id), pinnedChats: nextPinned };
 	}
 
-	const next = { ...row, time_range: getTimeRange(row.updated_at) };
-	if (row.pinned) {
-		return {
-			chats: without(chats, row.id),
-			pinnedChats: [...without(pinnedChats, row.id), next].sort(byUpdatedAt)
-		};
-	}
 	return {
 		chats: [...without(chats, row.id), next].sort(byUpdatedAt),
-		pinnedChats: without(pinnedChats, row.id)
+		pinnedChats: nextPinned
 	};
 }
 

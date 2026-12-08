@@ -37,6 +37,8 @@
 	export let isPersonal = false;
 
 	export let selected = false;
+	// Shown in a Pinned list: dragging it elsewhere unpins it.
+	export let pinned = false;
 
 	let mouseOver = false;
 
@@ -132,7 +134,8 @@
 			'text/plain',
 			JSON.stringify({
 				type: 'chat',
-				id: id
+				id: id,
+				fromPinned: pinned
 			})
 		);
 

@@ -25,6 +25,7 @@
 		getChatById,
 		getChatsByFolderId,
 		importChat,
+		toggleChatPinnedStatusById,
 		updateChatFolderIdById
 	} from '$lib/apis/chats';
 	import ChatItem from './ChatItem.svelte';
@@ -107,7 +108,7 @@
 						const data = JSON.parse(dataTransfer);
 						console.log(data);
 
-						const { type, id, item } = data;
+						const { type, id, item, fromPinned } = data;
 
 						if (type === 'folder') {
 							open = true;
@@ -143,6 +144,9 @@
 								}
 							);
 
+							if (res && fromPinned && chat.pinned) {
+								await toggleChatPinnedStatusById(localStorage.token, chat.id);
+							}
 							if (res) {
 								dispatch('update');
 							}
