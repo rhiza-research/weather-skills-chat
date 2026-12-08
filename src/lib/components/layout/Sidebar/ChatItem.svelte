@@ -27,6 +27,7 @@
 		pinnedChats,
 		showSidebar,
 		currentChatPage,
+		dropTarget,
 		tags
 	} from '$lib/stores';
 
@@ -151,11 +152,11 @@
 
 		dragged = true;
 		itemElement.style.opacity = '0.5'; // Optional: Visual cue to show it's being dragged
+		// Firefox reports 0 for `drag` event coordinates, so track the pointer with dragover.
+		document.addEventListener('dragover', onDrag, true);
 	};
 
 	const onDrag = (event) => {
-		event.stopPropagation();
-
 		x = event.clientX;
 		y = event.clientY;
 	};
@@ -165,14 +166,14 @@
 
 		itemElement.style.opacity = '1'; // Reset visual cue after drag
 		dragged = false;
+		dropTarget.set(null);
+		document.removeEventListener('dragover', onDrag, true);
 	};
 
 	onMount(() => {
 		if (itemElement) {
 			// Event listener for when dragging starts
 			itemElement.addEventListener('dragstart', onDragStart);
-			// Event listener for when dragging occurs (optional)
-			itemElement.addEventListener('drag', onDrag);
 			// Event listener for when dragging ends
 			itemElement.addEventListener('dragend', onDragEnd);
 		}
@@ -181,7 +182,7 @@
 	onDestroy(() => {
 		if (itemElement) {
 			itemElement.removeEventListener('dragstart', onDragStart);
-			itemElement.removeEventListener('drag', onDrag);
+			document.removeEventListener('dragover', onDrag, true);
 			itemElement.removeEventListener('dragend', onDragEnd);
 		}
 	});
@@ -228,6 +229,11 @@
 					{title}
 				</div>
 			</div>
+			{#if $dropTarget}
+				<div class="text-[11px] text-white/70 line-clamp-1">
+					{$i18n.t('Move to {{name}}', { name: $dropTarget.name })}
+				</div>
+			{/if}
 		</div>
 	</DragGhost>
 {/if}

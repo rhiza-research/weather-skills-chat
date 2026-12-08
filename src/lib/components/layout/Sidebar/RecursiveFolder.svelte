@@ -28,7 +28,7 @@
 		updateChatFolderIdById
 	} from '$lib/apis/chats';
 	import ChatItem from './ChatItem.svelte';
-	import { user } from '$lib/stores';
+	import { dropTarget, user } from '$lib/stores';
 	import FolderMenu from './Folders/FolderMenu.svelte';
 	import DeleteConfirmDialog from '$lib/components/common/ConfirmDialog.svelte';
 
@@ -46,7 +46,6 @@
 
 	let edit = false;
 
-	let draggedOver = false;
 	let dragged = false;
 
 	let name = '';
@@ -55,9 +54,10 @@
 		e.preventDefault();
 		e.stopPropagation();
 		if (dragged || parentDragged) {
+			dropTarget.set(null);
 			return;
 		}
-		draggedOver = true;
+		dropTarget.set({ el: folderElement, name: folders[folderId].name });
 	};
 
 	const onDrop = async (e) => {
@@ -151,7 +151,7 @@
 				}
 			}
 
-			draggedOver = false;
+			dropTarget.set(null);
 		}
 	};
 
@@ -161,7 +161,10 @@
 			return;
 		}
 
-		draggedOver = false;
+		// dragenter on the new target runs first, so only clear when the pointer left for no target.
+		if (!folderElement.contains(e.relatedTarget) && $dropTarget?.el === folderElement) {
+			dropTarget.set(null);
+		}
 	};
 
 	const dragImage = new Image();
@@ -186,11 +189,11 @@
 
 		dragged = true;
 		folderElement.style.opacity = '0.5'; // Optional: Visual cue to show it's being dragged
+		// Firefox reports 0 for `drag` event coordinates, so track the pointer with dragover.
+		document.addEventListener('dragover', onDrag, true);
 	};
 
 	const onDrag = (event) => {
-		event.stopPropagation();
-
 		x = event.clientX;
 		y = event.clientY;
 	};
@@ -200,19 +203,20 @@
 
 		folderElement.style.opacity = '1'; // Reset visual cue after drag
 		dragged = false;
+		dropTarget.set(null);
+		document.removeEventListener('dragover', onDrag, true);
 	};
 
 	onMount(async () => {
 		open = folders[folderId].is_expanded;
 		if (folderElement) {
+			folderElement.addEventListener('dragenter', onDragOver);
 			folderElement.addEventListener('dragover', onDragOver);
 			folderElement.addEventListener('drop', onDrop);
 			folderElement.addEventListener('dragleave', onDragLeave);
 
 			// Event listener for when dragging starts
 			folderElement.addEventListener('dragstart', onDragStart);
-			// Event listener for when dragging occurs (optional)
-			folderElement.addEventListener('drag', onDrag);
 			// Event listener for when dragging ends
 			folderElement.addEventListener('dragend', onDragEnd);
 		}
@@ -228,11 +232,12 @@
 	onDestroy(() => {
 		if (folderElement) {
 			folderElement.addEventListener('dragover', onDragOver);
+			folderElement.removeEventListener('dragenter', onDragOver);
 			folderElement.removeEventListener('drop', onDrop);
 			folderElement.removeEventListener('dragleave', onDragLeave);
 
 			folderElement.removeEventListener('dragstart', onDragStart);
-			folderElement.removeEventListener('drag', onDrag);
+			document.removeEventListener('dragover', onDrag, true);
 			folderElement.removeEventListener('dragend', onDragEnd);
 		}
 	});
@@ -372,14 +377,19 @@
 					{folders[folderId].name}
 				</div>
 			</div>
+			{#if $dropTarget}
+				<div class="text-[11px] text-white/70 line-clamp-1">
+					{$i18n.t('Move to {{name}}', { name: $dropTarget.name })}
+				</div>
+			{/if}
 		</div>
 	</DragGhost>
 {/if}
 
 <div bind:this={folderElement} class="relative {className}" draggable="true">
-	{#if draggedOver}
+	{#if $dropTarget?.el === folderElement}
 		<div
-			class="absolute top-0 left-0 w-full h-full rounded-xs bg-gray-100/50 dark:bg-gray-700/20 bg-opacity-50 dark:bg-opacity-10 z-50 pointer-events-none touch-none"
+			class="absolute top-0 left-0 w-full h-full rounded-lg bg-tint ring-1 ring-inset ring-line-strong z-50 pointer-events-none touch-none"
 		></div>
 	{/if}
 

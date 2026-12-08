@@ -9,6 +9,7 @@
 	import Collapsible from './Collapsible.svelte';
 	import Tooltip from './Tooltip.svelte';
 	import Plus from '../icons/Plus.svelte';
+	import { dropTarget } from '$lib/stores';
 
 	export let open = true;
 
@@ -25,14 +26,12 @@
 
 	export let className = '';
 
-	let folderElement;
-
-	let draggedOver = false;
+	let folderElement: HTMLDivElement;
 
 	const onDragOver = (e) => {
 		e.preventDefault();
 		e.stopPropagation();
-		draggedOver = true;
+		dropTarget.set({ el: folderElement, name });
 	};
 
 	const onDrop = (e) => {
@@ -81,7 +80,7 @@
 				}
 			}
 
-			draggedOver = false;
+			dropTarget.set(null);
 		}
 	};
 
@@ -89,13 +88,17 @@
 		e.preventDefault();
 		e.stopPropagation();
 
-		draggedOver = false;
+		// dragenter on the new target runs first, so only clear when the pointer left for no target.
+		if (!folderElement.contains(e.relatedTarget) && $dropTarget?.el === folderElement) {
+			dropTarget.set(null);
+		}
 	};
 
 	onMount(() => {
 		if (!dragAndDrop) {
 			return;
 		}
+		folderElement.addEventListener('dragenter', onDragOver);
 		folderElement.addEventListener('dragover', onDragOver);
 		folderElement.addEventListener('drop', onDrop);
 		folderElement.addEventListener('dragleave', onDragLeave);
@@ -106,15 +109,16 @@
 			return;
 		}
 		folderElement.addEventListener('dragover', onDragOver);
+		folderElement.removeEventListener('dragenter', onDragOver);
 		folderElement.removeEventListener('drop', onDrop);
 		folderElement.removeEventListener('dragleave', onDragLeave);
 	});
 </script>
 
 <div bind:this={folderElement} class="relative {className}">
-	{#if draggedOver}
+	{#if $dropTarget?.el === folderElement}
 		<div
-			class="absolute top-0 left-0 w-full h-full rounded-xs bg-gray-100/50 dark:bg-gray-700/20 bg-opacity-50 dark:bg-opacity-10 z-50 pointer-events-none touch-none"
+			class="absolute top-0 left-0 w-full h-full rounded-lg bg-tint ring-1 ring-inset ring-line-strong z-50 pointer-events-none touch-none"
 		></div>
 	{/if}
 
