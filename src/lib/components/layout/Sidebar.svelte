@@ -986,8 +986,10 @@
 				<div class=" flex-1 flex flex-col overflow-y-auto scrollbar-hidden">
 					<div class="pt-1.5">
 						{#if $chats}
-							{#each groupChatsByTimeRange(privateChats) as group, groupIdx (group.time_range)}
+							<!-- A search shows every match as one list, in the order the server ranked them. -->
+							{#each search ? [{ time_range: '', chats: $chats }] : groupChatsByTimeRange(privateChats) as group, groupIdx (group.time_range)}
 								<Folder
+									collapsible={!search}
 									className={groupIdx === 0 ? '' : 'pt-3'}
 									name={$i18n.t(group.time_range)}
 									open={isTimeRangeOpen('private', group.time_range)}
@@ -1183,7 +1185,7 @@
 						<div class="flex-1 flex flex-col overflow-y-auto scrollbar-hidden">
 							<div class="pt-1.5">
 								{#if $chats}
-									{#each groupChatsByTimeRange(teamChats) as group, groupIdx (group.time_range)}
+									{#each search ? [] : groupChatsByTimeRange(teamChats) as group, groupIdx (group.time_range)}
 										<Folder
 											className={groupIdx === 0 ? '' : 'pt-3'}
 											name={$i18n.t(group.time_range)}

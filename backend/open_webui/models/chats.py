@@ -1393,10 +1393,17 @@ class ChatTable:
                 # message) and chat_search_query. A search of tags alone has
                 # no text to match.
                 if search_text.strip():
-                    query = query.filter(
-                        text(
-                            "chat.search_tsv @@ chat_search_query(:search_text)"
-                        ).params(search_text=search_text)
+                    tsv = literal_column("chat.search_tsv")
+                    tsquery = func.chat_search_query(search_text)
+                    # Best match first, scored as in find_visible_chats; the
+                    # newest of equal matches first.
+                    query = (
+                        query.filter(tsv.op("@@")(tsquery))
+                        .order_by(None)
+                        .order_by(
+                            func.ts_rank_cd(tsv, tsquery, 1).desc(),
+                            Chat.updated_at.desc(),
+                        )
                     )
 
                 # Check if there are any tags to filter, it should have all the tags

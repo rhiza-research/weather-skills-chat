@@ -1,6 +1,6 @@
 # Chat Search
 
-The **Search** box at the top of the sidebar finds chats by their text. While it holds text, the chat list shows only the matching chats, most recently updated first.
+The **Search** box at the top of the sidebar finds chats by their text. While it holds text, the chat list shows only the matching chats, as one list with the best match first.
 
 ## What is searched
 
@@ -20,6 +20,12 @@ Search covers the chats the user can see in the active organization: their own, 
 
 A chat with an unusually large amount of text is found only by its title and its most recent messages.
 
+## Order
+
+The best match comes first: a chat ranks higher the more often the typed words appear in it and the closer together they are, and a long chat does not rank higher for its length alone. Of chats that match equally, the most recently updated comes first.
+
+The list is not divided by date or into private and team chats.
+
 ## Tags
 
 `tag:` followed by a tag's name shows only the chats with that tag, and `tag:none` shows the chats with no tags. Typing `tag:` lists the user's tags to pick from. Tags and text can be combined: `tag:kenya rainfall` finds the chats tagged `kenya` that mention rainfall.
@@ -30,4 +36,4 @@ The model can search and read the user's other chats with the tools on [[Built-i
 
 ## With SQLite
 
-The matching above needs Postgres. On SQLite (see [[Deployment]]) the typed text is matched as one run of characters, anywhere in a title or message. `cast` finds "forecast", and `kenya rainfall` finds only chats where those two words appear together in that order. Search also gets slower as chats grow, because every chat is read on each search.
+The matching above needs Postgres. On SQLite (see [[Deployment]]) the typed text is matched as one run of characters, anywhere in a title or message. `cast` finds "forecast", and `kenya rainfall` finds only chats where those two words appear together in that order. Matches are listed most recently updated first, not by how well they match. Search also gets slower as chats grow, because every chat is read on each search.
