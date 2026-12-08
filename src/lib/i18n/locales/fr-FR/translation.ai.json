@@ -761,6 +761,11 @@
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-11-24T20:50:29Z"
 		},
+		"Compact and retry": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-08T21:30:00Z"
+		},
 		"Compact now": {
 			"ai_generated": true,
 			"model": "claude-opus-5-5",
@@ -4275,6 +4280,11 @@
 			"ai_generated": true,
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-11-24T20:50:29Z"
+		},
+		"Your request is taking longer than expected ({{SECONDS}}s)…": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-08T21:30:00Z"
 		},
 		"Your usage": {
 			"ai_generated": true,

@@ -1,6 +1,16 @@
 /** Matches the server's limit on the summary call. */
 export const COMPACTION_TIMEOUT_MS = 180_000;
 
+/** Context from which a reply waiting too long offers to compact and retry. */
+export const COMPACT_RETRY_TOKENS = 100_000;
+
+/**
+ * Seconds a model call may wait for its first token before the page calls it
+ * slow: 10 per 100k tokens of context, at least 20. Nearly every call that
+ * reads its prompt from the provider's cache starts sooner.
+ */
+export const slowWaitSeconds = (contextUsed = 0) => Math.max(20, contextUsed / 10_000);
+
 export type CompactionStep = 'sending' | 'waiting' | 'receiving';
 
 export type Compaction = {

@@ -34,6 +34,8 @@
 	export let submitMessage;
 
 	export let regenerateResponse;
+	export let stopResponse;
+	export let compactAndRetry;
 	export let continueResponse;
 	export let mergeResponses;
 
@@ -87,6 +89,8 @@
 				{deleteMessage}
 				{continueResponse}
 				{regenerateResponse}
+				{stopResponse}
+				{compactAndRetry}
 				{addMessages}
 				{readOnly}
 				{paintKey}

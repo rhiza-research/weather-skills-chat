@@ -321,6 +321,7 @@
 	"ComfyUI Workflow Nodes": "ComfyUI-työnkulun solmut",
 	"Comma-separated list of endpoint paths API keys may call. Leave empty to allow all.": "",
 	"Command": "Komento",
+	"Compact and retry": "",
 	"Compact now": "",
 	"Compacting conversation": "",
 	"Compacting…": "",
@@ -1672,6 +1673,7 @@
 	"You're now logged in.": "Olet nyt kirjautunut sisään.",
 	"Your entire contribution will go directly to the plugin developer. However, the chosen funding platform might have its own fees.": "",
 	"Your request is emailed to the admins who can raise this limit.": "",
+	"Your request is taking longer than expected ({{SECONDS}}s)…": "",
 	"Your usage": "",
 	"Youtube Language": "Youtube kieli",
 	"Youtube Proxy URL": "Youtube-välityspalvelimen verkko-osoite"

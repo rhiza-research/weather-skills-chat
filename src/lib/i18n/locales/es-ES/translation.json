@@ -321,6 +321,7 @@
 	"ComfyUI Workflow Nodes": "Nodos del flujo de trabajo de ComfyUI",
 	"Comma-separated list of endpoint paths API keys may call. Leave empty to allow all.": "Lista de rutas de endpoints que pueden llamar las claves de API, separadas por comas. Déjalo vacío para permitir todas.",
 	"Command": "Comando",
+	"Compact and retry": "Compactar y reintentar",
 	"Compact now": "Compactar ahora",
 	"Compacting conversation": "Compactando la conversación",
 	"Compacting…": "Compactando…",
@@ -1672,6 +1673,7 @@
 	"You're now logged in.": "Has iniciado sesión.",
 	"Your entire contribution will go directly to the plugin developer. However, the chosen funding platform might have its own fees.": "Toda tu contribución irá directamente al desarrollador del plugin. Sin embargo, la plataforma de financiación elegida puede cobrar sus propias comisiones.",
 	"Your request is emailed to the admins who can raise this limit.": "Tu solicitud se envía por correo a los administradores que pueden aumentar este límite.",
+	"Your request is taking longer than expected ({{SECONDS}}s)…": "Tu solicitud está tardando más de lo previsto ({{SECONDS}} s)…",
 	"Your usage": "Tu uso",
 	"Youtube Language": "Idioma de YouTube",
 	"Youtube Proxy URL": "URL del proxy de YouTube"

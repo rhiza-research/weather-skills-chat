@@ -278,13 +278,12 @@
 	$: compacting = compactionShown !== null;
 	$: recheckCompactionAt(compactionShown);
 
-	const compactCurrentChat = async () => {
+	const compactCurrentChat = async (messageId = history.currentId) => {
 		const id = $chatId;
-		const messageId = history.currentId;
 		if (!id || id === 'local' || !messageId) return;
 		try {
 			// Progress and the outcome arrive as chat:compaction events.
-			await compactChat(localStorage.token, id, messageId);
+			return await compactChat(localStorage.token, id, messageId);
 		} catch (error) {
 			toast.error(typeof error === 'string' ? error : $i18n.t('Compaction failed.'));
 		}
@@ -2643,6 +2642,14 @@
 
 	};
 
+	// A reply still waiting on a long chat: stop it, compact up to the reply
+	// before it, and ask again with the shorter prompt.
+	const compactAndRetry = async (message) => {
+		await stopResponse();
+		const result = await compactCurrentChat(history.messages[message.parentId]?.parentId);
+		if (result?.status === 'done') await regenerateResponse(message);
+	};
+
 	const submitMessage = async (parentId, prompt) => {
 		let userPrompt = prompt;
 		let userMessageId = uuidv4();
@@ -3056,6 +3063,8 @@
 										{submitMessage}
 										{continueResponse}
 										{regenerateResponse}
+										{stopResponse}
+										compactAndRetry={chatWritable ? compactAndRetry : null}
 										{mergeResponses}
 										{chatActionHandler}
 										{addMessages}

@@ -53,6 +53,7 @@
 	import { clearSpinningToolCalls } from '$lib/utils/generationLiveness';
 	import { hideUnfinishedFeedbackLink } from '$lib/utils/streamingLinks';
 	import { endsWithActivity, isInlineStatus } from '$lib/utils/activityStatus';
+	import { COMPACT_RETRY_TOKENS, contextShown, slowWaitSeconds } from '$lib/utils/compaction';
 	import FileItem from '$lib/components/common/FileItem.svelte';
 
 	interface MessageType {
@@ -66,6 +67,7 @@
 			done: boolean;
 			action: string;
 			description: string;
+			elapsed?: number;
 			urls?: string[];
 			query?: string;
 		}[];
@@ -73,6 +75,7 @@
 			done: boolean;
 			action: string;
 			description: string;
+			elapsed?: number;
 			urls?: string[];
 			query?: string;
 		};
@@ -133,6 +136,8 @@
 	export let submitMessage: Function;
 	export let continueResponse: Function;
 	export let regenerateResponse: Function;
+	export let stopResponse: Function | null = null;
+	export let compactAndRetry: Function | null = null;
 
 	export let addMessages: Function;
 
@@ -145,7 +150,20 @@
 	let model = null;
 	$: model = $models.find((m) => m.id === message.model);
 
-	$: latestStatus = shownStatus(message);
+	$: messageStatus = shownStatus(message);
+	$: context =
+		messageStatus?.action === 'waiting_response' && !messageStatus.done
+			? (contextShown(history)?.used ?? 0)
+			: null;
+	$: slow = context !== null && (messageStatus?.elapsed ?? 0) >= slowWaitSeconds(context);
+	$: latestStatus = slow
+		? {
+				...messageStatus,
+				description: $i18n.t('Your request is taking longer than expected ({{SECONDS}}s)…', {
+					SECONDS: messageStatus?.elapsed
+				})
+			}
+		: messageStatus;
 
 	let edit = false;
 	let editedContent = '';
@@ -838,6 +856,29 @@
 											{/if}
 										</div>
 									{/if}
+								{/if}
+
+								{#if slow && stopResponse && !readOnly}
+									<!-- Compacting at the reply before this one shortens the prompt this one waits on. -->
+									{@const before = history.messages[history.messages[message.parentId]?.parentId]}
+									<div class="mt-2 flex gap-2">
+										{#if compactAndRetry && (context ?? 0) >= COMPACT_RETRY_TOKENS && before?.role === 'assistant' && !before.compaction}
+											<button
+												type="button"
+												class="text-sm px-3 py-1.5 rounded-xl border border-line-strong hover:bg-tint transition"
+												on:click={() => compactAndRetry(message)}
+											>
+												{$i18n.t('Compact and retry')}
+											</button>
+										{/if}
+										<button
+											type="button"
+											class="text-sm px-3 py-1.5 rounded-xl border border-line-strong hover:bg-tint transition"
+											on:click={() => stopResponse()}
+										>
+											{$i18n.t('Cancel')}
+										</button>
+									</div>
 								{/if}
 
 								{#if message?.error}

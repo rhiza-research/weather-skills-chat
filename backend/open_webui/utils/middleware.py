@@ -348,6 +348,8 @@ class WaitingResponseHeartbeat:
                 "description": "Waiting for model…",
                 "done": False,
             }
+        # The page tells the person when this runs longer than expected.
+        data["elapsed"] = elapsed
         try:
             await self.event_emitter({"type": "status", "data": data})
         except Exception:
