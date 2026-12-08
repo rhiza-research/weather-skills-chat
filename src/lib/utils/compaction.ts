@@ -6,8 +6,8 @@ export const COMPACT_RETRY_TOKENS = 100_000;
 
 /**
  * Seconds a model call may wait for its first token before the page calls it
- * slow: 10 per 100k tokens of context, at least 20. Nearly every call that
- * reads its prompt from the provider's cache starts sooner.
+ * slow: 10 per 100k tokens of context, at least 20. Based on production
+ * timings in Langfuse, where nearly every cached call starts sooner.
  */
 export const slowWaitSeconds = (contextUsed = 0) => Math.max(20, contextUsed / 10_000);
 

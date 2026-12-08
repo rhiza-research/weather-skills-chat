@@ -859,10 +859,11 @@
 								{/if}
 
 								{#if slow && stopResponse && !readOnly}
-									<!-- Compacting at the reply before this one shortens the prompt this one waits on. -->
+									<!-- Compacting at the reply before this one shortens the prompt this one waits on.
+									     Only before the reply has started, since retrying discards its work. -->
 									{@const before = history.messages[history.messages[message.parentId]?.parentId]}
 									<div class="mt-2 flex gap-2">
-										{#if compactAndRetry && (context ?? 0) >= COMPACT_RETRY_TOKENS && before?.role === 'assistant' && !before.compaction}
+										{#if compactAndRetry && !message.content && (context ?? 0) >= COMPACT_RETRY_TOKENS && before?.role === 'assistant' && !before.compaction}
 											<button
 												type="button"
 												class="text-sm px-3 py-1.5 rounded-xl border border-line-strong hover:bg-tint transition"
