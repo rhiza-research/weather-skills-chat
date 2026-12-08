@@ -2,6 +2,7 @@ import logging
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from open_webui.constants import ERROR_MESSAGES
 from open_webui.env import SRC_LOG_LEVELS
+from open_webui.models.chats import Chats
 from open_webui.models.organizations import (
     ORG_KIND_PERSONAL,
     ORG_KIND_PLATFORM,
@@ -289,6 +290,16 @@ async def remove_organization_member(
 
     await recheck_watches(user_id)
     return _with_members(Organizations.get_organization_by_id(id), user.id)
+
+
+@router.post("/{id}/chats/archive", response_model=bool)
+def archive_organization_chats(id: str, user=Depends(get_verified_user)):
+    if not is_at_least(id, user.id, "admin"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=ERROR_MESSAGES.ACCESS_PROHIBITED,
+        )
+    return Chats.archive_shared_chats_by_organization_id(id)
 
 
 @router.delete("/{id}", response_model=bool)

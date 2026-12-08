@@ -156,3 +156,6 @@ export const removeOrganizationMember = async (token: string, id: string, userId
 
 export const deleteOrganizationById = async (token: string, id: string) =>
 	request(token, `/organizations/${id}`, { method: 'DELETE' });
+
+export const archiveOrganizationChats = async (token: string, id: string) =>
+	request(token, `/organizations/${id}/chats/archive`, { method: 'POST' });

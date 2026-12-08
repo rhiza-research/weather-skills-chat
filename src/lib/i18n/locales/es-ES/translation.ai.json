@@ -5701,6 +5701,11 @@
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-12-01T23:37:18Z"
 		},
+		"Archive shared chats": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-08T19:04:42Z"
+		},
 		"Artifacts Panel": {
 			"ai_generated": true,
 			"model": "claude-opus-5-5",
@@ -5761,6 +5766,11 @@
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-12-01T23:37:18Z"
 		},
+		"Moves every chat shared with this organization to its owner's archived chats, where the owner can unarchive it. Private chats are not changed.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-08T19:04:42Z"
+		},
 		"New chat": {
 			"ai_generated": true,
 			"model": "claude-opus-5-5",
@@ -5790,6 +5800,11 @@
 			"ai_generated": true,
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-12-01T23:37:18Z"
+		},
+		"Shared chats archived.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-08T19:04:42Z"
 		},
 		"Skip tour": {
 			"ai_generated": true,
