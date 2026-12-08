@@ -174,6 +174,7 @@ class ChatTitleIdResponse(BaseModel):
     visibility: Optional[str] = None
     user_id: Optional[str] = None
     owner_name: Optional[str] = None
+    automation_id: Optional[str] = None
 
 
 def _chat_visible_filter(user_id: str, organization_id: str):

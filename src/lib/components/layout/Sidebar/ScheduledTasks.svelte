@@ -34,6 +34,7 @@
 	const dispatch = createEventDispatcher();
 
 	const RECENT_RUNS = 5;
+	const RUN_DOTS = ['running', 'success', 'failure', 'unknown', 'error'];
 	// Run chats by task id, for the tasks expanded in this sidebar.
 	let runs: Record<string, any[]> = {};
 
@@ -243,10 +244,12 @@
 					</div>
 				</div>
 				{#if runs[task.id]}
-					<div class="ml-3 pl-1 border-s border-line">
+					<!-- About three rows tall, so other tasks stay in view; the rest scroll. -->
+					<div class="ml-3 pl-1 border-s border-line max-h-[6.5rem] overflow-y-auto">
 						{#each runs[task.id] as run (run.id)}
 							<ChatItem
 								id={run.chat_id}
+								automationId={task.id}
 								title={runTitle(task, run)}
 								isMine={run.chat_user_id === $user?.id}
 								visibility={run.chat_visibility ?? 'private'}
@@ -255,7 +258,11 @@
 									loadRuns(task.id);
 									dispatch('change');
 								}}
-							/>
+							>
+								<svelte:fragment slot="status">
+									<TaskDot dot={RUN_DOTS.includes(run.status) ? run.status : null} />
+								</svelte:fragment>
+							</ChatItem>
 						{:else}
 							<div class="px-3 py-1.5 text-xs text-muted">{$i18n.t('No runs yet')}</div>
 						{/each}
