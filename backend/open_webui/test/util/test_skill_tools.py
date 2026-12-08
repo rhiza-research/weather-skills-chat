@@ -93,6 +93,12 @@ class SkillToolsTest(unittest.TestCase):
         out = _call(tools_dict, RUN_SKILL, skill="plot", argv=["--help"])
         self.assertEqual(out, {"skill": "plot", "argv": ["--help"]})
 
+    def test_argv_sent_as_a_string_is_read_as_a_list(self):
+        tools_dict = _tools_dict()
+        add_skill_tools(tools_dict)
+        for argv in ('["-i", "a b.zarr"]', '-i "a b.zarr"'):
+            self.assertEqual(_call(tools_dict, "plot", argv=argv)["argv"], ["-i", "a b.zarr"])
+
     def test_a_usage_error_sends_an_unread_skills_instructions_once(self):
         for earlier in ([], [{"role": "tool", "content": '{"instructions": "## plot\\nDraw"}'}]):
             tools_dict = _tools_dict()
