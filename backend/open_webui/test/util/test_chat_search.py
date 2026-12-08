@@ -134,3 +134,15 @@ class ChatSearchIndexTest(ChatSearchTest):
         )
         self.addCleanup(Chats.delete_chat_by_id, chat.id)
         self.assertEqual(self._found("bare"), {chat.id})
+
+    def test_the_best_match_comes_first(self):
+        often = self._chat("Outlook", "mediogram mediogram mediogram for Kenya")
+        # The newer chat, so time order would put it first.
+        once = self._chat("Notes", "one mediogram among many other words here")
+        found = [
+            chat.id
+            for chat in Chats.get_chats_by_user_id_and_search_text(
+                self.user, "mediogram"
+            )
+        ]
+        self.assertEqual(found, [often, once])
