@@ -162,12 +162,12 @@
 						{/if}
 					</div>
 
-					{#if icon}
-						<svelte:component this={icon} className="size-3.5" strokeWidth="2" />
-					{/if}
 					<div class="translate-y-[0.5px]">
 						{name}
 					</div>
+					{#if icon}
+						<svelte:component this={icon} className="size-3.5 rotate-45" strokeWidth="2" />
+					{/if}
 				</button>
 
 				{#if $$slots.actions}
