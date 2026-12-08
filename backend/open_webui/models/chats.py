@@ -1123,6 +1123,10 @@ class ChatTable:
                 .filter(_chat_visible_filter(user_id, organization_id))
                 .filter_by(folder_id=None)
             )
+            # Scheduled-task runs are listed under their task instead.
+            from open_webui.models.automations import AutomationRun
+
+            query = query.filter(~exists().where(AutomationRun.chat_id == Chat.id))
 
             if not include_archived:
                 query = query.filter_by(archived=False)

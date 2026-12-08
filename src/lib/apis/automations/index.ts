@@ -56,8 +56,8 @@ export const deleteAutomationById = async (token: string, id: string) =>
 export const runAutomationById = async (token: string, id: string) =>
 	request(token, `/automations/${id}/run`, { method: 'POST' });
 
-export const getAutomationRuns = async (token: string, id: string) =>
-	request(token, `/automations/${id}/runs`);
+export const getAutomationRuns = async (token: string, id: string, limit = 50) =>
+	request(token, `/automations/${id}/runs?limit=${limit}`);
 
 export const setAutomationPinned = async (token: string, id: string, pinned: boolean) =>
 	request(token, `/automations/${id}/pin`, { method: 'POST', body: JSON.stringify({ pinned }) });

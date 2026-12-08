@@ -1836,6 +1836,11 @@
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-11-24T20:50:29Z"
 		},
+		"Hide recent runs": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-08T12:00:00Z"
+		},
 		"Home": {
 			"ai_generated": true,
 			"model": "claude-opus-5-5",
@@ -3325,6 +3330,11 @@
 			"ai_generated": true,
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-11-24T20:50:29Z"
+		},
+		"Show recent runs": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-08T12:00:00Z"
 		},
 		"Shown before model IDs when choosing a base or fallback model - leave empty to use the URL host": {
 			"ai_generated": true,
