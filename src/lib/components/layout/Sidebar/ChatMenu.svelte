@@ -20,12 +20,13 @@
 	import BookmarkSlash from '$lib/components/icons/BookmarkSlash.svelte';
 	import {
 		getChatById,
-		getChatPinnedStatusById,
 		toggleChatPinnedStatusById,
 		updateChatVisibilityById
 	} from '$lib/apis/chats';
 	import { goto } from '$app/navigation';
-	import { activeOrganizationId, chats, organizations, theme } from '$lib/stores';
+	import { activeOrganizationId, organizations, pinnedChats, theme } from '$lib/stores';
+	import { putChatListRow } from '$lib/chat/listRow';
+	import { refreshSidebar } from '$lib/chat/reconnect';
 	import { toast } from 'svelte-sonner';
 	import { createMessagesList } from '$lib/utils';
 	import { downloadChatAsPDF } from '$lib/apis/utils';
@@ -47,15 +48,14 @@
 	export let isPersonal = false;
 
 	let show = false;
-	let pinned = false;
+	$: pinned = ($pinnedChats ?? []).some((chat) => chat.id === chatId);
 
 	const pinHandler = async () => {
-		await toggleChatPinnedStatusById(localStorage.token, chatId);
+		const chat = await toggleChatPinnedStatusById(localStorage.token, chatId);
+		// An unpinned chat goes back to its folder, and a folder's chats only come with a reload.
+		if (chat?.folder_id && !chat.pinned) await refreshSidebar(true);
+		else putChatListRow(chat);
 		dispatch('change');
-	};
-
-	const checkPinned = async () => {
-		pinned = await getChatPinnedStatusById(localStorage.token, chatId);
 	};
 
 	const getChatAsText = async (chat) => {
@@ -170,10 +170,6 @@
 			saveAs(blob, `chat-export-${Date.now()}.json`);
 		}
 	};
-
-	$: if (show) {
-		checkPinned();
-	}
 </script>
 
 <Dropdown
@@ -261,7 +257,9 @@
 					class="menu-item"
 					on:click={async () => {
 						try {
-							await updateChatVisibilityById(localStorage.token, chatId, 'private');
+							putChatListRow(
+								await updateChatVisibilityById(localStorage.token, chatId, 'private')
+							);
 							toast.success($i18n.t('Moved to private'));
 							dispatch('change');
 						} catch (error) {
@@ -277,7 +275,9 @@
 					class="menu-item"
 					on:click={async () => {
 						try {
-							await updateChatVisibilityById(localStorage.token, chatId, 'organization');
+							putChatListRow(
+								await updateChatVisibilityById(localStorage.token, chatId, 'organization')
+							);
 							toast.success($i18n.t('Shared with organization'));
 							dispatch('change');
 						} catch (error) {

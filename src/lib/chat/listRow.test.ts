@@ -56,8 +56,8 @@ test('rows stay ordered by updated_at instead of always jumping to the top', () 
 	expect(next.chats.map((item) => item.id)).toEqual(['newer', 'older']);
 });
 
-test('the app sidebar applies chat:list rows through applyChatListRow', () => {
-	expect(layoutSource).toMatch(/applyChatListRow/);
+test('the app sidebar applies chat:list rows through putChatListRow', () => {
+	expect(layoutSource).toMatch(/putChatListRow/);
 	expect(layoutSource).toMatch(/from ['\"]\$lib\/chat\/listRow['\"]/);
 });
 
@@ -70,4 +70,14 @@ test('a removed row leaves both the chat list and the pinned list', () => {
 	);
 	expect(next.chats.map((item) => item.id)).toEqual(['keep']);
 	expect(next.pinnedChats).toEqual([]);
+});
+
+test('a pinned chat that has a folder stays in the pinned list', () => {
+	const next = applyChatListRow(
+		row('kept', { pinned: true, folder_id: 'folder' }),
+		[],
+		[row('kept', { pinned: true })],
+		{ organizationId: orgA }
+	);
+	expect(next.pinnedChats.map((item) => item.id)).toEqual(['kept']);
 });

@@ -16,11 +16,9 @@
 		WEBUI_NAME,
 		mobile,
 		socket,
-		activeOrganizationId,
 		chatId,
 		chatRunner,
 		chats,
-		pinnedChats,
 		tags,
 		temporaryChatEnabled,
 		isLastActiveTab,
@@ -47,7 +45,7 @@
 	import i18n, { initI18n, getLanguages, changeLanguage } from '$lib/i18n';
 	import { bestMatchingLanguage } from '$lib/utils';
 	import { getAllTags } from '$lib/apis/chats';
-	import { applyChatListRow } from '$lib/chat/listRow';
+	import { putChatListRow } from '$lib/chat/listRow';
 	import { applyRunEvent } from '$lib/utils/scheduledTaskStore';
 	import {
 		applyCachedStreamEvent,
@@ -246,15 +244,6 @@
 			cb(payload);
 		}
 		return payload;
-	};
-
-	const onChatListRow = (row) => {
-		const next = applyChatListRow(row, get(chats) ?? [], get(pinnedChats) ?? [], {
-			organizationId: get(activeOrganizationId),
-			folderId: null
-		});
-		chats.set(next.chats);
-		pinnedChats.set(next.pinnedChats);
 	};
 
 	$: setOpenChat($chatId || '');
@@ -532,7 +521,7 @@
 		};
 		window.addEventListener('resize', onResize);
 
-		const onChatList = (row) => onChatListRow(row);
+		const onChatList = (row) => putChatListRow(row);
 		const onChatUpdatedEvent = (row) => {
 			if (!row?.id) return;
 			onChatUpdated(row.id, Number(row.revision ?? 0), localStorage.token);

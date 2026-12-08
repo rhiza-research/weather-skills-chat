@@ -40,8 +40,8 @@ export const TTSWorker = writable(null);
 export const chatId = writable('');
 export const chatTitle = writable('');
 
-export const chats = writable(null);
-export const pinnedChats = writable([]);
+export const chats = writable<any[] | null>(null);
+export const pinnedChats = writable<any[]>([]);
 // Sidebar section or folder a dragged chat or folder would drop into.
 export const dropTarget: Writable<{ el: HTMLElement; name: string } | null> = writable(null);
 // Scheduled tasks in the active organization, with each one's last run.
