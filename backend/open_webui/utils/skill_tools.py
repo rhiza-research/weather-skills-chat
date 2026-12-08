@@ -79,8 +79,15 @@ def add_skill_tools(tools_dict: dict, messages: list[dict] = ()) -> set[str]:
         return result
 
     # A skill called by its own name, though not sent as a tool, runs as run_skill runs it.
+    # Without argv its arguments were guessed and dropped, so say how to call it instead.
+    async def by_name(name: str, **kwargs):
+        if "argv" in kwargs:
+            return await run_skill(name, **kwargs)
+        explained.add(name)
+        return f'Run `{name}` with run_skill(skill="{name}", argv=[...]).\n\n{instructions(name)}'
+
     for name in skills:
-        tools_dict[name] = {**tools_dict[name], "callable": partial(run_skill, name)}
+        tools_dict[name] = {**tools_dict[name], "callable": partial(by_name, name)}
 
     # Every skill takes the same arguments; run_skill adds which skill to run.
     params = tools_dict[min(skills)]["spec"].get("parameters") or {}
