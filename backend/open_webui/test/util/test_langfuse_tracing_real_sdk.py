@@ -35,7 +35,13 @@ SECRET_KEY = "sk-lf-test"
 ENVIRONMENT = "harness-test"
 
 USER = SimpleNamespace(email="bob@example.com", id="uid-99")
-METADATA = {"chat_id": "chat-1", "message_id": "msg-1", "tool_ids": ["skills"]}
+METADATA = {
+    "chat_id": "chat-1",
+    "message_id": "msg-1",
+    "tool_ids": ["skills"],
+    "organization_id": "org-1",
+    "organization_name": "Acme Rain",
+}
 MESSAGES = [{"role": "user", "content": "rain in Nairobi?"}]
 FORM_DATA = {"model": "weather-agent", "messages": MESSAGES}
 
@@ -49,6 +55,8 @@ EXPECTED_TRACE_ATTRIBUTES = {
     f"{A.TRACE_METADATA}.model": "weather-agent",
     f"{A.TRACE_METADATA}.tool_ids": "['skills']",
     f"{A.TRACE_METADATA}.user_id": "uid-99",
+    f"{A.TRACE_METADATA}.organization_id": "org-1",
+    f"{A.TRACE_METADATA}.organization_name": "Acme Rain",
     f"{A.TRACE_METADATA}.source": "chat",
     f"{A.TRACE_METADATA}.function_calling": "None",
 }
@@ -256,6 +264,8 @@ class OpenRouterFieldsTest(RealLangfuseTestCase):
         self.assertEqual(out["trace"]["trace_id"], _hex_trace_id(root))
         self.assertEqual(out["trace"]["parent_span_id"], _hex_span_id(root))
         self.assertEqual(out["trace"]["environment"], ENVIRONMENT)
+        self.assertEqual(out["trace"]["organization_id"], "org-1")
+        self.assertEqual(out["trace"]["organization_name"], "Acme Rain")
         self.assertEqual(root.attributes[A.ENVIRONMENT], ENVIRONMENT)
         self.assertEqual(out["user"], "bob@example.com")
         self.assertEqual(out["session_id"], "chat-1")
@@ -725,6 +735,7 @@ class AutomationTraceTest(RealLangfuseTestCase):
             tool_ids=["skills"],
             features={},
             organization_id="org-1",
+            organization_name="Acme Rain",
         )
 
     def _flush(self):
@@ -763,6 +774,13 @@ class AutomationTraceTest(RealLangfuseTestCase):
             sorted(s.name for s in children), ["llm", "llm", "tool:ecmwf_fetch"]
         )
         self.assertEqual(len(self._spans()), 4)
+        for span in (root, *children):
+            self.assertEqual(
+                span.attributes[f"{A.TRACE_METADATA}.organization_id"], "org-1"
+            )
+            self.assertEqual(
+                span.attributes[f"{A.TRACE_METADATA}.organization_name"], "Acme Rain"
+            )
         for span in children:
             self.assertEqual(span.context.trace_id, root.context.trace_id)
             self.assertLessEqual(span.end_time, root.end_time)

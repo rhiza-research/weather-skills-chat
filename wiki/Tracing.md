@@ -4,7 +4,7 @@ Weather Skills Chat can send a trace of every chat to Langfuse, so admins can se
 
 ## What a trace shows
 
-Each chat request, from a user or from a [[Scheduled Tasks]] run, becomes one trace. The trace is tagged with the user, the chat, the model, the tools offered, and whether it came from a chat or a scheduled task. Inside it are:
+Each chat request, from a user or from a [[Scheduled Tasks]] run, becomes one trace. The trace is tagged with the user, the chat, the chat's organization by identifier and name, the model, the tools offered, and whether it came from a chat or a scheduled task. Its tool runs and model calls, including those OpenRouter records, carry the same organization, so a failure caused by an organization's settings shows which organization to fix. Inside it are:
 
 - Each model call, with the messages sent, the tools offered, the model's reply, and token usage. When a connection hands its model calls to OpenRouter, OpenRouter's record of each call appears here in place of the app's. See below.
 - Each cache keep-alive call described on [[Deployment]], named `cache-keepalive`, on a connection set to OpenRouter Broadcast. On other connections they are not traced.
@@ -23,7 +23,7 @@ Each OpenAI-compatible connection in the admin settings has a Model-call tracing
 - App, the default, has the app record the connection's model calls in the trace.
 - OpenRouter Broadcast hands recording to OpenRouter. The app records no model call for the connection, and sends OpenRouter what it needs to place its own record inside the chat's trace. OpenRouter's record shows the model that answered and the cost OpenRouter charged. When the app cannot send a call, or OpenRouter answers with an error, the app records that failure in the trace.
 
-While tracing is on, the app sends OpenRouter the user's email address and the chat's identifier with every model call on a connection set to OpenRouter Broadcast. While tracing is off, it sends neither.
+While tracing is on, the app sends OpenRouter the user's email address, the chat's identifier, and its organization's identifier and name with every model call on a connection set to OpenRouter Broadcast. While tracing is off, it sends none of them.
 
 OpenRouter Broadcast records calls only when Broadcast to the same Langfuse project is set up in OpenRouter:
 

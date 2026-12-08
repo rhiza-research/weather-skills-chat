@@ -189,6 +189,8 @@ def _create_chat_trace(
         "model": model,
         "tool_ids": metadata.get("tool_ids"),
         "user_id": getattr(user, "id", None),
+        "organization_id": metadata.get("organization_id"),
+        "organization_name": metadata.get("organization_name"),
         "source": source,
         "function_calling": metadata.get("function_calling"),
     }
@@ -464,6 +466,8 @@ def _openrouter_trace_fields(
         "message_id": source.get("message_id"),
         "model": source.get("model"),
         "tool_ids": source.get("tool_ids"),
+        "organization_id": source.get("organization_id"),
+        "organization_name": source.get("organization_name"),
     }
     fields["trace"] = {k: v for k, v in trace_fields.items() if v is not None}
     return fields

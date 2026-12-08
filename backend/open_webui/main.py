@@ -109,6 +109,7 @@ from open_webui.models.functions import Functions
 from open_webui.models.models import Models
 from open_webui.models.users import UserModel, Users
 from open_webui.models.chats import Chats
+from open_webui.models.organizations import Organizations
 
 from open_webui.config import (
     LICENSE_KEY,
@@ -1323,6 +1324,12 @@ def prepare_chat_completion(
                 status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=e.detail
             ) from e
 
+        # For Langfuse traces, so a failure shows which org to fix.
+        org = (
+            Organizations.get_organization_by_id(organization_id)
+            if LANGFUSE_ENABLED and organization_id
+            else None
+        )
         metadata = {
             "user_id": user.id,
             "chat_id": form_data.pop("chat_id", None),
@@ -1336,6 +1343,7 @@ def prepare_chat_completion(
             "model": model,
             "direct": direct,
             "organization_id": organization_id,
+            "organization_name": org.name if org else None,
             "usage_source": "chat",
             **(
                 {"function_calling": "native"}
