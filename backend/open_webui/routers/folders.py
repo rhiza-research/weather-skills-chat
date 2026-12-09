@@ -13,9 +13,8 @@ from open_webui.models.folders import (
     FolderModel,
     Folders,
 )
-from open_webui.models.chats import Chats
+from open_webui.models.chats import Chats, chat_list_rows
 from open_webui.models.organizations import VISIBILITY_ORGANIZATION
-from open_webui.models.users import Users
 
 from open_webui.config import UPLOAD_DIR
 from open_webui.env import SRC_LOG_LEVELS
@@ -62,33 +61,6 @@ def _require_folder(folder_id: str, user) -> FolderModel:
     return folder
 
 
-def _owner_names(user_ids: list[str]) -> dict[str, str]:
-    ids = [uid for uid in user_ids if uid]
-    if not ids:
-        return {}
-    users = Users.get_users_by_user_ids(ids)
-    return {u.id: u.name for u in users}
-
-
-def _chat_item(chat, names: dict[str, str]) -> dict:
-    """The chat's sidebar row, with the fields chat:list rows carry."""
-    from open_webui.utils.chat_realtime import chat_revision
-
-    return {
-        "id": chat.id,
-        "title": chat.title,
-        "updated_at": chat.updated_at,
-        "created_at": chat.created_at,
-        "folder_id": chat.folder_id,
-        "organization_id": chat.organization_id,
-        "user_id": chat.user_id,
-        "visibility": chat.visibility,
-        "owner_name": names.get(chat.user_id) or "Unknown user",
-        "automation_id": getattr(chat, "automation_id", None),
-        "revision": chat_revision(chat),
-    }
-
-
 def _folder_chat_items_by_folder(folders, user) -> dict[str, list[dict]]:
     """Chats for every folder: one query per visibility, then one owner lookup."""
     private_ids = []
@@ -107,10 +79,9 @@ def _folder_chat_items_by_folder(folders, user) -> dict[str, list[dict]]:
                 organization_ids, user.id, VISIBILITY_ORGANIZATION
             )
         )
-    names = _owner_names([chat.user_id for chat in chats])
     by_folder: dict[str, list[dict]] = {}
-    for chat in chats:
-        by_folder.setdefault(chat.folder_id, []).append(_chat_item(chat, names))
+    for row in chat_list_rows(chats):
+        by_folder.setdefault(row.folder_id, []).append(row.model_dump())
     return by_folder
 
 

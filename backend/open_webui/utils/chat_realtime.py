@@ -17,7 +17,7 @@ from open_webui.env import (
     WEBSOCKET_SENTINEL_HOSTS,
     WEBSOCKET_SENTINEL_PORT,
 )
-from open_webui.models.chats import Chats
+from open_webui.models.chats import Chats, chat_list_rows
 from open_webui.models.users import UserModel, Users
 from open_webui.socket.main import SESSION_POOL, USER_POOL, sio
 from open_webui.utils.organizations import can_read_chat
@@ -88,26 +88,7 @@ def touch_revision(chat_item) -> int:
 
 
 def list_row(chat) -> dict:
-    owner = ""
-    try:
-        user = Users.get_user_by_id(chat.user_id)
-        owner = user.name if user else ""
-    except Exception:
-        owner = ""
-    return {
-        "id": chat.id,
-        "title": chat.title,
-        "updated_at": chat.updated_at,
-        "created_at": chat.created_at,
-        "folder_id": chat.folder_id,
-        "visibility": chat.visibility,
-        "organization_id": chat.organization_id,
-        "user_id": chat.user_id,
-        "owner_name": owner,
-        "archived": bool(chat.archived),
-        "automation_id": getattr(chat, "automation_id", None),
-        "revision": chat_revision(chat),
-    }
+    return {**chat_list_rows([chat])[0].model_dump(), "archived": bool(chat.archived)}
 
 
 def _user_for_sid(sid: str):

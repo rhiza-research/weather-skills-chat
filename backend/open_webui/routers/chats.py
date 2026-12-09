@@ -15,10 +15,10 @@ from open_webui.models.chats import (
     ChatTitleIdResponse,
     SHARE_LINK_DEFAULT_DAYS,
     SHARE_LINK_MAX_DAYS,
+    chat_list_rows,
 )
 from open_webui.models.tags import TagModel, Tags
 from open_webui.models.folders import Folders
-from open_webui.models.users import Users
 
 from open_webui.config import ENABLE_ADMIN_CHAT_ACCESS, ENABLE_ADMIN_EXPORT
 from open_webui.constants import ERROR_MESSAGES
@@ -45,19 +45,6 @@ log = logging.getLogger(__name__)
 log.setLevel(SRC_LOG_LEVELS["MODELS"])
 
 router = APIRouter()
-
-
-def _owner_names(user_ids: list[str]) -> dict[str, str]:
-    users = Users.get_users_by_user_ids([uid for uid in user_ids if uid])
-    return {u.id: u.name for u in users}
-
-
-def _attach_owner_names(items: list[ChatTitleIdResponse]) -> list[ChatTitleIdResponse]:
-    names = _owner_names([item.user_id for item in items if item.user_id])
-    for item in items:
-        if item.user_id:
-            item.owner_name = names.get(item.user_id) or "Unknown user"
-    return items
 
 
 def _require_readable_chat(chat_id: str, user):
@@ -102,7 +89,7 @@ def get_session_user_chat_list(
         chats = Chats.get_chat_title_id_list_by_user_id(
             user.id, organization_id=organization_id
         )
-    return _attach_owner_names(chats)
+    return chats
 
 
 class E2EAgeForm(BaseModel):
@@ -314,17 +301,15 @@ async def search_user_chats(
     limit = 60
     skip = (page - 1) * limit
 
-    chat_list = [
-        ChatTitleIdResponse(**chat.model_dump())
-        for chat in Chats.get_chats_by_user_id_and_search_text(
+    chat_list = chat_list_rows(
+        Chats.get_chats_by_user_id_and_search_text(
             user.id,
             text,
             skip=skip,
             limit=limit,
             organization_id=organization_id,
         )
-    ]
-    _attach_owner_names(chat_list)
+    )
 
     # Delete tag if no chat is found
     words = text.strip().split(" ")
@@ -416,14 +401,7 @@ def get_user_pinned_chats(
     user=Depends(get_verified_user),
     organization_id: str = Depends(get_active_organization_id),
 ):
-    from open_webui.utils.chat_realtime import chat_revision
-
-    return _attach_owner_names(
-        [
-            ChatTitleIdResponse(**chat.model_dump(), revision=chat_revision(chat))
-            for chat in Chats.get_pinned_chats_by_user_id(user.id, organization_id)
-        ]
-    )
+    return chat_list_rows(Chats.get_pinned_chats_by_user_id(user.id, organization_id))
 
 
 ############################

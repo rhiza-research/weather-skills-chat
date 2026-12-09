@@ -175,8 +175,34 @@ class ChatTitleIdResponse(BaseModel):
     user_id: Optional[str] = None
     owner_name: Optional[str] = None
     automation_id: Optional[str] = None
-    # As in chat:list rows, so the sidebar can tell which of two copies is newer.
+    folder_id: Optional[str] = None
+    # So the sidebar can tell which of two copies of a row is newer.
     revision: Optional[int] = None
+
+
+def chat_list_rows(chats) -> list[ChatTitleIdResponse]:
+    """Sidebar rows for chats, with their owners' names, as chat:list sends them."""
+    from open_webui.models.users import Users
+    from open_webui.utils.chat_realtime import chat_revision
+
+    ids = list({chat.user_id for chat in chats if chat.user_id})
+    names = {user.id: user.name for user in Users.get_users_by_user_ids(ids)} if ids else {}
+    return [
+        ChatTitleIdResponse(
+            id=chat.id,
+            title=chat.title,
+            updated_at=chat.updated_at,
+            created_at=chat.created_at,
+            organization_id=chat.organization_id,
+            visibility=chat.visibility,
+            user_id=chat.user_id,
+            owner_name=(names.get(chat.user_id) or "Unknown user") if chat.user_id else None,
+            automation_id=getattr(chat, "automation_id", None),
+            folder_id=chat.folder_id,
+            revision=chat_revision(chat),
+        )
+        for chat in chats
+    ]
 
 
 def _chat_visible_filter(user_id: str, organization_id: str):
@@ -1127,9 +1153,7 @@ class ChatTable:
         limit: Optional[int] = None,
         organization_id: Optional[str] = None,
     ) -> list[ChatTitleIdResponse]:
-        from open_webui.utils.chat_realtime import chat_revision
         from open_webui.utils.chat_timing import log_timing
-        from types import SimpleNamespace
 
         organization_id = organization_id or user_id
         t0 = time.perf_counter()
@@ -1154,6 +1178,7 @@ class ChatTable:
                 Chat.visibility,
                 Chat.user_id,
                 Chat.meta,
+                Chat.folder_id,
             )
 
             if skip:
@@ -1171,22 +1196,7 @@ class ChatTable:
                 limit=limit,
             )
 
-            # result has to be destrctured from sqlalchemy `row` and mapped to a dict since the `ChatModel`is not the returned dataclass.
-            return [
-                ChatTitleIdResponse.model_validate(
-                    {
-                        "id": chat[0],
-                        "title": chat[1],
-                        "updated_at": chat[2],
-                        "created_at": chat[3],
-                        "organization_id": chat[4],
-                        "visibility": chat[5],
-                        "user_id": chat[6],
-                        "revision": chat_revision(SimpleNamespace(meta=chat[7])),
-                    }
-                )
-                for chat in all_chats
-            ]
+            return chat_list_rows(all_chats)
 
     def get_chat_title_id_list_by_organization_id(
         self,

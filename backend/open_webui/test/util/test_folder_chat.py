@@ -106,7 +106,7 @@ class FolderChatBatchTest(unittest.TestCase):
             "open_webui.routers.folders.Chats.get_chats_in_folders",
             side_effect=fake_get,
         ), patch(
-            "open_webui.routers.folders.Users.get_users_by_user_ids",
+            "open_webui.models.users.Users.get_users_by_user_ids",
             return_value=[
                 SimpleNamespace(id="alice", name="Alice"),
                 SimpleNamespace(id="bob", name="Bob"),
