@@ -156,3 +156,57 @@ test('a chat in a folder shows a rename made elsewhere without a reload', async 
 	});
 	await expect(row).toContainText('renamed elsewhere');
 });
+
+test('dragging a chat moves it out of its folder, onto Pinned, and back off Pinned', async ({
+	page,
+	request
+}) => {
+	await clearChats();
+	const moving = await seedChat('dragged chat', 'dragged reply');
+	const other = await seedChat('already pinned', 'pinned reply');
+	const headers = { authorization: `Bearer ${moving.token}` };
+	const folder = await (
+		await request.post('/api/v1/folders/', { headers, data: { name: `Folder ${Date.now()}` } })
+	).json();
+	await request.post(`/api/v1/folders/${folder.id}/update/expanded`, {
+		headers,
+		data: { is_expanded: true }
+	});
+	await request.post(`/api/v1/chats/${moving.id}/folder`, {
+		headers,
+		data: { folder_id: folder.id }
+	});
+	await request.post(`/api/v1/chats/${other.id}/pin`, { headers });
+
+	const socket = waitForSocket(page);
+	await page.goto('/');
+	await socket;
+	await openSidebar(page);
+	const sidebar = page.locator('#sidebar');
+	const rows = sidebar.locator(`a[href="/c/${moving.id}"]`);
+	const inFolder = sidebar
+		.locator('div[draggable="true"]', { has: page.locator(`#folder-${folder.id}-button`) })
+		.locator(`a[href="/c/${moving.id}"]`);
+	const sections = async () =>
+		(await listing(page)).chats
+			.filter((row) => row.id === moving.id)
+			.map((row) => row.section)
+			.sort();
+	const drag = (row: typeof rows, target: string) =>
+		row
+			.locator('xpath=ancestor::*[@draggable="true"][1]')
+			.dragTo(sidebar.getByRole('button', { name: target, exact: true }));
+
+	await expect(inFolder).toHaveCount(1);
+
+	await drag(rows.first(), 'Private chats');
+	await expect(inFolder).toHaveCount(0);
+	await expect.poll(sections).toEqual(['Today']);
+
+	await drag(rows.first(), 'Pinned');
+	// Pinned sits above the date groups; the chat stays in Today too.
+	await expect.poll(sections).toEqual(['', 'Today']);
+
+	await drag(rows.first(), 'Private chats');
+	await expect.poll(sections).toEqual(['Today']);
+});
