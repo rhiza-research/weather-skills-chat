@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DOT_MAX_AGE_S, describeSchedule, sortTasks, taskDot } from './scheduledTasks';
+import { DOT_MAX_AGE_S, describeSchedule, runDot, sortTasks, taskDot } from './scheduledTasks';
 
 const NOW = 1_800_000_000;
 
@@ -38,6 +38,16 @@ describe('taskDot', () => {
 
 	it('shows no dot before the first run', () => {
 		expect(taskDot(task('a'), NOW)).toBeNull();
+	});
+});
+
+describe('runDot', () => {
+	it("shows a run's result however old it is, and nothing for a stopped run", () => {
+		const run = (status: string) => ({ id: 'r', status, started_at: 0, finished_at: 0 });
+		for (const status of ['running', 'success', 'failure', 'unknown', 'error']) {
+			expect(runDot(run(status))).toBe(status);
+		}
+		expect(runDot(run('stopped'))).toBeNull();
 	});
 });
 

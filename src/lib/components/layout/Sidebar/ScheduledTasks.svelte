@@ -13,7 +13,7 @@
 		user
 	} from '$lib/stores';
 	import { getAutomationRuns, runAutomationById } from '$lib/apis/automations';
-	import { sortTasks, taskDot, type TaskSort } from '$lib/utils/scheduledTasks';
+	import { runDot, sortTasks, taskDot, type TaskSort } from '$lib/utils/scheduledTasks';
 	import { loadScheduledTasks, markTaskSeen, setTaskPinned } from '$lib/utils/scheduledTaskStore';
 	import { flyAndScale } from '$lib/utils/transitions';
 	import Folder from '$lib/components/common/Folder.svelte';
@@ -42,13 +42,15 @@
 		runs = { ...runs, [id]: list.filter((run) => run.chat_id && !run.chat_archived) };
 	};
 
-	// Under its task, a run chat's default title "<task> — <date>" shows just the date.
-	const runTitle = (task, run) => {
+	// A run chat's default title is "<task> — <date>". Under its task, the start
+	// time says more, since a task can run several times a day.
+	const runTitle = (run) => {
 		const title = run.chat_title ?? '';
-		const prefix = `${task.name} — `;
-		return title.startsWith(prefix) && title.length > prefix.length
-			? title.slice(prefix.length)
-			: title;
+		if (!/ — \d{4}-\d{2}-\d{2}$/.test(title) || !run.started_at) return title;
+		return new Date(run.started_at * 1000).toLocaleString([], {
+			dateStyle: 'medium',
+			timeStyle: 'short'
+		});
 	};
 
 	const toggleRuns = (id: string) => {
@@ -225,8 +227,7 @@
 					</button>
 					<div class="invisible group-hover:visible shrink-0 flex items-center">
 						<TaskMenu
-							pinned={task.pinned}
-							onPin={(value) => setTaskPinned(localStorage.token, task.id, value)}
+							onRemove={() => setTaskPinned(localStorage.token, task.id, false)}
 							onRun={() => runNow(task)}
 							onEdit={() => {
 								closeOnMobile();
@@ -243,11 +244,13 @@
 					</div>
 				</div>
 				{#if runs[task.id]}
-					<div class="ml-3 pl-1 border-s border-line">
+					<!-- About three rows tall, so other tasks stay in view; the rest scroll. -->
+					<div class="ml-3 pl-1 border-s border-line max-h-[6.5rem] overflow-y-auto">
 						{#each runs[task.id] as run (run.id)}
 							<ChatItem
 								id={run.chat_id}
-								title={runTitle(task, run)}
+								automationId={task.id}
+								title={runTitle(run)}
 								isMine={run.chat_user_id === $user?.id}
 								visibility={run.chat_visibility ?? 'private'}
 								{isPersonal}
@@ -255,7 +258,11 @@
 									loadRuns(task.id);
 									dispatch('change');
 								}}
-							/>
+							>
+								<svelte:fragment slot="status">
+									<TaskDot dot={runDot(run)} />
+								</svelte:fragment>
+							</ChatItem>
 						{:else}
 							<div class="px-3 py-1.5 text-xs text-muted">{$i18n.t('No runs yet')}</div>
 						{/each}

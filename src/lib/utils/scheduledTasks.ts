@@ -68,17 +68,22 @@ export const DOT_MAX_AGE_S = 7 * 24 * 60 * 60;
 
 export type TaskDot = 'running' | 'success' | 'failure' | 'unknown' | 'error';
 
+const DOTS: TaskDot[] = ['running', 'success', 'failure', 'unknown', 'error'];
+
+/** The dot for a run's result, or null for none, such as a stopped run. */
+export const runDot = (run: TaskRun): TaskDot | null =>
+	DOTS.includes(run.status as TaskDot) ? (run.status as TaskDot) : null;
+
 /** The dot beside a task in the sidebar, or null for none. */
 export const taskDot = (task: SidebarTask, now = Date.now() / 1000): TaskDot | null => {
 	const run = task.last_run;
 	if (!run) return null;
-	if (run.status === 'running') return 'running';
+	const dot = runDot(run);
+	if (dot === 'running') return dot;
 	if (run.id === task.seen_run_id) return null;
 	const ended = run.finished_at ?? run.started_at ?? 0;
 	if (now - ended > DOT_MAX_AGE_S) return null;
-	return ['success', 'failure', 'unknown', 'error'].includes(run.status)
-		? (run.status as TaskDot)
-		: null;
+	return dot;
 };
 
 export type TaskSort = 'recent' | 'name' | 'created' | 'updated';
