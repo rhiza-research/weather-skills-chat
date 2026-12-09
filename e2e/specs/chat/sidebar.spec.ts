@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test';
-import { ageChat, clearChats, seedChat, sendTurn } from '../../chats';
+import { expect, test, type APIRequestContext } from '@playwright/test';
+import { ageChat, clearChats, seedChat, sendTurn, type SeededChat } from '../../chats';
 import { listing, openSidebar, waitForSocket } from '../../helpers';
 
 function expectOneSection(rows: { sections: string[] }, name: string) {
@@ -124,15 +124,14 @@ test('pinning from the chat menu adds the chat to Pinned without reloading the l
 	expect(await sectionsOf()).toEqual(['', 'Today']);
 });
 
-test('a chat in a folder shows a rename made elsewhere without a reload', async ({
-	page,
-	request
-}) => {
-	await clearChats();
-	const chat = await seedChat('filed chat', 'filed reply');
+/** Put the chat in a new, open folder, the only one, so the sidebar does not scroll. */
+async function fileChat(request: APIRequestContext, chat: SeededChat) {
 	const headers = { authorization: `Bearer ${chat.token}` };
+	for (const old of await (await request.get('/api/v1/folders/', { headers })).json()) {
+		await request.delete(`/api/v1/folders/${old.id}`, { headers });
+	}
 	const folder = await (
-		await request.post('/api/v1/folders/', { headers, data: { name: `Folder ${Date.now()}` } })
+		await request.post('/api/v1/folders/', { headers, data: { name: 'Folder' } })
 	).json();
 	await request.post(`/api/v1/folders/${folder.id}/update/expanded`, {
 		headers,
@@ -142,6 +141,17 @@ test('a chat in a folder shows a rename made elsewhere without a reload', async 
 		headers,
 		data: { folder_id: folder.id }
 	});
+	return folder;
+}
+
+test('a chat in a folder shows a rename made elsewhere without a reload', async ({
+	page,
+	request
+}) => {
+	await clearChats();
+	const chat = await seedChat('filed chat', 'filed reply');
+	const headers = { authorization: `Bearer ${chat.token}` };
+	await fileChat(request, chat);
 
 	const socket = waitForSocket(page);
 	await page.goto('/');
@@ -164,19 +174,10 @@ test('dragging a chat moves it out of its folder, onto Pinned, and back off Pinn
 	await clearChats();
 	const moving = await seedChat('dragged chat', 'dragged reply');
 	const other = await seedChat('already pinned', 'pinned reply');
-	const headers = { authorization: `Bearer ${moving.token}` };
-	const folder = await (
-		await request.post('/api/v1/folders/', { headers, data: { name: `Folder ${Date.now()}` } })
-	).json();
-	await request.post(`/api/v1/folders/${folder.id}/update/expanded`, {
-		headers,
-		data: { is_expanded: true }
+	const folder = await fileChat(request, moving);
+	await request.post(`/api/v1/chats/${other.id}/pin`, {
+		headers: { authorization: `Bearer ${moving.token}` }
 	});
-	await request.post(`/api/v1/chats/${moving.id}/folder`, {
-		headers,
-		data: { folder_id: folder.id }
-	});
-	await request.post(`/api/v1/chats/${other.id}/pin`, { headers });
 
 	const socket = waitForSocket(page);
 	await page.goto('/');
