@@ -100,6 +100,7 @@ class AbstractPostgresTest(AbstractIntegrationTest):
         if bind.dialect.name == "sqlite":
             Session.execute(text("PRAGMA foreign_keys=OFF"))
         tables = [
+            "api_key",
             "auth",
             "invitation",
             "chat",

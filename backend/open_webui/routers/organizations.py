@@ -16,7 +16,7 @@ from open_webui.models.organizations import (
     PLATFORM_ORG_ID,
 )
 from open_webui.models.users import Users
-from open_webui.utils.auth import get_verified_user
+from open_webui.utils.auth import get_verified_user, refuse_api_key
 from open_webui.utils.organizations import (
     is_at_least,
     is_member,
@@ -170,8 +170,14 @@ async def update_organization(
 
 @router.post("/{id}/members", response_model=OrganizationModel)
 async def add_organization_member(
-    id: str, form_data: OrganizationMemberAddForm, user=Depends(get_verified_user)
+    request: Request,
+    id: str,
+    form_data: OrganizationMemberAddForm,
+    user=Depends(get_verified_user),
 ):
+    # Platform membership makes a platform admin.
+    if id == PLATFORM_ORG_ID:
+        refuse_api_key(request)
     org = Organizations.get_organization_by_id(id)
     if not org:
         raise HTTPException(
@@ -198,11 +204,14 @@ async def add_organization_member(
 
 @router.post("/{id}/members/{user_id}", response_model=OrganizationModel)
 async def update_organization_member_role(
+    request: Request,
     id: str,
     user_id: str,
     form_data: OrganizationMemberRoleForm,
     user=Depends(get_verified_user),
 ):
+    if id == PLATFORM_ORG_ID:
+        refuse_api_key(request)
     if form_data.role == "owner":
         if not is_owner(id, user.id):
             raise HTTPException(

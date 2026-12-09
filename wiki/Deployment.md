@@ -106,7 +106,7 @@ When the app starts with no users and both `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRA
 | `BOOTSTRAP_ADMIN_EMAIL` | empty | First admin's email |
 | `BOOTSTRAP_ADMIN_PASSWORD` | empty | First admin's password |
 | `BOOTSTRAP_ADMIN_NAME` | `admin` | First admin's display name |
-| `BOOTSTRAP_ADMIN_API_KEY` | not set | API key of the `BOOTSTRAP_ADMIN_EMAIL` account: `sk-` followed by more characters, with no spaces. The app sets it on every start, replacing a key made in the app. The app does not start when `ENABLE_API_KEY` is off or another account already has the key. |
+| `BOOTSTRAP_ADMIN_API_KEY` | not set | An API key with every access for the `BOOTSTRAP_ADMIN_EMAIL` account, described on [[API Keys]]: `sk-` followed by more characters, with no spaces. On every start the app sets it to expire 365 days later. A new value replaces the key set from the old one; keys made in the app are kept. The app does not start when `ENABLE_API_KEY` is off or another account already has the key. |
 
 ## Catalog from the environment
 

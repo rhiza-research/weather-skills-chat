@@ -24,6 +24,7 @@ from open_webui.utils.auth import (
     get_admin_user,
     get_password_hash,
     get_verified_user,
+    refuse_api_key,
     validate_new_password,
 )
 from open_webui.utils.access_control import get_permissions
@@ -366,6 +367,7 @@ def get_user_by_id(user_id: str, user=Depends(get_verified_user)):
 
 @router.post("/{user_id}/update", response_model=Optional[UserModel])
 async def update_user_by_id(
+    request: Request,
     user_id: str,
     form_data: UserUpdateForm,
     session_user=Depends(get_admin_user),
@@ -373,6 +375,9 @@ async def update_user_by_id(
     user = Users.get_user_by_id(user_id)
 
     if user:
+        # Either lets someone sign in as the account, directly or by a reset email.
+        if form_data.password or form_data.email.lower() != user.email:
+            refuse_api_key(request)
         if form_data.email.lower() != user.email:
             email_user = Users.get_user_by_email(form_data.email.lower())
             if email_user:
