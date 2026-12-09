@@ -69,4 +69,4 @@ Production and staging run on Kubernetes with [`charts/weather-skills-chat`](cha
 
 ## License
 
-This project includes Open WebUI, licensed under the [BSD-3-Clause License](LICENSE). Contributions by Rhiza Research Inc. from 9 December 2026 on are licensed under the [GNU Affero General Public License v3](LICENSE-AGPL). [NOTICE](NOTICE) says which license covers what.
+This project includes Open WebUI, licensed under the [BSD-3-Clause License](LICENSE). Rhiza Research Inc.'s contributions are under the same BSD license through 8 December 2026 and under the [GNU Affero General Public License v3](LICENSE-AGPL) from 9 December 2026 on. [NOTICE](NOTICE) says which license covers what.
