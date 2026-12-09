@@ -16,7 +16,9 @@
 
 <button
 	class={className}
-	on:click={() => {
+	on:click={(e) => {
+		// A pointer click keeps no focus, so closing the viewer with Escape shows no ring.
+		if (e.detail) e.currentTarget.blur();
 		showImagePreview = true;
 	}}
 	type="button"

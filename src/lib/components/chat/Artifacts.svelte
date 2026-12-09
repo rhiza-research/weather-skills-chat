@@ -403,7 +403,10 @@
 				<button
 					type="button"
 					class="flex-1 min-h-0 w-full flex items-center justify-center overflow-hidden px-2 pb-2 cursor-zoom-in"
-					on:click={expandPreview}
+					on:click={(e) => {
+						if (e.detail) e.currentTarget.blur();
+						expandPreview();
+					}}
 				>
 					<img
 						class="max-w-full max-h-full object-contain rounded border border-line bg-page"

@@ -1,10 +1,5 @@
 <script>
-	import { spring } from 'svelte/motion';
 	import { parseApiError } from '$lib/apis/response';
-
-	let loadingProgress = spring(0, {
-		stiffness: 0.05
-	});
 
 	import { onMount, tick, setContext } from 'svelte';
 	import { get } from 'svelte/store';
@@ -658,41 +653,11 @@
 
 		await tick();
 
-		const bootProgress = window.__wscBoot?.finish?.() ?? 0;
-
-		if (
-			document.documentElement.classList.contains('her') &&
-			document.getElementById('progress-bar')
-		) {
-			loadingProgress.set(bootProgress, { hard: true });
-			loadingProgress.subscribe((value) => {
-				const progressBar = document.getElementById('progress-bar');
-
-				if (progressBar) {
-					progressBar.style.width = `${value}%`;
-				}
-			});
-
-			await loadingProgress.set(100);
-
-			const audio = new Audio(`/audio/greeting.mp3`);
-			const playAudio = () => {
-				audio.play();
-				document.removeEventListener('click', playAudio);
-			};
-
-			document.addEventListener('click', playAudio);
-
-			loaded = true;
-			await tick();
-			revealApp();
-		} else {
-			loaded = true;
-			await tick();
-			// Auth and the app shell lift the splash once they have painted.
-			// A timeout is only a backstop so a failed child cannot trap it.
-			setTimeout(revealApp, 2000);
-		}
+		loaded = true;
+		await tick();
+		// Auth and the app shell lift the splash once they have painted.
+		// A timeout is only a backstop so a failed child cannot trap it.
+		setTimeout(revealApp, 2000);
 
 		return () => {
 			window.removeEventListener('resize', onResize);

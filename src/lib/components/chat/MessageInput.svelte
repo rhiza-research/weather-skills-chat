@@ -413,7 +413,7 @@
 							class=" absolute -top-12 left-0 right-0 flex justify-center z-30 pointer-events-none"
 						>
 							<button
-								class="bg-white border border-gray-100 dark:border-none dark:bg-white/20 rounded-full pointer-events-auto flex items-center gap-1.5 px-3 py-1.5"
+								class="bg-panel border border-line rounded-full pointer-events-auto flex items-center gap-1.5 px-3 py-1.5"
 								on:click={() => {
 									autoScroll = true;
 									newMessagesBelow = false;
