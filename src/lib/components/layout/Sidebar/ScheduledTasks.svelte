@@ -13,7 +13,7 @@
 		user
 	} from '$lib/stores';
 	import { getAutomationRuns, runAutomationById } from '$lib/apis/automations';
-	import { sortTasks, taskDot, type TaskSort } from '$lib/utils/scheduledTasks';
+	import { runDot, sortTasks, taskDot, type TaskSort } from '$lib/utils/scheduledTasks';
 	import { loadScheduledTasks, markTaskSeen, setTaskPinned } from '$lib/utils/scheduledTaskStore';
 	import { flyAndScale } from '$lib/utils/transitions';
 	import Folder from '$lib/components/common/Folder.svelte';
@@ -34,7 +34,6 @@
 	const dispatch = createEventDispatcher();
 
 	const RECENT_RUNS = 5;
-	const RUN_DOTS = ['running', 'success', 'failure', 'unknown', 'error'];
 	// Run chats by task id, for the tasks expanded in this sidebar.
 	let runs: Record<string, any[]> = {};
 
@@ -43,13 +42,15 @@
 		runs = { ...runs, [id]: list.filter((run) => run.chat_id && !run.chat_archived) };
 	};
 
-	// Under its task, a run chat's default title "<task> — <date>" shows just the date.
-	const runTitle = (task, run) => {
+	// A run chat's default title is "<task> — <date>". Under its task, the start
+	// time says more, since a task can run several times a day.
+	const runTitle = (run) => {
 		const title = run.chat_title ?? '';
-		const prefix = `${task.name} — `;
-		return title.startsWith(prefix) && title.length > prefix.length
-			? title.slice(prefix.length)
-			: title;
+		if (!/ — \d{4}-\d{2}-\d{2}$/.test(title) || !run.started_at) return title;
+		return new Date(run.started_at * 1000).toLocaleString([], {
+			dateStyle: 'medium',
+			timeStyle: 'short'
+		});
 	};
 
 	const toggleRuns = (id: string) => {
@@ -250,7 +251,7 @@
 							<ChatItem
 								id={run.chat_id}
 								automationId={task.id}
-								title={runTitle(task, run)}
+								title={runTitle(run)}
 								isMine={run.chat_user_id === $user?.id}
 								visibility={run.chat_visibility ?? 'private'}
 								{isPersonal}
@@ -260,7 +261,7 @@
 								}}
 							>
 								<svelte:fragment slot="status">
-									<TaskDot dot={RUN_DOTS.includes(run.status) ? run.status : null} />
+									<TaskDot dot={runDot(run)} />
 								</svelte:fragment>
 							</ChatItem>
 						{:else}
