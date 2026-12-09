@@ -57,6 +57,7 @@ from open_webui.utils.artifacts import (
     write_bytes,
     zip_entry_names,
 )
+from open_webui.utils.archives import unpack_upload, unpacked_kind
 from open_webui.utils.auth import (
     bearer_security,
     get_current_user,
@@ -455,15 +456,23 @@ async def upload_artifact(
             status_code=status.HTTP_409_CONFLICT,
             detail="Wait for the artifact copy to finish before uploading.",
         )
-    data = await file.read()
+    kind = unpacked_kind(path)
     try:
-        await asyncio.to_thread(write_bytes, chat_id, path, data)
+        if kind:
+            rel = await asyncio.to_thread(unpack_upload, chat_id, path, file.file, kind)
+        else:
+            rel = normalize_sandbox_relpath(path)
+            data = await file.read()
+            await asyncio.to_thread(write_bytes, chat_id, rel, data)
+    except FileExistsError as e:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     from open_webui.utils.chat_realtime import schedule_artifacts
 
     schedule_artifacts(chat_id)
-    return await list_artifacts_async(chat_id)
+    # The path the model is told, which for an unpacked archive is its folder.
+    return {"path": rel}
 
 
 # Serves the chat's artifact folder like a plain file server, so tools that read
