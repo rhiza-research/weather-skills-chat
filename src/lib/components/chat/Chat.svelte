@@ -47,8 +47,7 @@
 		splitStream,
 		sleep,
 		removeDetails,
-		getPromptVariables,
-		getTimeRange
+		getPromptVariables
 	} from '$lib/utils';
 	import { chatScrollFor, onChatTailRequest, rememberChatScroll } from '$lib/chat/scroll';
 	import { MAX_QUEUED_SENDS, readQueuedSends, writeQueuedSends } from '$lib/chat/queuedSend';
@@ -2802,24 +2801,6 @@
 				// Sends queued before the chat had an id are stored now.
 				if (queuedSends.length > 0) writeQueuedSends(_chatId, queuedSends);
 			}
-
-			const createdAt = chat.updated_at ?? Math.floor(Date.now() / 1000);
-			chats.update((list) => {
-				const row = {
-					id: chat.id,
-					title: chat.title ?? chat.chat?.title,
-					updated_at: createdAt,
-					created_at: chat.created_at ?? createdAt,
-					folder_id: chat.folder_id ?? null,
-					visibility: chat.visibility,
-					user_id: chat.user_id,
-					pinned: !!chat.pinned,
-					time_range: getTimeRange(createdAt)
-				};
-				const items = (list ?? []).filter((item) => item.id !== row.id);
-				items.unshift(row);
-				return items;
-			});
 
 			window.history.replaceState(history.state, '', `/c/${_chatId}`);
 		} else {
