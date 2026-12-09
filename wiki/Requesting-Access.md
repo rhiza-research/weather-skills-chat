@@ -1,6 +1,6 @@
 # Requesting Access
 
-A person without an account asks for one from the sign-in page. A platform admin approves the request before the person can use the app. Admins can also bring people in directly with [[Invitations]].
+A person without an account asks for one from the sign-in page. A platform admin or manager approves the request before the person can use the app. Admins can also bring people in directly with [[Invitations]].
 
 ## Sending a request
 
@@ -8,11 +8,11 @@ A person without an account asks for one from the sign-in page. A platform admin
 
 After sending, the form is replaced by a confirmation that the person will get an email once their access is approved, with a button back to the sign-in form. Sending a request does not sign the person in. Signing in before approval shows a page saying the account is waiting for activation.
 
-Each platform admin gets an email with the person's name, email address, and description. The emails need the mail settings on [[Built-in Tools]].
+Each platform admin and manager gets an email with the person's name, email address, and description. The emails need the mail settings on [[Built-in Tools]].
 
 ## Approving a request
 
-A platform admin (see [[Organizations]]) activates the account as a user from the users list in the admin panel. The person then gets an email saying their access is approved, with a pointer to the self-paced training and a note that they are on the [[Newsletter]]. Adding the person to an organization, or accepting a platform invitation, also activates the account, without that email.
+A platform admin or manager (see [[Organizations]]) activates the account as a user from the users list in the admin panel. The person then gets an email saying their access is approved, with a pointer to the self-paced training and a note that they are on the [[Newsletter]]. Adding the person to an organization, or accepting a platform invitation, also activates the account, without that email.
 
 ## Settings
 

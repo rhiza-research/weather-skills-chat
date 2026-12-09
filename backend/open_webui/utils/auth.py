@@ -283,6 +283,14 @@ def get_verified_user(user=Depends(get_current_user)):
     return user
 
 
+def get_user_manager(request: Request, user=Depends(get_verified_user)):
+    """Platform admins, and managers, with the platform organization active."""
+    from open_webui.utils.organizations import require_platform_admin
+
+    require_platform_admin(user, request, manager=True)
+    return user
+
+
 def get_admin_user(user=Depends(get_current_user)):
     if user.role != "admin":
         raise HTTPException(

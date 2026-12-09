@@ -14,7 +14,7 @@ Usage is totaled per user and per organization for each calendar month, in UTC.
 
 There are two limits, and a call must be under both.
 
-- The organization limit applies to the whole organization. New personal and workspace organizations start at 300 US dollars a month. The platform organization has no limit. Only platform admins set or remove organization limits.
+- The organization limit applies to the whole organization. New personal and workspace organizations start at 300 US dollars a month. The platform organization has no limit. Only platform admins and managers set or remove organization limits.
 - The member limit applies to one person in one organization. It starts with no limit. Organization admins set it, and it cannot be higher than the organization limit.
 
 When a limit is reached, the model stops answering new requests in that organization until the next month or until an admin raises the limit, and the user is told whether the organization or their own limit was reached. The refused message stays in the chat with that error, so the user can retry it once the limit is raised. A reply that is still running when the limit is reached stops before its next model call, for example after a skill finishes. It keeps what it has written and the skills it has run, and shows the same message. A scheduled task run that starts while a limit is reached creates no chat.
@@ -25,8 +25,8 @@ A limit can also be set when someone is invited. See [[Invitations]].
 
 When a reply stops because a limit was reached, the error in the chat has a **Request credit increase** button. It opens a short form that asks why the user needs more credits and, optionally, how many. Sending it emails the admins who can raise that limit:
 
-- For the organization limit, the platform admins.
-- For a member limit, the organization's owners and admins, or the platform admins when the organization has no admin.
+- For the organization limit, the platform admins and managers.
+- For a member limit, the organization's owners and admins, or the platform admins and managers when the organization has no admin.
 
 A user who is one of those admins gets the email too.
 

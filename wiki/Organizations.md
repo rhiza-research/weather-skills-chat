@@ -9,8 +9,8 @@ A chat stays in the organization it was created in. Its replies use that organiz
 | Kind | What it is | Members |
 |-|-|-|
 | Personal | Every user has one. It is the default active organization. | Only that user |
-| Workspace | A shared organization for a team. Any verified user can create one. It stays inactive until a platform admin activates it. | Owners, admins, and users |
-| Platform | One organization for the people who run the app. | Owners and admins |
+| Workspace | A shared organization for a team. Any verified user can create one. It stays inactive until a platform admin or manager activates it. | Owners, admins, and users |
+| Platform | One organization for the people who run the app. | Owners, admins, and managers |
 
 Inactive organizations are hidden and cannot be used. Personal organizations and the platform organization cannot be deactivated or deleted.
 
@@ -22,7 +22,7 @@ An organization member is an owner, an admin, or a user.
 - Admins manage members, settings, shared preferences, and shared secrets, and can turn catalog items on or off for the organization.
 - Users work in the organization and use what it offers.
 
-An organization always keeps at least one owner. Organization admins add people by inviting them by email, whether or not they already have an account; see [[Invitations]]. Only platform admins add existing accounts directly, by searching users by name or email. Adding a person whose account is waiting for approval activates the account.
+An organization always keeps at least one owner. Organization admins add people by inviting them by email, whether or not they already have an account; see [[Invitations]]. Only platform admins and managers add existing accounts directly, by searching users by name or email. Adding a person whose account is waiting for approval activates the account.
 
 Admins and owners can change the organization's name, description, logo, and default models. In **Organization settings** they can also archive every chat shared with the organization. Each one is archived for every member, and its owner can unarchive it. Private chats are not changed.
 
@@ -30,16 +30,31 @@ Admins and owners can change the organization's name, description, logo, and def
 
 A platform admin is an admin or owner of the platform organization. Platform admins activate new organizations, see every organization, set organization spending limits, manage the public catalog, and can add and remove members in any organization.
 
-The Open WebUI admin role, including the admin settings, applies only while the platform organization is active. A platform admin who opens an admin page while another organization is active, for example from a link in an email, is switched to the platform organization, and the page reloads there. In any other organization, a platform admin works with the role their membership there gives them. An existing Open WebUI admin account is added to the platform organization as an admin on its next request.
+The Open WebUI admin role, including the admin settings, applies only while the platform organization is active. A platform admin or manager who opens an admin page while another organization is active, for example from a link in an email, is switched to the platform organization, and the page reloads there. In any other organization, a platform admin works with the role their membership there gives them. An existing Open WebUI admin account is added to the platform organization as an admin on its next request.
+
+## Platform managers
+
+A platform manager is a member of the platform organization with the manager role. Managers look after users and organizations and have no other admin rights. A platform admin gives the role under **Platform organization membership** in the admin panel, by inviting someone as a manager or by changing a member's role.
+
+While the platform organization is active, a manager opens **Users and Organizations** in the admin panel, and there can:
+
+- See every user and organization.
+- Approve accounts that are waiting for approval, and invite people to the platform as users. See [[Requesting Access]] and [[Invitations]].
+- Change a user's name and email address.
+- Activate new organizations, and change an organization's name and description.
+- Add a person to any organization except the platform organization, as a user or an admin, and remove members who are not owners.
+- Set organization spending limits, allow an organization to use large tool runners, and allow it to add its own models, skills, or knowledge.
+
+A manager cannot set a password, change the account of anyone in the platform organization, delete users or organizations, read other people's chats, change who is in the platform organization, or open the rest of the admin panel.
 
 ## Catalog
 
 Models, skill packs, and knowledge bases form a catalog.
 
 - Public items are managed by platform admins in the platform organization and appear in every organization. A platform admin decides whether each one starts on or off. An organization admin can then turn it on or off for their own organization. A platform admin can also withdraw an item from every organization; it stays listed in the platform organization so it can be brought back.
-- Organization items are private to one organization. Its admins can add models, skill packs, or knowledge bases only when a platform admin allows that kind for the organization. All three are off by default.
+- Organization items are private to one organization. Its admins can add models, skill packs, or knowledge bases only when a platform admin or manager allows that kind for the organization. All three are off by default.
 
-A platform admin can also allow an organization to use large tool runners, the runner sizes that need approval, with **Allow large runners** in the organizations list. It is off by default. The platform organization can always use them. See [[Tool Runner#runner-sizes]].
+A platform admin or manager can also allow an organization to use large tool runners, the runner sizes that need approval, with **Allow large runners** in the organizations list. It is off by default. The platform organization can always use them. See [[Tool Runner#runner-sizes]].
 
 [[Skill Packs]] adds controls for single skills inside a pack.
 

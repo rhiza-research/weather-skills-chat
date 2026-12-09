@@ -3,7 +3,7 @@
 	import { getContext, onMount } from 'svelte';
 
 	import { goto } from '$app/navigation';
-	import { user } from '$lib/stores';
+	import { platformManager, user } from '$lib/stores';
 
 	import { getUsers, getUserDefaultPermissions, updateUserDefaultPermissions } from '$lib/apis/users';
 
@@ -67,11 +67,13 @@
 	};
 
 	onMount(async () => {
-		if ($user?.role !== 'admin') {
-			await goto('/');
-		} else {
+		if ($user?.role === 'admin') {
 			users = await getUsers(localStorage.token);
 			defaultPermissions = await getUserDefaultPermissions(localStorage.token);
+		} else if ($platformManager) {
+			users = await getUsers(localStorage.token);
+		} else {
+			await goto('/');
 		}
 		loaded = true;
 	});
@@ -82,6 +84,7 @@
 		<div class="flex-1 min-w-0 overflow-x-hidden overflow-y-auto">
 			<UserList {users} />
 
+			{#if $user?.role === 'admin'}
 			<hr class="border-line my-2 mb-2 mt-3" />
 
 			<GroupModal
@@ -116,6 +119,7 @@
 					<ChevronRight strokeWidth="2.5" />
 				</div>
 			</button>
+			{/if}
 		</div>
 	</div>
 {/if}

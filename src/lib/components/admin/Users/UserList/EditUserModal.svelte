@@ -156,6 +156,7 @@
 							</div>
 						</div>
 
+						{#if sessionUser?.role === 'admin'}
 						<div class="flex flex-col w-full">
 							<div class="mb-1 text-xs text-muted">{$i18n.t('New Password')}</div>
 
@@ -169,6 +170,7 @@
 								/>
 							</div>
 						</div>
+						{/if}
 
 						{#if selectedOrg}
 							<div class="flex flex-col w-full pt-2">

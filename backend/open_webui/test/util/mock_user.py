@@ -20,6 +20,7 @@ def mock_user(app: FastAPI, **kwargs):
         get_current_user,
         get_verified_user,
         get_admin_user,
+        get_user_manager,
         get_current_user_by_api_key,
     )
     from open_webui.models.users import User
@@ -42,6 +43,7 @@ def mock_user(app: FastAPI, **kwargs):
         get_current_user: create_user,
         get_verified_user: create_user,
         get_admin_user: create_user,
+        get_user_manager: create_user,
         get_current_user_by_api_key: create_user,
     }
     yield

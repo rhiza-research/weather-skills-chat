@@ -19,6 +19,7 @@
 		config,
 		organizations,
 		activeOrganizationId,
+		platformManager,
 		feedbackDraft
 	} from '$lib/stores';
 	import { fade } from 'svelte/transition';
@@ -354,7 +355,7 @@
 				<div class=" self-center truncate">{$i18n.t('Contact support')}</div>
 			</button>
 
-			{#if role === 'admin'}
+			{#if role === 'admin' || $platformManager}
 				<a
 					class="flex rounded-xl py-2 px-3 w-full hover:bg-tint transition"
 					href="/admin"

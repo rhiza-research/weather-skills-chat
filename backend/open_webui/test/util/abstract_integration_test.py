@@ -108,6 +108,9 @@ class AbstractPostgresTest(AbstractIntegrationTest):
             "memory",
             "model",
             "org_catalog_override",
+            # Memberships outlive their users otherwise, and ids are reused.
+            "organization_member",
+            "organization",
             "prompt",
             "tag",
             '"user"',

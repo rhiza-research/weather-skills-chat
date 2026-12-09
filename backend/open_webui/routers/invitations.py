@@ -22,6 +22,7 @@ from open_webui.models.organizations import (
     ORG_KIND_PERSONAL,
     ORG_KIND_PLATFORM,
     PLATFORM_ORG_ID,
+    PLATFORM_ROLE_MANAGER,
     OrganizationUpdateForm,
     Organizations,
 )
@@ -37,7 +38,11 @@ from open_webui.utils.auth import (
 )
 from open_webui.utils.app_email import EmailError, deliver_invite_email, smtp_is_configured
 from open_webui.utils.misc import validate_email_format
-from open_webui.utils.organizations import is_at_least, is_platform_admin
+from open_webui.utils.organizations import (
+    is_at_least,
+    is_platform_admin,
+    is_user_manager,
+)
 
 log = logging.getLogger(__name__)
 log.setLevel(SRC_LOG_LEVELS["MAIN"])
@@ -152,8 +157,10 @@ def _send(request: Request, invite: InvitationModel, token: str) -> None:
         raise HTTPException(status_code=code, detail=str(exc))
 
 
-def _require_platform_admin(user) -> None:
-    if not is_platform_admin(user.id):
+def _require_platform_admin(user, role: Optional[str] = None) -> None:
+    """Managers handle platform invitations, but only admins invite an admin."""
+    allowed = is_platform_admin(user.id) if role == "admin" else is_user_manager(user.id)
+    if not allowed:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=ERROR_MESSAGES.ACCESS_PROHIBITED,
@@ -238,7 +245,8 @@ def _apply_invite_limit(invite: InvitationModel, user_id: str) -> None:
 def _issue_platform(
     request: Request, email: str, user, monthly_limit_usd, role: Optional[str] = None
 ) -> InvitationResponse:
-    _require_platform_admin(user)
+    role = _clean_role(role)
+    _require_platform_admin(user, role)
     _require_smtp(request)
     if Users.get_user_by_email(email):
         raise HTTPException(status_code=400, detail=ERROR_MESSAGES.EMAIL_TAKEN)
@@ -246,7 +254,7 @@ def _issue_platform(
         email=email,
         kind=KIND_PLATFORM,
         created_by=user.id,
-        role=_clean_role(role),
+        role=role,
         monthly_limit_usd=_clean_limit(monthly_limit_usd),
     )
     _send(request, invite, token)
@@ -269,8 +277,11 @@ def _issue_organization(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="That user is already a member of this organization",
         )
-    # Platform organization membership cannot be a plain user.
-    role = "admin" if org.kind == ORG_KIND_PLATFORM else _clean_role(role)
+    if org.kind == ORG_KIND_PLATFORM:
+        # Platform organization membership cannot be a plain user.
+        role = role if role == PLATFORM_ROLE_MANAGER else "admin"
+    else:
+        role = _clean_role(role)
     limit = _clean_limit(monthly_limit_usd)
     _check_member_limit(org, limit)
     invite, token = Invitations.issue(
@@ -356,6 +367,7 @@ async def resend_platform_invitation(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=ERROR_MESSAGES.INVITATION_NOT_FOUND
         )
+    _require_platform_admin(user, invite.role)
     if Users.get_user_by_email(invite.email):
         raise HTTPException(status_code=400, detail=ERROR_MESSAGES.EMAIL_TAKEN)
     try:
@@ -380,6 +392,7 @@ async def cancel_platform_invitation(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=ERROR_MESSAGES.INVITATION_NOT_FOUND
         )
+    _require_platform_admin(user, invite.role)
     if not Invitations.cancel(invitation_id):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=ERROR_MESSAGES.INVITATION_NOT_FOUND
