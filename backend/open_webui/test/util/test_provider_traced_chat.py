@@ -5,6 +5,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
+from open_webui.constants import TASKS
 from open_webui.routers import openai as openai_router
 from open_webui.utils import chat
 from open_webui.utils import langfuse_tracing as lf
@@ -305,6 +306,79 @@ class PromptPartsTest(unittest.TestCase):
                 ["conversation", None, 2],
                 ["tool_definitions", "regrid", len(json.dumps(loaded))],
             ],
+        )
+
+    def test_json_text_that_is_not_a_tool_definition_stays_in_its_part(self):
+        call = {"type": "function", "function": {"name": "f", "arguments": "{}"}}
+        mixed = json.dumps([_tool("x"), {"a": 1}])
+        payload = {
+            "messages": [
+                {"role": "function", "name": "fetch", "content": '{"rows": 3}'},
+                {"role": "user", "content": mixed},
+                {"role": "user", "content": json.dumps(call)},
+            ]
+        }
+
+        self.assertEqual(
+            lf.prompt_parts(payload),
+            [
+                ["tool_results", "fetch", len('{"rows": 3}')],
+                ["conversation", None, len(mixed) + len(json.dumps(call))],
+            ],
+        )
+
+    def test_structures_count_non_ascii_characters_once(self):
+        tool = _tool("plot", "précipitations")
+
+        self.assertEqual(
+            lf.prompt_parts({"tools": [tool]}),
+            [["tool_definitions", "plot", len(json.dumps(tool, ensure_ascii=False))]],
+        )
+
+    def test_tool_name_that_is_not_a_plain_name_is_sent_as_other(self):
+        spaced, long = _tool("has space"), _tool("x" * 65)
+        payload = {
+            "tools": [spaced],
+            "messages": [
+                {"role": "user", "content": json.dumps(long)},
+                {"role": "function", "name": "what I typed", "content": "r"},
+                {"role": "tool", "tool_call_id": "unknown", "content": "r2"},
+            ],
+        }
+
+        self.assertEqual(
+            lf.prompt_parts(payload),
+            [
+                [
+                    "tool_definitions",
+                    "other",
+                    len(json.dumps(spaced)) + len(json.dumps(long)),
+                ],
+                ["tool_results", "other", 1],
+                ["tool_results", None, 2],
+            ],
+        )
+
+    def test_tool_or_tool_call_that_is_not_a_dict_is_skipped(self):
+        tool_calls = ["bad", {"id": "c", "function": "bad"}]
+        payload = {
+            "tools": ["bad", _tool("plot")],
+            "messages": [
+                {"role": "assistant", "content": "hi", "tool_calls": tool_calls},
+            ],
+        }
+
+        self.assertEqual(
+            lf.prompt_parts(payload),
+            [
+                ["tool_definitions", "plot", len(json.dumps(_tool("plot")))],
+                ["conversation", None, 2 + len(json.dumps(tool_calls))],
+            ],
+        )
+
+    def test_enum_task_names_the_generation_by_its_value(self):
+        self.assertEqual(
+            lf._generation_name({"task": TASKS.TITLE_GENERATION}), "title_generation"
         )
 
     def test_resent_request_counts_the_added_messages(self):

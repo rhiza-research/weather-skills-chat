@@ -11,6 +11,7 @@ import contextvars
 import copy
 import json
 import logging
+import re
 import threading
 import time
 from typing import Any, Callable, Optional
@@ -442,6 +443,25 @@ PROMPT_PART_CONVERSATION = "conversation"
 # counted in blocks: their tokens do not follow their characters.
 PROMPT_PART_ATTACHMENTS = "attachments"
 
+# A tool name in prompt_parts can come from the conversation, not from the
+# request's tools: a message whose text is a tool definition, a tool call
+# the model wrote, or a legacy function message's name. Only a name of
+# letters, digits and "_.:-", at most 64 long, is sent; any other name is
+# sent as "other", so conversation text is not copied into trace metadata.
+# A real tool whose name breaks this rule is therefore reported as "other",
+# and the costs of all such tools are added together under that name.
+_SENT_TOOL_NAME = re.compile(r"[A-Za-z0-9_.:-]{1,64}")
+PROMPT_PART_OTHER_TOOL = "other"
+
+
+def _sent_tool_name(name: Any) -> Optional[str]:
+    """``name`` as prompt_parts sends it: itself, "other", or None for no name."""
+    if name is None:
+        return None
+    if isinstance(name, str) and _SENT_TOOL_NAME.fullmatch(name):
+        return name
+    return PROMPT_PART_OTHER_TOOL
+
 
 def _chars(value: Any) -> int:
     """Length of a structure (dict or list) as JSON with ensure_ascii=False.
@@ -484,8 +504,9 @@ def _content_entries(content: Any, part: str, tool: Optional[str]) -> list:
     """``[part, tool, chars]`` entries for one message's content.
 
     Text, a string or a block's string ``text``, counts toward the message's
-    part; a tool definition anywhere in it counts as tool_definitions; any
-    other dict block whose type is not ``text`` is one attachments block.
+    part; a block that is a tool definition, or a text that is only tool
+    definitions as JSON, counts as tool_definitions; any other dict block
+    whose type is not ``text`` is one attachments block.
     Anything else is skipped.
     """
     if isinstance(content, str):
@@ -517,14 +538,21 @@ def prompt_parts(payload: Optional[dict]) -> list:
     non-text blocks instead of characters; tool is the tool's name for tool
     definitions and tool results, else None. The tools array comes first,
     then the messages, the order providers build the prompt (and its cache
-    prefix) in. Parts are told apart by content: a tool definition counts as
-    tool_definitions wherever it sits. Adjacent entries with the same part
-    and tool are merged.
+    prefix) in. Parts are told apart by content: a message block that is a
+    tool definition, or a message text that is only tool definitions, counts
+    as tool_definitions. Tool names go through _sent_tool_name. Adjacent
+    entries with the same part and tool are merged. A tool or tool call
+    that is not a dict is skipped.
     """
     payload = payload if isinstance(payload, dict) else {}
     entries: list = []
-    for tool in payload.get("tools") or []:
-        name = (tool.get("function") or {}).get("name") or tool.get("name")
+    tools = payload.get("tools")
+    for tool in tools if isinstance(tools, list) else []:
+        if not isinstance(tool, dict):
+            continue
+        function = tool.get("function")
+        function = function if isinstance(function, dict) else {}
+        name = function.get("name") or tool.get("name")
         entries.append([PROMPT_PART_TOOL_DEFINITIONS, name, _chars(tool)])
     call_names: dict = {}
     for message in payload.get("messages") or []:
@@ -542,15 +570,19 @@ def prompt_parts(payload: Optional[dict]) -> list:
             entries.extend(_content_entries(content, PROMPT_PART_TOOL_RESULTS, name))
         else:
             entries.extend(_content_entries(content, PROMPT_PART_CONVERSATION, None))
-            tool_calls = message.get("tool_calls") or []
+            tool_calls = message.get("tool_calls")
+            tool_calls = tool_calls if isinstance(tool_calls, list) else []
             for call in tool_calls:
-                call_names[call.get("id")] = (call.get("function") or {}).get("name")
+                function = call.get("function") if isinstance(call, dict) else None
+                if isinstance(function, dict) and isinstance(call.get("id"), str):
+                    call_names[call["id"]] = function.get("name")
             if tool_calls:
                 entries.append([PROMPT_PART_CONVERSATION, None, _chars(tool_calls)])
     merged: list = []
     for part, tool, chars in entries:
         if not chars:
             continue
+        tool = _sent_tool_name(tool)
         if merged and merged[-1][0] == part and merged[-1][1] == tool:
             merged[-1][2] += chars
         else:
@@ -577,7 +609,8 @@ def _openrouter_trace_fields(
 
     ``payload`` is the request body as it will be sent; its prompt parts go
     in ``trace.prompt_parts`` as a JSON string, since span attributes cannot
-    hold nested lists. Without a payload, prompt_parts is left out.
+    hold nested lists. Without a payload, or when counting fails,
+    prompt_parts is left out.
     """
     fields: dict[str, Any] = {}
     user_id = _trace_user_id(user)
