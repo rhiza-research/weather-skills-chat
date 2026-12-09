@@ -319,10 +319,15 @@ class ArtifactRoutesTest(unittest.TestCase):
 
         return sorted(p.name for p in chat_sandbox(CHAT).iterdir())
 
-    def test_a_plain_upload_returns_its_path(self):
-        res = self.upload("rain.csv", b"1,2\n")
-        self.assertEqual(res.json(), {"path": "rain.csv"})
-        self.assertEqual((self.artifacts / CHAT / "rain.csv").read_bytes(), b"1,2\n")
+    def test_a_plain_upload_is_copied_not_read_whole(self):
+        from starlette.datastructures import UploadFile
+
+        # Past Starlette's 1 MB, so the upload sits in a temp file on disk.
+        data = os.urandom(3 * 1024 * 1024 + 7)
+        with patch.object(UploadFile, "read", side_effect=AssertionError("read whole")):
+            res = self.upload("rain.bin", data)
+        self.assertEqual(res.json(), {"path": "rain.bin"})
+        self.assertEqual((self.artifacts / CHAT / "rain.bin").read_bytes(), data)
 
     def test_a_zarr_zip_with_one_top_folder_unpacks_as_that_folder(self):
         before = self.chat_root_names()

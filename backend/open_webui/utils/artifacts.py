@@ -1131,6 +1131,26 @@ def write_bytes(chat_id: str, relpath: str, data: bytes) -> Path:
     return target
 
 
+def write_file(chat_id: str, relpath: str, src) -> Path:
+    """write_bytes from a file object, copied in chunks so a large upload is never
+    held in memory whole."""
+    t0 = time.perf_counter()
+    target = resolve_in_sandbox(chat_id, relpath)
+    make_sandbox_dir(target.parent, chat_sandbox(chat_id))
+    with target.open("wb") as out:
+        shutil.copyfileobj(src, out, 1 << 20)
+        size = out.tell()
+    own_sandbox_path(target)
+    log_timing(
+        "juicefs.write_bytes",
+        time.perf_counter() - t0,
+        chat_id=chat_id,
+        bytes=size,
+        relpath=relpath,
+    )
+    return target
+
+
 def copy_upload_into_chat_sandbox(chat_id: str, filename: str, data: bytes) -> str:
     """Write an uploaded file at the sandbox root (skills cwd) under a safe basename."""
     name = Path(filename or "upload").name.replace("\x00", "").strip()

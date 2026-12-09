@@ -54,7 +54,7 @@ from open_webui.utils.artifacts import (
     resolve_in_sandbox,
     sandbox_tree_size,
     TooManyFilesToSize,
-    write_bytes,
+    write_file,
     zip_entry_names,
 )
 from open_webui.utils.archives import unpack_upload, unpacked_kind
@@ -462,8 +462,7 @@ async def upload_artifact(
             rel = await asyncio.to_thread(unpack_upload, chat_id, path, file.file, kind)
         else:
             rel = normalize_sandbox_relpath(path)
-            data = await file.read()
-            await asyncio.to_thread(write_bytes, chat_id, rel, data)
+            await asyncio.to_thread(write_file, chat_id, rel, file.file)
     except FileExistsError as e:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
     except ValueError as e:
