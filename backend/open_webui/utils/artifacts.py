@@ -1269,6 +1269,13 @@ def pack_sandbox_archive(chat_id: str, paths: list[str]) -> bytes:
     return data
 
 
+def zip_entry_names(rels: list[str]) -> list[str]:
+    """Each item's own name, so ``a/b.zarr`` zips as ``b.zarr/...`` and opens
+    when uploaded again; full paths when two selected items share a name."""
+    names = [Path(rel).name for rel in rels]
+    return names if len(set(names)) == len(names) else rels
+
+
 def pack_sandbox_zip(chat_id: str, paths: list[str]) -> bytes:
     """Zip one or more sandbox files/directories (includes zarr internals)."""
     if not paths:
@@ -1293,14 +1300,15 @@ def pack_sandbox_zip(chat_id: str, paths: list[str]) -> bytes:
 
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, mode="w", compression=zipfile.ZIP_DEFLATED) as zf:
-        for rel, target in resolved:
+        names = zip_entry_names([rel for rel, _ in resolved])
+        for name, (_, target) in zip(names, resolved):
             if target.is_file():
-                zf.write(target, arcname=rel)
+                zf.write(target, arcname=name)
                 continue
             for child in sorted(target.rglob("*")):
                 if not child.is_file() or child.is_symlink():
                     continue
-                arcname = Path(rel, child.relative_to(target)).as_posix()
+                arcname = Path(name, child.relative_to(target)).as_posix()
                 zf.write(child, arcname=arcname)
     data = buf.getvalue()
     if len(data) > EXECUTE_CODE_MAX_ARCHIVE_BYTES:

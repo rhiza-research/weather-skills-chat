@@ -494,6 +494,29 @@ class ArchiveRoundTripTest(unittest.TestCase):
                 self.assertIn("notes.csv", members)
                 self.assertIn("kenya.zarr/.zgroup", members)
 
+    def test_zip_names_entries_by_the_items_own_name(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            artifacts = Path(tmp) / "artifacts"
+            chat_id = "chat-zip-nested"
+            with patch("open_webui.utils.artifacts.ARTIFACTS_DIR", artifacts):
+                root = artifacts / chat_id
+                for folder in ("western_kenya", "eastern_kenya"):
+                    zarr = root / folder / "wn2.zarr"
+                    zarr.mkdir(parents=True)
+                    (zarr / "zarr.json").write_text("{}")
+
+                def members(paths):
+                    data = pack_sandbox_zip(chat_id, paths)
+                    with zipfile.ZipFile(__import__("io").BytesIO(data)) as zf:
+                        return sorted(zf.namelist())
+
+                self.assertEqual(members(["western_kenya/wn2.zarr"]), ["wn2.zarr/zarr.json"])
+                # Two items with one name keep their paths, so neither overwrites the other.
+                self.assertEqual(
+                    members(["western_kenya/wn2.zarr", "eastern_kenya/wn2.zarr"]),
+                    ["eastern_kenya/wn2.zarr/zarr.json", "western_kenya/wn2.zarr/zarr.json"],
+                )
+
 
 class CopyUploadIntoSandboxTest(unittest.TestCase):
     def test_writes_basename_at_sandbox_root(self):

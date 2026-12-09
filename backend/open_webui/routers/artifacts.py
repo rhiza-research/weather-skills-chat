@@ -55,6 +55,7 @@ from open_webui.utils.artifacts import (
     sandbox_tree_size,
     TooManyFilesToSize,
     write_bytes,
+    zip_entry_names,
 )
 from open_webui.utils.auth import (
     bearer_security,
@@ -152,14 +153,15 @@ def _zip_response(chat_id: str, paths: list[str], filename: str) -> StreamingRes
     """
     args: list[str] = []
     try:
-        for rel in dict.fromkeys(normalize_sandbox_relpath(p) for p in paths):
+        rels = list(dict.fromkeys(normalize_sandbox_relpath(p) for p in paths))
+        for rel, name in zip(rels, zip_entry_names(rels)):
             target = resolve_in_sandbox(chat_id, rel)
             if not target.exists():
                 raise HTTPException(
                     status_code=status.HTTP_404_NOT_FOUND,
                     detail=f"Artifact not found: {rel}",
                 )
-            args += [rel, str(target)]
+            args += [name, str(target)]
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     return StreamingResponse(
