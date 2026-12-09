@@ -199,6 +199,26 @@ class ArtifactRoutesTest(unittest.TestCase):
         res = self.client.get(self.url("/archive?path=missing&format=zip"))
         self.assertEqual(res.status_code, 404)
 
+    def test_a_nested_folder_zips_under_its_own_name(self):
+        root = self.artifacts / CHAT
+        (root / "plots" / "k.zarr").mkdir()
+        (root / "plots" / "k.zarr" / "zarr.json").write_text("{}")
+        (root / "k.zarr").mkdir()
+        (root / "k.zarr" / "zarr.json").write_text("{}")
+
+        def members(url):
+            res = self.client.get(self.url(url))
+            self.assertEqual(res.status_code, 200)
+            with zipfile.ZipFile(io.BytesIO(res.content)) as zf:
+                return sorted(zf.namelist())
+
+        for url in ("/content?path=plots/k.zarr", "/archive?path=plots/k.zarr&format=zip"):
+            self.assertEqual(members(url), ["k.zarr/zarr.json"])
+        self.assertEqual(
+            members("/archive?path=plots/k.zarr&path=k.zarr&format=zip"),
+            ["k.zarr/zarr.json", "plots/k.zarr/zarr.json"],
+        )
+
     def test_size_totals_a_folder(self):
         res = self.client.get(self.url("/size?path=plots"))
         self.assertEqual(res.json(), {"size": len("<html></html>") + len(PNG)})
