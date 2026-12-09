@@ -227,8 +227,7 @@
 					</button>
 					<div class="invisible group-hover:visible shrink-0 flex items-center">
 						<TaskMenu
-							pinned={task.pinned}
-							onPin={(value) => setTaskPinned(localStorage.token, task.id, value)}
+							onRemove={() => setTaskPinned(localStorage.token, task.id, false)}
 							onRun={() => runNow(task)}
 							onEdit={() => {
 								closeOnMobile();

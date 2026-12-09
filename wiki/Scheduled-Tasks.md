@@ -36,7 +36,7 @@ People who can view a task but not change it see its settings without being able
 
 ## In the sidebar
 
-The sidebar has a Scheduled tasks section listing the active tasks the user can see in the active organization, one row per task, shared tasks included. A task whose scheduled runs are off is left out of the sidebar. Every task starts pinned there. A task's menu in the sidebar can unpin it, run it now, or open it for editing; a user pins it again from the Scheduled tasks page. Pinning is per user and does not change the sidebar for anyone else. The section scrolls when it holds more tasks than fit, and can be collapsed.
+The sidebar has a Scheduled tasks section listing the active tasks the user can see in the active organization, one row per task, shared tasks included. A task whose scheduled runs are off is left out of the sidebar. Every task starts in the sidebar. A task's menu in the sidebar can remove it from the sidebar, run it now, or open it for editing; a user adds it back with **Add to sidebar** on the Scheduled tasks page. This choice is per user and does not change the sidebar for anyone else. The section scrolls when it holds more tasks than fit, and can be collapsed.
 
 Tasks are sorted by most recent run by default. The sort button in the section's header sorts them by name or by newest task instead. The choice is remembered in that browser.
 

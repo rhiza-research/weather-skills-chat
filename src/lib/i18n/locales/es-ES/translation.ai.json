@@ -231,6 +231,11 @@
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-11-24T21:15:26Z"
 		},
+		"Add to sidebar": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-08T23:30:00Z"
+		},
 		"Add User": {
 			"ai_generated": true,
 			"model": "claude-opus-5-5",
@@ -3571,11 +3576,6 @@
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-11-24T21:15:26Z"
 		},
-		"Pin to sidebar": {
-			"ai_generated": true,
-			"model": "claude-opus-5-5",
-			"translated_at": "2026-11-24T21:15:26Z"
-		},
 		"pinned": {
 			"ai_generated": true,
 			"model": "claude-opus-5-5",
@@ -3920,6 +3920,11 @@
 			"ai_generated": true,
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-11-24T21:15:26Z"
+		},
+		"Remove from sidebar": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-08T23:30:00Z"
 		},
 		"Remove logo": {
 			"ai_generated": true,
