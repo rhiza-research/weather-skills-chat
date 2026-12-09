@@ -210,3 +210,26 @@ test('dragging a chat moves it out of its folder, onto Pinned, and back off Pinn
 	await drag(rows.first(), 'Private chats');
 	await expect.poll(sections).toEqual(['Today']);
 });
+
+test('a chat started from the composer appears in the sidebar', async ({ page }) => {
+	await clearChats();
+	await seedChat('existing chat', 'existing reply');
+	// The reply never arrives; the chat is stored when the message is sent.
+	await page.route('**/api/chat/completions', (route) =>
+		route.fulfill({
+			status: 200,
+			contentType: 'application/json',
+			body: JSON.stringify({ status: true, task_id: 'e2e-task' })
+		})
+	);
+	const socket = waitForSocket(page);
+	await page.goto('/');
+	await socket;
+	await openSidebar(page);
+
+	await page.locator('#chat-input').fill('a brand new question');
+	await page.locator('#chat-input').press('Enter');
+	await expect(page).toHaveURL(/\/c\/[^/]+$/);
+	const id = new URL(page.url()).pathname.split('/').pop();
+	await expect(page.locator(`#sidebar a[href="/c/${id}"]`)).toBeVisible();
+});
