@@ -452,6 +452,18 @@
 		}
 	};
 
+	// Props shared by every chat row in the sidebar's lists.
+	$: itemProps = (chat) => ({
+		id: chat.id,
+		automationId: chat.automation_id,
+		title: chat.title,
+		ownerName: chat.owner_name,
+		isMine: chat.user_id === $user?.id,
+		visibility: chat.visibility,
+		isPersonal: isPersonalOrg,
+		selected: selectedChatId === chat.id
+	});
+
 	// Search results only come from the server.
 	const reloadSearch = () => {
 		if (search) initChatList();
@@ -887,21 +899,9 @@
 								{#each privatePinned as chat, idx}
 									<ChatItem
 										pinned
-										className=""
-										id={chat.id}
-										automationId={chat.automation_id}
-										title={chat.title}
-										ownerName={chat.owner_name}
-										isMine={chat.user_id === $user?.id}
-										visibility={chat.visibility}
-										isPersonal={isPersonalOrg}
-										selected={selectedChatId === chat.id}
-										on:select={() => {
-											selectedChatId = chat.id;
-										}}
-										on:unselect={() => {
-											selectedChatId = null;
-										}}
+										{...itemProps(chat)}
+										on:select={() => (selectedChatId = chat.id)}
+										on:unselect={() => (selectedChatId = null)}
 										on:change={reloadSearch}
 										on:tag={reloadSearch}
 									/>
@@ -960,21 +960,9 @@
 							-->
 									{#each group.chats as chat (chat.id)}
 										<ChatItem
-											className=""
-											id={chat.id}
-											automationId={chat.automation_id}
-											title={chat.title}
-											ownerName={chat.owner_name}
-											isMine={chat.user_id === $user?.id}
-											visibility={chat.visibility}
-											isPersonal={isPersonalOrg}
-											selected={selectedChatId === chat.id}
-											on:select={() => {
-												selectedChatId = chat.id;
-											}}
-											on:unselect={() => {
-												selectedChatId = null;
-											}}
+											{...itemProps(chat)}
+											on:select={() => (selectedChatId = chat.id)}
+											on:unselect={() => (selectedChatId = null)}
 											on:change={reloadSearch}
 											on:tag={reloadSearch}
 										/>
@@ -1020,21 +1008,9 @@
 										{#each teamPinned as chat (chat.id)}
 											<ChatItem
 												pinned
-												className=""
-												id={chat.id}
-												automationId={chat.automation_id}
-												title={chat.title}
-												ownerName={chat.owner_name}
-												isMine={chat.user_id === $user?.id}
-												visibility={chat.visibility}
-												isPersonal={isPersonalOrg}
-												selected={selectedChatId === chat.id}
-												on:select={() => {
-													selectedChatId = chat.id;
-												}}
-												on:unselect={() => {
-													selectedChatId = null;
-												}}
+												{...itemProps(chat)}
+												on:select={() => (selectedChatId = chat.id)}
+												on:unselect={() => (selectedChatId = null)}
 												on:change={reloadSearch}
 												on:tag={reloadSearch}
 											/>
@@ -1069,21 +1045,9 @@
 										>
 											{#each group.chats as chat (chat.id)}
 												<ChatItem
-													className=""
-													id={chat.id}
-													automationId={chat.automation_id}
-													title={chat.title}
-													ownerName={chat.owner_name}
-													isMine={chat.user_id === $user?.id}
-													visibility={chat.visibility}
-													isPersonal={isPersonalOrg}
-													selected={selectedChatId === chat.id}
-													on:select={() => {
-														selectedChatId = chat.id;
-													}}
-													on:unselect={() => {
-														selectedChatId = null;
-													}}
+													{...itemProps(chat)}
+													on:select={() => (selectedChatId = chat.id)}
+													on:unselect={() => (selectedChatId = null)}
 													on:change={reloadSearch}
 													on:tag={reloadSearch}
 												/>
