@@ -13,7 +13,7 @@
 		user
 	} from '$lib/stores';
 	import { getAutomationRuns, runAutomationById } from '$lib/apis/automations';
-	import { runDot, sortTasks, taskDot, type TaskSort } from '$lib/utils/scheduledTasks';
+	import { sortTasks, taskDot, type TaskSort } from '$lib/utils/scheduledTasks';
 	import { loadScheduledTasks, markTaskSeen, setTaskPinned } from '$lib/utils/scheduledTaskStore';
 	import { flyAndScale } from '$lib/utils/transitions';
 	import Folder from '$lib/components/common/Folder.svelte';
@@ -258,11 +258,7 @@
 									loadRuns(task.id);
 									dispatch('change');
 								}}
-							>
-								<svelte:fragment slot="status">
-									<TaskDot dot={runDot(run)} />
-								</svelte:fragment>
-							</ChatItem>
+							/>
 						{:else}
 							<div class="px-3 py-1.5 text-xs text-muted">{$i18n.t('No runs yet')}</div>
 						{/each}
