@@ -139,6 +139,225 @@
 			html.dark #boot-progress-bar {
 				background: #e5e5e5;
 			}
+
+			/* App shell: signed-in app pages paint their layout from this HTML while the app
+			   loads, instead of the logo. Colors follow the app's theme tokens. */
+			html {
+				--shell-page: #fff;
+				--shell-side: var(--color-gray-50, #f9f9f9);
+				--shell-block: var(--color-gray-100, #ececec);
+				--shell-icon: #9b9b9b;
+				--shell-tint: rgb(0 0 0 / 0.075);
+			}
+
+			html.dark {
+				--shell-page: var(--color-gray-900, #171717);
+				--shell-side: var(--color-gray-950, #0d0d0d);
+				--shell-block: var(--color-gray-850, #262626);
+				--shell-icon: #6b6b6b;
+				--shell-tint: rgb(255 255 255 / 0.08);
+			}
+
+			#app-shell {
+				display: none;
+			}
+
+			html.boot-shell #splash-screen {
+				background: var(--shell-page) !important;
+			}
+
+			html.boot-shell #logo {
+				display: none;
+			}
+
+			html.boot-shell #app-shell {
+				display: flex;
+				position: absolute;
+				inset: 0;
+				background: var(--shell-page);
+			}
+
+			html.boot-shell #boot-progress {
+				top: 0;
+				left: 0;
+				transform: none;
+				width: 100%;
+				height: 2px;
+				border-radius: 0;
+				background: transparent;
+				z-index: 1;
+			}
+
+			html.boot-shell #boot-progress-bar {
+				border-radius: 0;
+				opacity: 0.35;
+			}
+
+			.shell-side {
+				display: none;
+				flex-shrink: 0;
+				width: 260px;
+				height: 100%;
+				box-sizing: border-box;
+				padding: 14px 16px;
+				background: var(--shell-side);
+				flex-direction: column;
+				gap: 22px;
+			}
+
+			html.shell-sidebar .shell-side {
+				display: flex;
+			}
+
+			html.shell-sidebar .shell-main > .shell-menu {
+				display: none;
+			}
+
+			.shell-main {
+				position: relative;
+				flex: 1;
+				min-width: 0;
+				height: 100%;
+			}
+
+			.shell-menu {
+				position: absolute;
+				top: 15px;
+				left: 18px;
+				width: 20px;
+				height: 20px;
+				color: var(--shell-icon);
+			}
+
+			.shell-side .shell-menu {
+				position: static;
+				margin: 1px 0 6px 2px;
+			}
+
+			.shell-block {
+				height: 10px;
+				border-radius: 9999px;
+				background: var(--shell-block);
+				animation: shell-pulse 1.6s ease-in-out infinite;
+			}
+
+			.shell-model {
+				position: absolute;
+				top: 20px;
+				left: 56px;
+				width: 128px;
+				height: 14px;
+			}
+
+			html.shell-sidebar .shell-model {
+				left: 16px;
+			}
+
+			.shell-greeting {
+				position: absolute;
+				top: calc(41% - 58px);
+				left: 50%;
+				transform: translateX(-50%);
+				width: 220px;
+				height: 30px;
+			}
+
+			.shell-composer {
+				position: absolute;
+				top: 41%;
+				left: 50%;
+				transform: translateX(-50%);
+				box-sizing: border-box;
+				width: min(810px, calc(100% - 32px));
+				height: 90px;
+				border-radius: 24px;
+				border: 1px solid var(--shell-block);
+				box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.08), 0 4px 6px -4px rgb(0 0 0 / 0.08);
+			}
+
+			.shell-messages {
+				display: none;
+			}
+
+			html.shell-chat .shell-greeting {
+				display: none;
+			}
+
+			html.shell-chat .shell-composer {
+				top: auto;
+				bottom: 24px;
+			}
+
+			html.shell-chat .shell-messages {
+				display: flex;
+				flex-direction: column;
+				gap: 14px;
+				position: absolute;
+				top: 96px;
+				left: 50%;
+				transform: translateX(-50%);
+				width: min(778px, calc(100% - 48px));
+			}
+
+			html.shell-page .shell-greeting,
+			html.shell-page .shell-composer {
+				display: none;
+			}
+
+			/* A snapshot of the last layout replaces the generic placeholder when one fits. */
+			html.shell-snapped .shell-side > *,
+			html.shell-snapped .shell-main > * {
+				display: none !important;
+			}
+
+			.shell-snap {
+				position: absolute;
+				inset: 0;
+				pointer-events: none;
+			}
+
+			.shell-i {
+				position: absolute;
+				box-sizing: border-box;
+			}
+
+			.shell-k0 {
+				background: var(--shell-tint);
+				border-radius: 9999px;
+				animation: shell-pulse 1.6s ease-in-out infinite;
+			}
+
+			.shell-k1 {
+				fill: var(--shell-tint);
+				animation: shell-pulse 1.6s ease-in-out infinite;
+			}
+
+			.shell-k2 {
+				border: 1px solid var(--shell-block);
+				border-radius: 24px;
+				box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.08), 0 4px 6px -4px rgb(0 0 0 / 0.08);
+			}
+
+			html.dark .shell-k2 {
+				background: rgb(156 163 175 / 0.05);
+			}
+
+			.shell-k3 {
+				background: var(--shell-side);
+				border-left: 1px solid var(--shell-block);
+			}
+
+			@keyframes shell-pulse {
+				50% {
+					opacity: 0.55;
+				}
+			}
+
+			@media (prefers-reduced-motion: reduce) {
+				.shell-block {
+					animation: none;
+				}
+			}
 		</style>
 
 		<title>Weather Skills</title>
@@ -233,6 +452,32 @@
 				const path = location.pathname;
 				const segment = path.split('/')[1] ?? '';
 				const inApp = !!token && (path === '/' || routes.appSegments.includes(segment));
+
+				const root = document.documentElement;
+				if (inApp) {
+					root.classList.add('boot-shell');
+					// Same rule as the sidebar store: open on desktop when it was left open.
+					if (innerWidth >= 768 && localStorage.sidebar === 'true') root.classList.add('shell-sidebar');
+					if (segment === 'c') root.classList.add('shell-chat');
+					else if (path !== '/') root.classList.add('shell-page');
+
+					// The last layout seen at this window size (src/lib/utils/shellSnapshot.ts).
+					try {
+						const kind = path === '/' ? 'home' : segment === 'c' ? 'chat' : 'page';
+						const snap = JSON.parse(localStorage.getItem('wsc-shell-v1') || 'null');
+						const entry = snap?.[kind];
+						if (
+							snap.w === innerWidth &&
+							snap.h === innerHeight &&
+							snap.theme === (localStorage.theme || 'system') &&
+							entry?.sidebar === root.classList.contains('shell-sidebar') &&
+							Array.isArray(entry.items) &&
+							entry.items.length
+						) {
+							window.__wscShell = entry.items;
+						}
+					} catch {}
+				}
 
 				prefetch(['/api/app_config'], null);
 				if (inApp) prefetch(['/api/v1/auths/', ...APP_URLS], token);
@@ -370,12 +615,6 @@
 			id="splash-screen"
 			style="position: fixed; z-index: 100; top: 0; left: 0; width: 100%; height: 100%; background: var(--splash-bg, #fff)"
 		>
-			<style type="text/css" nonce="">
-				html {
-					overflow-y: scroll !important;
-				}
-			</style>
-
 			<img
 				id="logo"
 				src="/static/splash.png"
@@ -389,6 +628,65 @@
 				"
 				alt=""
 			/>
+
+			<div id="app-shell" aria-hidden="true">
+				<div class="shell-side">
+					<svg class="shell-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3.75 6.75h16.5M3.75 12h16.5M3.75 17.25h10.5" /></svg>
+					<div class="shell-block" style="width: 62%"></div>
+					<div class="shell-block" style="width: 48%"></div>
+					<div class="shell-block" style="width: 70%"></div>
+					<div class="shell-block" style="width: 40%; margin-top: 18px"></div>
+					<div class="shell-block" style="width: 76%"></div>
+					<div class="shell-block" style="width: 58%"></div>
+					<div class="shell-block" style="width: 66%"></div>
+				</div>
+				<div class="shell-main">
+					<svg class="shell-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3.75 6.75h16.5M3.75 12h16.5M3.75 17.25h10.5" /></svg>
+					<div class="shell-block shell-model"></div>
+					<div class="shell-block shell-greeting"></div>
+					<div class="shell-messages">
+						<div class="shell-block" style="align-self: flex-end; width: 38%; height: 40px; border-radius: 20px"></div>
+						<div class="shell-block" style="width: 92%; margin-top: 18px"></div>
+						<div class="shell-block" style="width: 84%"></div>
+						<div class="shell-block" style="width: 64%"></div>
+					</div>
+					<div class="shell-composer"></div>
+				</div>
+			</div>
+			<script>
+				(() => {
+					const items = window.__wscShell;
+					if (!items) return;
+					const svg = 'http://www.w3.org/2000/svg';
+					const layer = document.createElement('div');
+					layer.className = 'shell-snap';
+					for (const [kind, x, y, w, h, color] of items) {
+						let box;
+						if (kind === 1) {
+							// SVG, so the first paint counts as contentful.
+							box = document.createElementNS(svg, 'svg');
+							const rect = document.createElementNS(svg, 'rect');
+							rect.setAttribute('width', '100%');
+							rect.setAttribute('height', '100%');
+							rect.setAttribute('rx', String(Math.min(w, h) / 4));
+							box.appendChild(rect);
+						} else {
+							box = document.createElement('div');
+						}
+						box.setAttribute('class', `shell-i shell-k${kind}`);
+						// Text lines: 55% of the line height, centered, round ends.
+						const lineHeight = kind === 0 ? Math.max(4, Math.round(h * 0.55)) : h;
+						const top = kind === 0 ? y + Math.round((h - lineHeight) / 2) : y;
+						box.style.cssText = `left:${x}px;top:${top}px;width:${w}px;height:${lineHeight}px`;
+						if (kind === 3 && typeof color === 'string' && /^rgba?\([\d.,\s%]+\)$/.test(color)) {
+							box.style.background = color;
+						}
+						layer.appendChild(box);
+					}
+					document.getElementById('app-shell').appendChild(layer);
+					document.documentElement.classList.add('shell-snapped');
+				})();
+			</script>
 
 			<div id="boot-progress" role="progressbar" aria-label="Loading">
 				<div id="boot-progress-bar"></div>

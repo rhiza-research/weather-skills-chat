@@ -1,4 +1,19 @@
+import { startShellSnapshots } from './shellSnapshot';
+
 let revealed = false;
+
+/** Fade from the placeholder to the app; no animation when reduced motion is preferred. */
+const fadeOut = (remove: () => void) => {
+	const splash = document.getElementById('splash-screen');
+	if (!splash || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+		remove();
+		return;
+	}
+	splash.style.transition = 'opacity 200ms ease-out';
+	splash.style.opacity = '0';
+	splash.style.pointerEvents = 'none';
+	setTimeout(remove, 220);
+};
 
 const stylesReady = () => {
 	const links = [...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')];
@@ -31,6 +46,16 @@ export const revealApp = () => {
 		.then(() => nextPaint())
 		.then(() => nextPaint())
 		.then(() => {
-			document.getElementById('splash-screen')?.remove();
+			fadeOut(() => {
+				document.getElementById('splash-screen')?.remove();
+				document.documentElement.classList.remove(
+					'boot-shell',
+					'shell-sidebar',
+					'shell-chat',
+					'shell-page',
+					'shell-snapped'
+				);
+			});
+			startShellSnapshots();
 		});
 };
