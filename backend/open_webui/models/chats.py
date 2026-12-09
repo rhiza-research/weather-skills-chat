@@ -175,6 +175,8 @@ class ChatTitleIdResponse(BaseModel):
     user_id: Optional[str] = None
     owner_name: Optional[str] = None
     automation_id: Optional[str] = None
+    # As in chat:list rows, so the sidebar can tell which of two copies is newer.
+    revision: Optional[int] = None
 
 
 def _chat_visible_filter(user_id: str, organization_id: str):
@@ -1124,7 +1126,9 @@ class ChatTable:
         limit: Optional[int] = None,
         organization_id: Optional[str] = None,
     ) -> list[ChatTitleIdResponse]:
+        from open_webui.utils.chat_realtime import chat_revision
         from open_webui.utils.chat_timing import log_timing
+        from types import SimpleNamespace
 
         organization_id = organization_id or user_id
         t0 = time.perf_counter()
@@ -1148,6 +1152,7 @@ class ChatTable:
                 Chat.organization_id,
                 Chat.visibility,
                 Chat.user_id,
+                Chat.meta,
             )
 
             if skip:
@@ -1176,6 +1181,7 @@ class ChatTable:
                         "organization_id": chat[4],
                         "visibility": chat[5],
                         "user_id": chat[6],
+                        "revision": chat_revision(SimpleNamespace(meta=chat[7])),
                     }
                 )
                 for chat in all_chats

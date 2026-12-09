@@ -13,6 +13,7 @@ export type ChatListRow = {
 	updated_at?: number;
 	title?: string;
 	visibility?: string;
+	revision?: number;
 	time_range?: string;
 	[key: string]: unknown;
 };
@@ -66,9 +67,83 @@ export function applyChatListRow(
 	};
 }
 
+// The newest revision seen for each chat, and whether it removed the chat, so an
+// older row from a snapshot or a late event cannot undo a newer one.
+const seen = new Map<string, { revision: number; removed: boolean }>();
+// chat:list rows that arrive while a snapshot loads are applied after it.
+let loading = 0;
+let held: ChatListRow[] = [];
+
+const gone = (row: ChatListRow) => !!(row.removed || row.archived);
+
+function isStale(row: ChatListRow) {
+	const last = seen.get(row.id);
+	if (!last || typeof row.revision !== 'number') return false;
+	if (row.revision !== last.revision) return row.revision < last.revision;
+	return last.removed && !gone(row);
+}
+
+function remember(row: ChatListRow) {
+	if (typeof row.revision === 'number') {
+		seen.set(row.id, { revision: row.revision, removed: gone(row) });
+	}
+}
+
+type Snapshot = { chats?: ChatListRow[]; pinnedChats?: ChatListRow[] };
+
+/**
+ * Load sidebar rows from the server: `chats` replaces the list, or with `merge`
+ * goes into it, and `pinnedChats` replaces the pinned list.
+ */
+export async function loadChatList<T extends Snapshot>(
+	load: () => Promise<T>,
+	{ merge = false } = {}
+): Promise<T> {
+	loading += 1;
+	try {
+		const snapshot = await load();
+		if (!merge) seen.clear();
+		const rows = [...(snapshot.pinnedChats ?? []), ...(snapshot.chats ?? [])];
+		const newer = rows.filter((row) => !isStale(row));
+		if (snapshot.pinnedChats) {
+			const current = get(pinnedChats) ?? [];
+			// A row newer than the snapshot's stays as it is.
+			pinnedChats.set(
+				snapshot.pinnedChats.flatMap((row) =>
+					isStale(row) ? current.filter((item) => item.id === row.id) : [row]
+				)
+			);
+		}
+		if (snapshot.chats) {
+			const page = snapshot.chats.filter((row) => !isStale(row));
+			const ids = new Set(page.map((row) => row.id));
+			chats.set(
+				merge
+					? [...(get(chats) ?? []).filter((row) => !ids.has(row.id)), ...page].sort(byUpdatedAt)
+					: page
+			);
+		}
+		newer.forEach(remember);
+		return snapshot;
+	} finally {
+		loading -= 1;
+		if (!loading) {
+			const rows = held;
+			held = [];
+			rows.forEach(putChatListRow);
+		}
+	}
+}
+
 /** Put a chat:list row into the sidebar lists. */
 export function putChatListRow(row: ChatListRow | null | undefined) {
 	if (!row?.id) return;
+	if (loading) {
+		held.push(row);
+		return;
+	}
+	if (isStale(row)) return;
+	remember(row);
 	const next = applyChatListRow(row, get(chats) ?? [], get(pinnedChats) ?? [], {
 		organizationId: get(activeOrganizationId),
 		folderId: null

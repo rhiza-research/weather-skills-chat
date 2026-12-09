@@ -26,6 +26,7 @@
 	} from '$lib/stores';
 	import { onMount, getContext, tick, onDestroy, type ComponentType } from 'svelte';
 	import { setSidebarRefresh } from '$lib/chat/reconnect';
+	import { loadChatList } from '$lib/chat/listRow';
 
 	const i18n = getContext('i18n');
 
@@ -291,28 +292,22 @@
 			if (search) {
 				return;
 			}
-			const latest = await getChatList(localStorage.token, 1);
-			if (!Array.isArray(latest)) return;
-
-			const existing = $chats ?? [];
-			if (!existing.length) {
-				await chats.set(latest);
+			const token = localStorage.token;
+			const merge = !!$chats?.length;
+			await loadChatList(
+				async () => {
+					const [chatPage, pinned] = await Promise.all([
+						getChatList(token, 1),
+						getPinnedChatList(token)
+					]);
+					return { chats: chatPage, pinnedChats: pinned };
+				},
+				{ merge }
+			);
+			if (!merge) {
 				currentChatPage.set(1);
 				allChatsLoaded = false;
 				scrollPaginationEnabled.set(true);
-				return;
-			}
-
-			const existingIds = new Set(existing.map((c) => c.id));
-			const newcomers = latest.filter((c) => c?.id && !existingIds.has(c.id));
-			const latestById = Object.fromEntries(latest.map((c) => [c.id, c]));
-			const merged = [
-				...newcomers,
-				...existing.map((c) => (latestById[c.id] ? { ...c, ...latestById[c.id] } : c))
-			];
-			merged.sort((a, b) => (b.updated_at ?? 0) - (a.updated_at ?? 0));
-			if (newcomers.length > 0 || merged.some((c, i) => c !== existing[i])) {
-				await chats.set(merged);
 			}
 		} catch (e) {
 			console.error(e);
@@ -326,16 +321,16 @@
 		const token = localStorage.token;
 		const page = 1;
 
-		const [tagList, pinned, chatPage] = await Promise.all([
-			getAllTags(token),
-			getPinnedChatList(token),
-			search ? getChatListBySearchText(token, search, page) : getChatList(token, page)
-		]);
-
-		tags.set(tagList);
-		pinnedChats.set(pinned);
-		await initFolders();
-		await chats.set(chatPage);
+		await loadChatList(async () => {
+			const [tagList, pinned, chatPage] = await Promise.all([
+				getAllTags(token),
+				getPinnedChatList(token),
+				search ? getChatListBySearchText(token, search, page) : getChatList(token, page)
+			]);
+			tags.set(tagList);
+			await initFolders();
+			return { chats: chatPage, pinnedChats: pinned };
+		});
 
 		scrollPaginationEnabled.set(true);
 	};
@@ -349,13 +344,19 @@
 
 		if (search) {
 			newChatList = await getChatListBySearchText(localStorage.token, search, $currentChatPage);
+			await chats.set([...($chats ? $chats : []), ...newChatList]);
 		} else {
-			newChatList = await getChatList(localStorage.token, $currentChatPage);
+			// Merged by id: a chat that moved since the last page is not listed twice.
+			await loadChatList(
+				async () => ({
+					chats: (newChatList = await getChatList(localStorage.token, $currentChatPage))
+				}),
+				{ merge: true }
+			);
 		}
 
 		// once the bottom of the list has been reached (no results) there is no need to continue querying
 		allChatsLoaded = newChatList.length === 0;
-		await chats.set([...($chats ? $chats : []), ...newChatList]);
 
 		chatListLoading = false;
 	};

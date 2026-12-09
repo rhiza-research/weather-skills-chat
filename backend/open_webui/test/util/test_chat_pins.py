@@ -80,6 +80,17 @@ class ChatPinTest(unittest.TestCase):
         with self.assertRaises(HTTPException):
             self._pin(self.member)
 
+    def test_list_and_pinned_rows_carry_the_chats_revision(self):
+        """chat:list rows carry it too, so the sidebar can tell which copy is newer."""
+        self._pin(self.owner)
+        user = SimpleNamespace(id=self.owner, role="user")
+        listed = Chats.get_chat_title_id_list_by_user_id(
+            self.owner, organization_id=self.org
+        )
+        pinned = router.get_user_pinned_chats(user=user, organization_id=self.org)
+        self.assertEqual([c.revision for c in listed], [1])
+        self.assertEqual([c.revision for c in pinned], [1])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -416,9 +416,11 @@ def get_user_pinned_chats(
     user=Depends(get_verified_user),
     organization_id: str = Depends(get_active_organization_id),
 ):
+    from open_webui.utils.chat_realtime import chat_revision
+
     return _attach_owner_names(
         [
-            ChatTitleIdResponse(**chat.model_dump())
+            ChatTitleIdResponse(**chat.model_dump(), revision=chat_revision(chat))
             for chat in Chats.get_pinned_chats_by_user_id(user.id, organization_id)
         ]
     )
