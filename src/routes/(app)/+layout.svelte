@@ -26,7 +26,6 @@
 		tags,
 		banners,
 		showSettings,
-		showChangelog,
 		toolServers,
 		organizations,
 		activeOrganizationId,
@@ -45,21 +44,16 @@
 	const i18n = getContext('i18n');
 
 	let SettingsModal: ComponentType | null = null;
-	let ChangelogModal: ComponentType | null = null;
 	let AccountPending: ComponentType | null = null;
 	const loadSettingsModal = () =>
 		import('$lib/components/chat/SettingsModal.svelte').then((m) => (SettingsModal = m.default));
-	const loadChangelogModal = () =>
-		import('$lib/components/ChangelogModal.svelte').then((m) => (ChangelogModal = m.default));
 	$: if ($showSettings && !SettingsModal) loadSettingsModal();
-	$: if ($showChangelog && !ChangelogModal) loadChangelogModal();
 	$: if ($user && !['user', 'admin'].includes($user.role) && !AccountPending) {
 		import('$lib/components/layout/Overlay/AccountPending.svelte').then(
 			(m) => (AccountPending = m.default)
 		);
 	}
 	whenAppIdle(loadSettingsModal);
-	whenAppIdle(loadChangelogModal);
 
 	let loaded = false;
 	$: if (loaded) markAppReady();
@@ -277,9 +271,6 @@
 
 {#if SettingsModal}
 	<svelte:component this={SettingsModal} bind:show={$showSettings} />
-{/if}
-{#if ChangelogModal}
-	<svelte:component this={ChangelogModal} bind:show={$showChangelog} />
 {/if}
 <FeedbackModal />
 

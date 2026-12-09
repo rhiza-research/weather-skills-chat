@@ -71,7 +71,6 @@ export const settings: Writable<Settings> = writable({});
 export const showSidebar = writable(false);
 export const showSettings = writable(false);
 export const showArchivedChats = writable(false);
-export const showChangelog = writable(false);
 // Opens the feedback form, pre-filling the fields it gives. Set back to null once opened.
 export const feedbackDraft: Writable<FeedbackDraft | null> = writable(null);
 
