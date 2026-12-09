@@ -16,6 +16,12 @@
 	export let id = '';
 	export let name = '';
 	export let icon = null;
+	$: iconColor =
+		emphasis === 'strong'
+			? 'text-gray-500 dark:text-gray-400'
+			: emphasis === 'medium'
+				? 'text-gray-400 dark:text-gray-500'
+				: 'text-gray-300 dark:text-gray-600';
 	export let collapsible = true;
 	/** `strong` for top-level sections, `medium` for My/Others, `default` for time-range groups. */
 	export let emphasis: 'default' | 'medium' | 'strong' = 'default';
@@ -149,11 +155,7 @@
 							: 'text-xs font-medium'}"
 				>
 					<div
-						class={emphasis === 'strong'
-							? 'text-gray-500 dark:text-gray-400'
-							: emphasis === 'medium'
-								? 'text-gray-400 dark:text-gray-500'
-								: 'text-gray-300 dark:text-gray-600'}
+						class={iconColor}
 					>
 						{#if open}
 							<ChevronDown className=" size-3" strokeWidth="2.5" />
@@ -163,7 +165,7 @@
 					</div>
 
 					{#if icon}
-						<svelte:component this={icon} className="size-3.5 rotate-45 fill-current" strokeWidth="2" />
+						<svelte:component this={icon} className="size-3.5 rotate-45 fill-current {iconColor}" strokeWidth="2" />
 					{/if}
 					<div class="translate-y-[0.5px]">
 						{name}
