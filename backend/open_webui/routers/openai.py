@@ -50,6 +50,7 @@ from open_webui.utils.langfuse_tracing import (
     MODEL_CALL_TRACING_KEY,
     apply_provider_trace_fields,
     model_call_tracing_style,
+    prompt_parts_json,
     tracing_enabled,
 )
 
@@ -1122,7 +1123,8 @@ def resent_payload(
     """The call's request again, with messages added after it.
 
     The request up to those messages is unchanged, so it reads the call's
-    prompt cache.
+    prompt cache. Its trace's prompt_parts are counted again from the body
+    as sent, added messages included.
     """
     body = json.loads(call.payload)
     if extra_messages:
@@ -1134,6 +1136,11 @@ def resent_payload(
         body["stream_options"] = {"include_usage": True}
     if isinstance(body.get("trace"), dict):
         body["trace"]["generation_name"] = generation_name
+        parts = prompt_parts_json(body)
+        if parts is None:
+            body["trace"].pop("prompt_parts", None)
+        else:
+            body["trace"]["prompt_parts"] = parts
     return json.dumps(body)
 
 
