@@ -22,39 +22,34 @@ const row = (id: string, extra: Record<string, unknown> = {}) => ({
 	...extra
 });
 
+// The lists a row is applied to: chat list, Pinned, chats in folders.
+const lists = (chats: any[], pinnedChats: any[] = [], filedChats: any[] = []) => ({
+	chats,
+	pinnedChats,
+	filedChats
+});
+
 test('a chat:list row from another organization is ignored', () => {
-	const existing = [row('keep')];
-	const next = applyChatListRow(row('foreign', { organization_id: orgB, updated_at: 200 }), existing, [], {
-		organizationId: orgA
-	});
+	const foreign = row('foreign', { organization_id: orgB, updated_at: 200 });
+	const next = applyChatListRow(foreign, lists([row('keep')]), orgA);
 	expect(next.chats.map((item) => item.id)).toEqual(['keep']);
 });
 
 test('a filed chat is not added to the unfiled list', () => {
-	const existing = [row('keep')];
-	const next = applyChatListRow(row('filed', { folder_id: 'folder-1', updated_at: 200 }), existing, [], {
-		organizationId: orgA,
-		folderId: null
-	});
+	const filed = row('filed', { folder_id: 'folder-1', updated_at: 200 });
+	const next = applyChatListRow(filed, lists([row('keep')]), orgA);
 	expect(next.chats.map((item) => item.id)).toEqual(['keep']);
 });
 
 test('a chat that moves into a folder is removed from the unfiled list', () => {
-	const existing = [row('filed'), row('keep')];
-	const next = applyChatListRow(
-		row('filed', { folder_id: 'folder-1', updated_at: 200 }),
-		existing,
-		[],
-		{ organizationId: orgA, folderId: null }
-	);
+	const filed = row('filed', { folder_id: 'folder-1', updated_at: 200 });
+	const next = applyChatListRow(filed, lists([row('filed'), row('keep')]), orgA);
 	expect(next.chats.map((item) => item.id)).toEqual(['keep']);
 });
 
 test('rows stay ordered by updated_at instead of always jumping to the top', () => {
 	const existing = [row('newer', { updated_at: 300 }), row('older', { updated_at: 100 })];
-	const next = applyChatListRow(row('older', { updated_at: 150 }), existing, [], {
-		organizationId: orgA
-	});
+	const next = applyChatListRow(row('older', { updated_at: 150 }), lists(existing), orgA);
 	expect(next.chats.map((item) => item.id)).toEqual(['newer', 'older']);
 });
 
@@ -64,76 +59,59 @@ test('the app sidebar applies chat:list rows through putChatListRow', () => {
 });
 
 test('a removed row leaves both the chat list and the pinned list', () => {
-	const next = applyChatListRow(
-		{ id: 'gone', removed: true },
-		[row('gone'), row('keep')],
-		[row('gone', { pinned: true })],
-		{ organizationId: orgA }
-	);
+	const before = lists([row('gone'), row('keep')], [row('gone', { pinned: true })]);
+	const next = applyChatListRow({ id: 'gone', removed: true }, before, orgA);
 	expect(next.chats.map((item) => item.id)).toEqual(['keep']);
 	expect(next.pinnedChats).toEqual([]);
 });
 
 test('a pinned chat that has a folder stays in the pinned list', () => {
-	const next = applyChatListRow(
-		row('kept', { pinned: true, folder_id: 'folder' }),
-		[],
-		[row('kept', { pinned: true })],
-		{ organizationId: orgA }
-	);
+	const kept = row('kept', { pinned: true, folder_id: 'folder' });
+	const next = applyChatListRow(kept, lists([], [row('kept', { pinned: true })]), orgA);
 	expect(next.pinnedChats.map((item) => item.id)).toEqual(['kept']);
 });
 
 test('a pinned chat in a folder stays under Pinned and out of the unfiled list', () => {
-	const next = applyChatListRow(
-		row('shared', { folder_id: 'team-folder', updated_at: 200 }),
-		[row('keep')],
-		[row('shared')],
-		{ organizationId: orgA, folderId: null }
-	);
+	const shared = row('shared', { folder_id: 'team-folder', updated_at: 200 });
+	const next = applyChatListRow(shared, lists([row('keep')], [row('shared')]), orgA);
 	expect(next.chats.map((item) => item.id)).toEqual(['keep']);
 	expect(next.pinnedChats.map((item) => item.id)).toEqual(['shared']);
 });
 
 test('an explicit unpin takes the chat off Pinned', () => {
-	const next = applyChatListRow(row('mine', { pinned: false }), [], [row('mine')], {
-		organizationId: orgA
-	});
+	const next = applyChatListRow(row('mine', { pinned: false }), lists([], [row('mine')]), orgA);
 	expect(next.chats.map((item) => item.id)).toEqual(['mine']);
 	expect(next.pinnedChats).toEqual([]);
 });
 
 test('a pinned chat with no folder shows under Pinned and in the chat list', () => {
-	const next = applyChatListRow(row('mine', { updated_at: 200 }), [row('keep')], [row('mine')], {
-		organizationId: orgA
-	});
+	const mine = row('mine', { updated_at: 200 });
+	const next = applyChatListRow(mine, lists([row('keep')], [row('mine')]), orgA);
 	expect(next.chats.map((item) => item.id)).toEqual(['mine', 'keep']);
 	expect(next.pinnedChats.map((item) => item.id)).toEqual(['mine']);
 });
 
 test('a scheduled-task run chat stays out of the chat list, pinned or not', () => {
 	const run = row('run', { automation_id: 'task-1', updated_at: 200 });
-	const next = applyChatListRow(run, [row('keep')], [], { organizationId: orgA, folderId: null });
+	const next = applyChatListRow(run, lists([row('keep')]), orgA);
 	expect(next.chats.map((item) => item.id)).toEqual(['keep']);
 
-	const pinned = applyChatListRow({ ...run, pinned: true }, [row('keep')], [], {
-		organizationId: orgA,
-		folderId: null
-	});
+	const pinned = applyChatListRow({ ...run, pinned: true }, lists([row('keep')]), orgA);
 	expect(pinned.chats.map((item) => item.id)).toEqual(['keep']);
 	expect(pinned.pinnedChats.map((item) => item.id)).toEqual(['run']);
 
-	const unpinned = applyChatListRow({ ...run, pinned: false }, [row('keep')], pinned.pinnedChats, {
-		organizationId: orgA,
-		folderId: null
-	});
+	const unpinned = applyChatListRow(
+		{ ...run, pinned: false },
+		lists([row('keep')], pinned.pinnedChats),
+		orgA
+	);
 	expect(unpinned.chats.map((item) => item.id)).toEqual(['keep']);
 	expect(unpinned.pinnedChats).toEqual([]);
 });
 
 const listed = () => (get(chats) ?? []).map((item) => `${item.id}:${item.title}`);
 
-test('a chat:list row that arrives while the list loads is applied after it', async () => {
+test('a chat:list row that arrives while the list loads is not undone by it', async () => {
 	let respond = (_: unknown) => {};
 	const loading = loadChatList(() => new Promise<any>((resolve) => (respond = resolve)));
 	putChatListRow(row('r1', { title: 'renamed', revision: 2 }));
