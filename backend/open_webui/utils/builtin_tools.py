@@ -2230,6 +2230,33 @@ async def _rag_from_artifact_file(
     return await _insert_rag_for_file(request, user, file_item, messages, model_id)
 
 
+# Files with less text than this are sent whole; longer ones are searched.
+ARTIFACT_FULL_TEXT_MAX_CHARS = 100_000
+# A PDF's first pages go to the model as images, long edge in pixels: at about
+# 1,600 image tokens a page, map legends stay readable.
+PDF_PAGE_IMAGES = 8
+PDF_PAGE_PX = 1290
+
+
+def _pdf_page_images(target: Path) -> list[str]:
+    """A PDF's first pages as JPEG data URLs, so the model sees its figures."""
+    import base64
+    import io
+
+    import pypdfium2
+
+    pdf = pypdfium2.PdfDocument(target)
+    urls = []
+    for i in range(min(len(pdf), PDF_PAGE_IMAGES)):
+        page = pdf[i]
+        image = page.render(scale=PDF_PAGE_PX / max(page.get_size())).to_pil()
+        buf = io.BytesIO()
+        image.convert("RGB").save(buf, "JPEG", quality=85)
+        encoded = base64.b64encode(buf.getvalue()).decode("ascii")
+        urls.append(f"data:image/jpeg;base64,{encoded}")
+    return urls
+
+
 def _artifact_file_item(request, user, rel: str, target: Path):
     """The parsed file as a RAG file item, or a message when it has no text."""
     from langchain_core.documents import Document
@@ -2251,8 +2278,10 @@ def _artifact_file_item(request, user, rel: str, target: Path):
         return f"No extractable text in `{rel}`."
 
     config = request.app.state.config
-    if getattr(config, "BYPASS_EMBEDDING_AND_RETRIEVAL", False) or getattr(
-        config, "RAG_FULL_CONTEXT", False
+    if (
+        getattr(config, "BYPASS_EMBEDDING_AND_RETRIEVAL", False)
+        or getattr(config, "RAG_FULL_CONTEXT", False)
+        or len(text) <= ARTIFACT_FULL_TEXT_MAX_CHARS
     ):
         file_item = {
             "type": "file",
@@ -2389,7 +2418,15 @@ async def read_artifact(
             __messages__ or [],
             model_id,
         )
-        return f"{allowed_note}\n\n{context}"
+        text = f"{allowed_note}\n\n{context}"
+        if target.suffix.lower() == ".pdf":
+            pages = await asyncio.to_thread(_pdf_page_images, target)
+            text += (
+                f"\n\nIts first {len(pages)} pages are attached as images "
+                "after this tool result."
+            )
+            return [text, *pages]
+        return text
     except Exception as e:
         return f"Failed to read `{rel}`: {e}"
 
@@ -2401,8 +2438,9 @@ READ_ARTIFACT_SPEC = {
         "contents to yourself. Files in the sandbox are not in your context "
         "until you call this. Unless Read files is turned on, the user must "
         "approve each read in a popup, and a scheduled task cannot read files. "
-        "Images are sent as images; other files are indexed and matching "
-        "text is inserted into context. Pass a relative path such as "
+        "Images are sent as images. Other files send their whole text, or "
+        "for long files the text matching the conversation; a PDF also sends "
+        f"its first {PDF_PAGE_IMAGES} pages as images. Pass a relative path such as "
         "`photo.png` or `stations.csv`. Folders and Zarr stores cannot be "
         "read this way. "
         "This call waits for other tools in the same turn, so you do not "
