@@ -436,6 +436,7 @@ class ChatTable:
                     chat_sandbox(result.id)
                 except Exception:
                     pass
+                self._schedule_visible_commit(result.id)
             return ChatModel.model_validate(result) if result else None
 
     def _schedule_visible_commit(

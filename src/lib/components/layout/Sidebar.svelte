@@ -399,6 +399,39 @@
 		initChatList();
 	};
 
+	// A chat dropped on Pinned is pinned. One dropped on a chat list leaves its folder,
+	// and leaves Pinned if it was dragged from there; only its owner can move it.
+	const dropChat = async ({ id, item, fromPinned }, visibility, pin = false) => {
+		let chat = await getChatById(localStorage.token, id).catch(() => null);
+		if (!chat && item) chat = await importChat(localStorage.token, item.chat, item?.meta ?? {});
+		if (!chat || (chat.visibility || 'private') !== visibility) return;
+		if (pin) {
+			if (!chat.pinned) await toggleChatPinnedStatusById(localStorage.token, chat.id);
+			return;
+		}
+		if (chat.user_id !== $user?.id) return;
+		if (chat.folder_id) {
+			await updateChatFolderIdById(localStorage.token, chat.id, null).catch((error) => {
+				toast.error(`${error}`);
+			});
+		}
+		if (fromPinned && chat.pinned) await toggleChatPinnedStatusById(localStorage.token, chat.id);
+	};
+
+	const dropOnList = async (detail, visibility) => {
+		if (detail.type === 'chat') return dropChat(detail, visibility);
+		const folder = folders[detail.id];
+		if (detail.type !== 'folder' || (folder?.visibility || 'private') !== visibility) return;
+		if (folder.parent_id === null) return;
+		const res = await updateFolderParentIdById(localStorage.token, detail.id, null).catch(
+			(error) => {
+				toast.error(`${error}`);
+				return null;
+			}
+		);
+		if (res) await initFolders();
+	};
+
 	const inputFilesHandler = async (files) => {
 		console.log(files);
 
@@ -824,57 +857,7 @@
 				on:import={(e) => {
 					importChatHandler(e.detail);
 				}}
-				on:drop={async (e) => {
-					const { type, id, item, fromPinned } = e.detail;
-
-					if (type === 'chat') {
-						let chat = await getChatById(localStorage.token, id).catch((error) => {
-							return null;
-						});
-						if (!chat && item) {
-							chat = await importChat(localStorage.token, item.chat, item?.meta ?? {});
-						}
-
-						if (chat) {
-							console.log(chat);
-							// Only the owner can move a chat: ignore a member's drop of a shared chat.
-							if ((chat.visibility || 'private') === 'organization' || chat.user_id !== $user?.id) {
-								return;
-							}
-							if (chat.folder_id) {
-								const res = await updateChatFolderIdById(localStorage.token, chat.id, null).catch(
-									(error) => {
-										toast.error(`${error}`);
-										return null;
-									}
-								);
-							}
-							if (fromPinned && chat.pinned) {
-								await toggleChatPinnedStatusById(localStorage.token, chat.id);
-							}
-
-							initChatList();
-						}
-					} else if (type === 'folder') {
-						if ((folders[id]?.visibility || 'private') !== 'private') {
-							return;
-						}
-						if (folders[id].parent_id === null) {
-							return;
-						}
-
-						const res = await updateFolderParentIdById(localStorage.token, id, null).catch(
-							(error) => {
-								toast.error(`${error}`);
-								return null;
-							}
-						);
-
-						if (res) {
-							await initFolders();
-						}
-					}
-				}}
+				on:drop={(e) => dropOnList(e.detail, 'private')}
 			>
 				{#if $temporaryChatEnabled}
 					<div class="absolute z-40 w-full h-full flex justify-center"></div>
@@ -895,30 +878,8 @@
 							on:import={(e) => {
 								importChatHandler(e.detail, true);
 							}}
-							on:drop={async (e) => {
-								const { type, id, item } = e.detail;
-
-								if (type === 'chat') {
-									let chat = await getChatById(localStorage.token, id).catch((error) => {
-										return null;
-									});
-									if (!chat && item) {
-										chat = await importChat(localStorage.token, item.chat, item?.meta ?? {});
-									}
-
-									if (chat) {
-										console.log(chat);
-										if ((chat.visibility || 'private') === 'organization') {
-											return;
-										}
-										if (!chat.pinned) {
-											const res = await toggleChatPinnedStatusById(localStorage.token, chat.id);
-										}
-
-										initChatList();
-									}
-								}
-							}}
+							on:drop={(e) =>
+								e.detail.type === 'chat' && dropChat(e.detail, 'private', true)}
 							name={$i18n.t('Pinned')}
 							icon={Pin}
 						>
@@ -1041,46 +1002,7 @@
 						createFolder('Untitled', 'organization');
 					}}
 					onAddLabel={$i18n.t('New Folder')}
-					on:drop={async (e) => {
-						const { type, id, item, fromPinned } = e.detail;
-
-						if (type === 'chat') {
-							let chat = await getChatById(localStorage.token, id).catch(() => null);
-							if (!chat && item) {
-								chat = await importChat(localStorage.token, item.chat, item?.meta ?? {});
-							}
-							// Only the owner can move a chat: ignore a member's drop of a shared chat.
-							if (!chat || chat.visibility !== 'organization' || chat.user_id !== $user?.id) {
-								return;
-							}
-							if (chat.folder_id) {
-								await updateChatFolderIdById(localStorage.token, chat.id, null).catch((error) => {
-									toast.error(`${error}`);
-									return null;
-								});
-							}
-							if (fromPinned && chat.pinned) {
-								await toggleChatPinnedStatusById(localStorage.token, chat.id);
-							}
-							initChatList();
-						} else if (type === 'folder') {
-							if ((folders[id]?.visibility || 'private') !== 'organization') {
-								return;
-							}
-							if (folders[id].parent_id === null) {
-								return;
-							}
-							const res = await updateFolderParentIdById(localStorage.token, id, null).catch(
-								(error) => {
-									toast.error(`${error}`);
-									return null;
-								}
-							);
-							if (res) {
-								await initFolders();
-							}
-						}
-					}}
+					on:drop={(e) => dropOnList(e.detail, 'organization')}
 				>
 					<div
 						class="ml-3 pl-1 mt-px flex flex-col flex-1 min-h-0 border-s border-line"
@@ -1091,23 +1013,8 @@
 									className=""
 									name={$i18n.t('Pinned')}
 									icon={Pin}
-									on:drop={async (e) => {
-										const { type, id, item } = e.detail;
-										if (type !== 'chat') {
-											return;
-										}
-										let chat = await getChatById(localStorage.token, id).catch(() => null);
-										if (!chat && item) {
-											chat = await importChat(localStorage.token, item.chat, item?.meta ?? {});
-										}
-										if (!chat || chat.visibility !== 'organization') {
-											return;
-										}
-										if (!chat.pinned) {
-											await toggleChatPinnedStatusById(localStorage.token, chat.id);
-										}
-										initChatList();
-									}}
+									on:drop={(e) =>
+										e.detail.type === 'chat' && dropChat(e.detail, 'organization', true)}
 								>
 									<div class="flex flex-col overflow-y-auto scrollbar-hidden">
 										{#each teamPinned as chat (chat.id)}
