@@ -6,10 +6,10 @@ Admins invite people by email, either to the platform or to one organization. In
 
 | Kind | Who sends it | Role | Spending limit |
 |-|-|-|-|
-| Platform | A platform admin | User, or admin to make the person a platform admin | Set on the person's personal organization; 300 US dollars a month unless the admin chooses another amount or no limit |
-| Organization | An admin of a workspace or platform organization | User or admin; always admin for the platform organization | Set on the person's membership; none unless the admin chooses one, and never above the organization's own limit |
+| Platform | A platform admin or manager | User, or admin to make the person a platform admin. Only a platform admin can invite an admin | Set on the person's personal organization; 300 US dollars a month unless the admin chooses another amount or no limit |
+| Organization | An admin of a workspace or platform organization | User or admin; admin or manager for the platform organization | Set on the person's membership; none unless the admin chooses one, and never above the organization's own limit |
 
-A platform invitation is only for someone without an account. An organization invitation is only for someone who is not already a member. Personal organizations cannot be invited to, and neither can an organization that a platform admin has not yet activated. Spending limits are described on [[Usage and Spending Caps]].
+A platform invitation is only for someone without an account. An organization invitation is only for someone who is not already a member. Personal organizations cannot be invited to, and neither can an organization that has not yet been activated. Spending limits are described on [[Usage and Spending Caps]].
 
 ## The invitation email
 

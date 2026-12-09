@@ -214,6 +214,14 @@
 
 	$: userById = Object.fromEntries((users ?? []).map((item) => [item.id, item]));
 
+	// Anyone else on this page is a platform manager, with fewer rights.
+	$: fullAdmin = $user?.role === 'admin';
+	$: platformMemberIds = new Set(
+		((orgs ?? []).find((org) => org.kind === 'platform')?.members ?? []).map(
+			(member) => member.user_id
+		)
+	);
+
 	$: rows = [
 		...(orgs ?? [])
 			.filter((org) => org.kind !== 'platform')
@@ -540,6 +548,7 @@
 					</div>
 				{/if}
 			</div>
+			{#if fullAdmin}
 			<label class="block">
 				<div class="mb-1 text-xs text-muted">{$i18n.t('Role')}</div>
 				<select
@@ -550,6 +559,7 @@
 					<option value="admin">{$i18n.t('Admin')}</option>
 				</select>
 			</label>
+			{/if}
 			<div class="flex justify-end">
 				<button
 					class="px-4 py-1.5 text-sm font-medium bg-inverse hover:bg-gray-900 text-on-inverse dark:hover:bg-gray-100 transition rounded-full disabled:opacity-50"
@@ -787,7 +797,7 @@
 				</div>
 
 				<div class="flex justify-end items-center gap-1 shrink-0 flex-wrap">
-					{#if row.kind === 'invite'}
+					{#if row.kind === 'invite' && (fullAdmin || row.invite.role !== 'admin')}
 						<button
 							class="btn-primary rounded-lg text-xs px-2 whitespace-nowrap"
 							type="button"
@@ -822,7 +832,7 @@
 							</button>
 						{/if}
 
-						{#if $config?.features?.enable_admin_chat_access && row.person.id !== $user?.id}
+						{#if fullAdmin && $config?.features?.enable_admin_chat_access && row.person.id !== $user?.id}
 							<Tooltip content={$i18n.t('Chats')}>
 								<button
 									class="btn-ghost"
@@ -836,6 +846,7 @@
 							</Tooltip>
 						{/if}
 
+						{#if fullAdmin || !platformMemberIds.has(row.person.id)}
 						<Tooltip content={$i18n.t('Edit User')}>
 							<button
 								class="btn-ghost"
@@ -847,8 +858,9 @@
 								<PencilLine className="size-4" />
 							</button>
 						</Tooltip>
+						{/if}
 
-						{#if row.person.id !== $user?.id}
+						{#if fullAdmin && row.person.id !== $user?.id}
 							<Tooltip content={$i18n.t('Delete User')}>
 								<button
 									class="btn-ghost"
@@ -874,7 +886,7 @@
 							</button>
 						</Tooltip>
 
-						{#if row.kind === 'workspace'}
+						{#if fullAdmin && row.kind === 'workspace'}
 							<Tooltip content={$i18n.t('Delete Organization')}>
 								<button
 									class="btn-ghost"

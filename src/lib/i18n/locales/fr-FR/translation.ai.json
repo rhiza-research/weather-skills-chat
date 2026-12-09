@@ -2666,11 +2666,6 @@
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-11-24T20:57:27Z"
 		},
-		"Platform organization members are admins.": {
-			"ai_generated": true,
-			"model": "claude-opus-5-5",
-			"translated_at": "2026-11-24T20:50:29Z"
-		},
 		"Platform organization membership": {
 			"ai_generated": true,
 			"model": "claude-opus-5-5",
@@ -4545,6 +4540,16 @@
 			"ai_generated": true,
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-12-03T22:46:51Z"
+		},
+		"Manager": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-09T19:09:19Z"
+		},
+		"Managers manage users and organizations. Admins can also change settings and catalogs.": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-09T19:09:19Z"
 		}
 	}
 }

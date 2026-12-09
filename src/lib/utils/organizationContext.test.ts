@@ -3,7 +3,7 @@ import { get } from 'svelte/store';
 import { activeOrganizationId, models, organizations, switchingOrganization } from '$lib/stores';
 import {
 	openInvitedOrganization,
-	platformAdminMembership,
+	adminPanelMembership,
 	switchOrganization
 } from './organizationContext';
 
@@ -15,19 +15,19 @@ vi.mock('$lib/apis/tools', () => ({ getToolSummary: async () => [] }));
 const personal = { id: 'u1', name: 'Personal', kind: 'personal', role: 'owner' };
 const workspace = { id: 'w1', name: 'Team', kind: 'workspace', role: 'admin' };
 
-test('platform owners and admins have a platform admin membership', () => {
-	for (const role of ['owner', 'admin']) {
+test('platform owners, admins and managers have an admin panel membership', () => {
+	for (const role of ['owner', 'admin', 'manager']) {
 		const platform = { id: 'platform', name: 'Platform', kind: 'platform', role };
-		expect(platformAdminMembership([personal, workspace, platform])).toBe(platform);
+		expect(adminPanelMembership([personal, workspace, platform])).toBe(platform);
 	}
 });
 
 test('workspace admins and platform users do not', () => {
-	expect(platformAdminMembership([personal, workspace])).toBeNull();
+	expect(adminPanelMembership([personal, workspace])).toBeNull();
 	expect(
-		platformAdminMembership([personal, { id: 'platform', name: 'Platform', kind: 'platform', role: 'user' }])
+		adminPanelMembership([personal, { id: 'platform', name: 'Platform', kind: 'platform', role: 'user' }])
 	).toBeNull();
-	expect(platformAdminMembership(null)).toBeNull();
+	expect(adminPanelMembership(null)).toBeNull();
 });
 
 test('accepting an organization invitation opens that organization', () => {

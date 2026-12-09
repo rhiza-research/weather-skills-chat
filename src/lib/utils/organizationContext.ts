@@ -26,10 +26,17 @@ export const currentOrganization = () => {
 export const isPlatformAdminContext = (org = currentOrganization()) =>
 	org?.kind === 'platform' && (org.role === 'owner' || org.role === 'admin');
 
-/** The user's platform membership when it makes them a platform admin. */
-export const platformAdminMembership = (
+/** A platform manager: manages users and organizations, without admin rights. */
+export const isPlatformManagerContext = (org = currentOrganization()) =>
+	org?.kind === 'platform' && org.role === 'manager';
+
+/** The user's platform membership when it opens the admin panel to them. */
+export const adminPanelMembership = (
 	memberships: Parameters<typeof isPlatformAdminContext>[0][] | null
-) => (memberships ?? []).find((org) => isPlatformAdminContext(org)) ?? null;
+) =>
+	(memberships ?? []).find(
+		(org) => isPlatformAdminContext(org) || isPlatformManagerContext(org)
+	) ?? null;
 
 export const isWorkspaceManagerContext = (org = currentOrganization()) =>
 	org?.kind === 'workspace' && (org.role === 'owner' || org.role === 'admin');

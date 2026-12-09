@@ -10,6 +10,7 @@ from open_webui.models.organizations import (
     ORG_KIND_PERSONAL,
     ORG_KIND_PLATFORM,
     PLATFORM_ORG_ID,
+    PLATFORM_ROLE_MANAGER,
     ROLE_RANK,
     VISIBILITY_ORGANIZATION,
     VISIBILITY_PRIVATE,
@@ -53,12 +54,28 @@ def is_platform_admin(user_id: str) -> bool:
     return is_at_least(PLATFORM_ORG_ID, user_id, "admin")
 
 
+def is_user_manager(user_id: str) -> bool:
+    """Platform managers, admins, and owners: may manage users and organizations."""
+    return is_at_least(PLATFORM_ORG_ID, user_id, PLATFORM_ROLE_MANAGER)
+
+
+def manages_members(organization_id: str, user_id: str) -> bool:
+    """Platform admins everywhere; managers everywhere but the platform organization."""
+    if is_platform_admin(user_id):
+        return True
+    return organization_id != PLATFORM_ORG_ID and is_user_manager(user_id)
+
+
 def admin_emails(organization_id: str, exclude: str = "") -> list[str]:
-    """Addresses of the organization's owners and admins, without ``exclude``."""
+    """Addresses of the organization's owners and admins, and of the platform
+    organization's managers, without ``exclude``."""
     skip = (exclude or "").strip().lower()
     out: list[str] = []
     for member in Organizations.get_members(organization_id):
-        if ROLE_RANK.get(member.role, 0) < ROLE_RANK["admin"]:
+        if (
+            ROLE_RANK.get(member.role, 0) < ROLE_RANK["admin"]
+            and member.role != PLATFORM_ROLE_MANAGER
+        ):
             continue
         addr = (member.email or "").strip().lower()
         if addr and addr != skip and addr not in out:
@@ -94,8 +111,12 @@ def apply_effective_user_role(
     return user
 
 
-def require_platform_admin(user: UserModel, request: Optional[Request] = None) -> None:
-    if not is_platform_admin(user.id):
+def require_platform_admin(
+    user: UserModel, request: Optional[Request] = None, *, manager: bool = False
+) -> None:
+    """``manager`` also lets platform managers through."""
+    allowed = is_user_manager(user.id) if manager else is_platform_admin(user.id)
+    if not allowed:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=ERROR_MESSAGES.ACCESS_PROHIBITED,

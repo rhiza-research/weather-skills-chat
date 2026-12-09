@@ -27,12 +27,32 @@ from open_webui.utils.auth import (
     validate_new_password,
 )
 from open_webui.utils.access_control import get_permissions
+from open_webui.utils.organizations import (
+    is_platform_admin,
+    is_user_manager,
+    require_platform_admin,
+)
 
 
 log = logging.getLogger(__name__)
 log.setLevel(SRC_LOG_LEVELS["MODELS"])
 
 router = APIRouter()
+
+
+def get_user_manager(request: Request, user=Depends(get_verified_user)):
+    """Platform admins, and managers, with the platform organization active."""
+    require_platform_admin(user, request, manager=True)
+    return user
+
+
+def _hide_api_keys(viewer, users: list[UserModel]) -> list[UserModel]:
+    # An API key signs in as its owner, so only platform admins see them.
+    if not is_platform_admin(viewer.id):
+        for item in users:
+            item.api_key = None
+    return users
+
 
 ############################
 # GetUsers
@@ -43,9 +63,9 @@ router = APIRouter()
 async def get_users(
     skip: Optional[int] = None,
     limit: Optional[int] = None,
-    user=Depends(get_admin_user),
+    user=Depends(get_user_manager),
 ):
-    return Users.get_users(skip, limit)
+    return _hide_api_keys(user, Users.get_users(skip, limit))
 
 
 ############################
@@ -151,7 +171,7 @@ async def update_default_user_permissions(
 
 @router.post("/update/role", response_model=Optional[UserModel])
 async def update_user_role(
-    request: Request, form_data: UserRoleUpdateForm, user=Depends(get_admin_user)
+    request: Request, form_data: UserRoleUpdateForm, user=Depends(get_user_manager)
 ):
     if user.id == form_data.id or form_data.id == Users.get_first_user().id:
         raise HTTPException(
@@ -183,6 +203,7 @@ async def update_user_role(
             )
         except Exception:
             log.exception("Failed to email %s about signup approval", updated.email)
+        _hide_api_keys(user, [updated])
     return updated
 
 
@@ -368,11 +389,21 @@ def get_user_by_id(user_id: str, user=Depends(get_verified_user)):
 async def update_user_by_id(
     user_id: str,
     form_data: UserUpdateForm,
-    session_user=Depends(get_admin_user),
+    session_user=Depends(get_user_manager),
 ):
     user = Users.get_user_by_id(user_id)
 
     if user:
+        # A manager who could set a password, or change the email of someone in
+        # the platform organization, could sign in as them.
+        if not is_platform_admin(session_user.id) and (
+            form_data.password or is_user_manager(user_id)
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=ERROR_MESSAGES.ACTION_PROHIBITED,
+            )
+
         if form_data.email.lower() != user.email:
             email_user = Users.get_user_by_email(form_data.email.lower())
             if email_user:
@@ -399,6 +430,7 @@ async def update_user_by_id(
         )
 
         if updated_user:
+            _hide_api_keys(session_user, [updated_user])
             return updated_user
 
         raise HTTPException(

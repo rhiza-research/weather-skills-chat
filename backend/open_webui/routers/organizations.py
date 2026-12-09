@@ -22,6 +22,7 @@ from open_webui.utils.organizations import (
     is_member,
     is_owner,
     is_platform_admin,
+    manages_members,
     require_platform_admin,
 )
 from open_webui.utils.usage import attach_org_usage, attach_org_usage_list
@@ -63,7 +64,7 @@ def get_organizations(user=Depends(get_verified_user)):
 
 @router.get("/all", response_model=list[OrganizationModel])
 async def get_all_organizations(request: Request, user=Depends(get_verified_user)):
-    require_platform_admin(user, request)
+    require_platform_admin(user, request, manager=True)
     orgs = _with_all_members(Organizations.get_all_organizations(), user.id)
     return attach_org_usage_list(orgs)
 
@@ -86,7 +87,7 @@ async def create_organization(
 
 @router.post("/{id}/activate", response_model=OrganizationModel)
 async def activate_organization(id: str, request: Request, user=Depends(get_verified_user)):
-    require_platform_admin(user, request)
+    require_platform_admin(user, request, manager=True)
     org = Organizations.get_organization_by_id(id)
     if not org:
         raise HTTPException(
@@ -138,8 +139,10 @@ async def update_organization(
     updates = {k: v for k, v in raw.items() if v is not None}
     if logo_set:
         updates["logo"] = logo_val or None
+    # Managers act on every organization but the platform one.
+    manager = id != PLATFORM_ORG_ID
     if flags or limit_set:
-        require_platform_admin(user, request)
+        require_platform_admin(user, request, manager=manager)
     if limit_set:
         updates["monthly_limit_usd"] = limit_val
     if org.kind == ORG_KIND_PERSONAL:
@@ -152,7 +155,7 @@ async def update_organization(
         updates = {**updates, **flags}
     else:
         if not is_at_least(id, user.id, "admin"):
-            require_platform_admin(user, request)
+            require_platform_admin(user, request, manager=manager)
         updates = {**updates, **flags}
     try:
         org = Organizations.update_organization(
@@ -177,8 +180,9 @@ async def add_organization_member(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=ERROR_MESSAGES.NOT_FOUND
         )
-    # Only platform admins add accounts directly; org admins invite by email.
-    if not is_platform_admin(user.id) or (
+    # Only platform admins and managers add accounts directly; org admins
+    # invite by email.
+    if not manages_members(id, user.id) or (
         form_data.role == "owner" and not is_owner(id, user.id)
     ):
         raise HTTPException(
@@ -273,7 +277,7 @@ async def remove_organization_member(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail=ERROR_MESSAGES.ACCESS_PROHIBITED,
             )
-    elif not is_at_least(id, user.id, "admin") and not is_platform_admin(user.id):
+    elif not is_at_least(id, user.id, "admin") and not manages_members(id, user.id):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=ERROR_MESSAGES.ACCESS_PROHIBITED,

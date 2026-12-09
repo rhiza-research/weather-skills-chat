@@ -1,5 +1,5 @@
 import { APP_NAME } from '$lib/constants';
-import { type Writable, writable } from 'svelte/store';
+import { type Writable, derived, writable } from 'svelte/store';
 import type { ModelConfig } from '$lib/apis';
 import type { Banner } from '$lib/types';
 import type { FeedbackDraft } from '$lib/utils/feedback';
@@ -50,6 +50,15 @@ export const tags = writable<any[]>([]);
 export const teams = writable([]);
 export const organizations = writable([]);
 export const activeOrganizationId = writable(null);
+/** The platform organization is active and the user is its manager, not an admin. */
+export const platformManager = derived(
+	[organizations, activeOrganizationId],
+	([$organizations, $activeOrganizationId]) =>
+		($organizations ?? []).some(
+			(org: any) =>
+				org.id === $activeOrganizationId && org.kind === 'platform' && org.role === 'manager'
+		)
+);
 /** Full-screen hold while the active organization catalog and chat list reload. */
 export const switchingOrganization = writable(false);
 /** Settings and organization membership have been loaded for this session. */

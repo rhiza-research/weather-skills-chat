@@ -17,7 +17,21 @@ ORG_KIND_PERSONAL = "personal"
 ORG_KIND_WORKSPACE = "workspace"
 ORG_KIND_PLATFORM = "platform"
 ORG_ROLES = ("owner", "admin", "user")
-ROLE_RANK = {"user": 1, "admin": 2, "owner": 3}
+# Platform organization only: manages users and organizations, without admin rights.
+PLATFORM_ROLE_MANAGER = "manager"
+ROLE_RANK = {"user": 1, PLATFORM_ROLE_MANAGER: 1, "admin": 2, "owner": 3}
+
+
+def _check_role(org, role: str) -> None:
+    platform = bool(org) and org.kind == ORG_KIND_PLATFORM
+    if role == PLATFORM_ROLE_MANAGER and platform:
+        return
+    if role not in ORG_ROLES:
+        raise ValueError("Role must be owner, admin, or user")
+    if platform and role == "user":
+        raise ValueError(
+            "Platform organization members must be owner, admin, or manager"
+        )
 VISIBILITY_PRIVATE = "private"
 VISIBILITY_ORGANIZATION = "organization"
 VISIBILITY_PUBLIC = "public"
@@ -142,7 +156,7 @@ class OrganizationMemberAddForm(BaseModel):
     @field_validator("role")
     @classmethod
     def valid_role(cls, v: str) -> str:
-        if v not in ORG_ROLES:
+        if v not in ORG_ROLES and v != PLATFORM_ROLE_MANAGER:
             raise ValueError("Role must be owner, admin, or user")
         return v
 
@@ -164,7 +178,7 @@ class OrganizationMemberRoleForm(BaseModel):
     @field_validator("role")
     @classmethod
     def valid_role(cls, v: str) -> str:
-        if v not in ORG_ROLES:
+        if v not in ORG_ROLES and v != PLATFORM_ROLE_MANAGER:
             raise ValueError("Role must be owner, admin, or user")
         return v
 
@@ -457,17 +471,14 @@ class OrganizationTable:
     def add_member(
         self, organization_id: str, user_id: str, role: str = "user"
     ) -> Optional[OrganizationMemberModel]:
-        if role not in ORG_ROLES:
-            raise ValueError("Role must be owner, admin, or user")
         org = self.get_organization_by_id(organization_id)
+        _check_role(org, role)
         if not org:
             raise ValueError("Organization not found")
         if org.kind == ORG_KIND_PERSONAL and not (
             user_id == organization_id and role == "owner"
         ):
             raise ValueError("Cannot add members to a personal organization")
-        if org.kind == ORG_KIND_PLATFORM and role == "user":
-            raise ValueError("Platform organization members must be owner or admin")
         existing = self.get_member(organization_id, user_id)
         if existing:
             return existing
@@ -490,13 +501,10 @@ class OrganizationTable:
     def update_member_role(
         self, organization_id: str, user_id: str, role: str
     ) -> Optional[OrganizationMemberModel]:
-        if role not in ORG_ROLES:
-            raise ValueError("Role must be owner, admin, or user")
         org = self.get_organization_by_id(organization_id)
+        _check_role(org, role)
         if org and org.kind == ORG_KIND_PERSONAL:
             raise ValueError("Cannot change roles on a personal organization")
-        if org and org.kind == ORG_KIND_PLATFORM and role == "user":
-            raise ValueError("Platform organization members must be owner or admin")
         member = self.get_member(organization_id, user_id)
         if not member:
             return None
@@ -514,7 +522,17 @@ class OrganizationTable:
                 {"updated_at": int(time.time())}
             )
             db.commit()
+        if organization_id == PLATFORM_ORG_ID and role == PLATFORM_ROLE_MANAGER:
+            self._drop_stored_admin(user_id)
         return self.get_member(organization_id, user_id)
+
+    def _drop_stored_admin(self, user_id: str) -> None:
+        # A stored admin role outlives platform admin membership otherwise.
+        from open_webui.models.users import Users
+
+        user = Users.get_user_by_id(user_id)
+        if user and user.role == "admin":
+            Users.update_user_role_by_id(user_id, "user")
 
     def remove_member(self, organization_id: str, user_id: str) -> bool:
         org = self.get_organization_by_id(organization_id)
@@ -535,11 +553,7 @@ class OrganizationTable:
             db.commit()
         if organization_id == PLATFORM_ORG_ID:
             # A stored admin role would add them back on their next request.
-            from open_webui.models.users import Users
-
-            user = Users.get_user_by_id(user_id)
-            if user and user.role == "admin":
-                Users.update_user_role_by_id(user_id, "user")
+            self._drop_stored_admin(user_id)
         return True
 
     def delete_organization(self, organization_id: str) -> bool:

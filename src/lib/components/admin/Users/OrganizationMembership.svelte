@@ -128,7 +128,7 @@
 				org.id,
 				inviteEmail.trim(),
 				monthlyLimit,
-				isPlatform ? 'admin' : inviteRole
+				inviteRole
 			);
 			inviteEmail = '';
 			showInvite = false;
@@ -339,19 +339,26 @@
 						</div>
 					{/if}
 				</div>
-				{#if !isPlatform}
-					<label class="block">
-						<div class="mb-1 text-xs text-muted">{$i18n.t('Role')}</div>
-						<select
-							class="field"
-							bind:value={inviteRole}
-						>
+				<label class="block">
+					<div class="mb-1 text-xs text-muted">{$i18n.t('Role')}</div>
+					<select
+						class="field"
+						bind:value={inviteRole}
+					>
+						{#if isPlatform}
+							<option value="manager">{$i18n.t('Manager')}</option>
+						{:else}
 							<option value="user">{$i18n.t('User')}</option>
-							<option value="admin">{$i18n.t('Admin')}</option>
-						</select>
-					</label>
-				{:else}
-					<div class="text-xs text-muted">{$i18n.t('Platform organization members are admins.')}</div>
+						{/if}
+						<option value="admin">{$i18n.t('Admin')}</option>
+					</select>
+				</label>
+				{#if isPlatform}
+					<div class="text-xs text-muted">
+						{$i18n.t(
+							'Managers manage users and organizations. Admins can also change settings and catalogs.'
+						)}
+					</div>
 				{/if}
 				<div class="flex justify-end">
 					<button
@@ -431,7 +438,11 @@
 				</div>
 			</div>
 			<div>
-				{$i18n.t('Invited')} · {row.invite.role === 'admin' ? $i18n.t('Admin') : $i18n.t('User')}
+				{$i18n.t('Invited')} · {row.invite.role === 'admin'
+					? $i18n.t('Admin')
+					: row.invite.role === 'manager'
+						? $i18n.t('Manager')
+						: $i18n.t('User')}
 			</div>
 			<div class="text-right text-muted">—</div>
 			<div class="text-right tabular-nums">
@@ -482,7 +493,9 @@
 							<option value="owner">{$i18n.t('Owner')}</option>
 						{/if}
 						<option value="admin">{$i18n.t('Admin')}</option>
-						{#if !isPlatform}
+						{#if isPlatform}
+							<option value="manager">{$i18n.t('Manager')}</option>
+						{:else}
 							<option value="user">{$i18n.t('User')}</option>
 						{/if}
 					</select>
