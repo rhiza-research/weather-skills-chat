@@ -444,19 +444,19 @@ PROMPT_PART_CONVERSATION = "conversation"
 PROMPT_PART_ATTACHMENTS = "attachments"
 
 # A tool name in prompt_parts can come from the conversation, not from the
-# request's tools: a message whose text is a tool definition, a tool call
-# the model wrote, or a legacy function message's name. Only a name of
-# letters, digits and "_.:-", at most 64 long, is sent; any other name is
-# sent as "other", so conversation text is not copied into trace metadata.
-# A real tool whose name breaks this rule is therefore reported as "other",
-# and the costs of all such tools are added together under that name.
+# request's tools: a message block or text that is a tool definition, a tool
+# call the model wrote, or a tool or function message's name. Only a name of
+# ASCII letters, digits and "_.:-", 1 to 64 long, is sent; any other name is
+# sent as "other", so only conversation text of that shape can reach trace
+# metadata. A real tool whose name breaks this rule is sent as "other" too,
+# so all such tools share that one name in prompt_parts.
 _SENT_TOOL_NAME = re.compile(r"[A-Za-z0-9_.:-]{1,64}")
 PROMPT_PART_OTHER_TOOL = "other"
 
 
 def _sent_tool_name(name: Any) -> Optional[str]:
     """``name`` as prompt_parts sends it: itself, "other", or None for no name."""
-    if name is None:
+    if name is None or name == "":
         return None
     if isinstance(name, str) and _SENT_TOOL_NAME.fullmatch(name):
         return name
@@ -541,8 +541,9 @@ def prompt_parts(payload: Optional[dict]) -> list:
     prefix) in. Parts are told apart by content: a message block that is a
     tool definition, or a message text that is only tool definitions, counts
     as tool_definitions. Tool names go through _sent_tool_name. Adjacent
-    entries with the same part and tool are merged. A tool or tool call
-    that is not a dict is skipped.
+    entries with the same part and tool are merged. A tool that is not a
+    dict is skipped. A tool call that is not a dict, or has no dict function
+    or string id, names no tool result and still counts toward conversation.
     """
     payload = payload if isinstance(payload, dict) else {}
     entries: list = []
@@ -565,7 +566,7 @@ def prompt_parts(payload: Optional[dict]) -> list:
         elif role in ("tool", "function"):
             # "function" is the legacy role for a function's result.
             call_id = message.get("tool_call_id")
-            name = call_names.get(call_id) if call_id is not None else None
+            name = call_names.get(call_id) if isinstance(call_id, str) else None
             name = name or message.get("name")
             entries.extend(_content_entries(content, PROMPT_PART_TOOL_RESULTS, name))
         else:

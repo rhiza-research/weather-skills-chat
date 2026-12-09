@@ -25,7 +25,7 @@ Each OpenAI-compatible connection in the admin settings has a Model-call tracing
 
 OpenRouter's record of a chat reply is named `llm`, as the app's own record is. Its record of a background task's call, such as titling a chat, is named after the task, and its record of the call that compacts a long chat is named `chat-compaction`. When the app could count the request, OpenRouter's record also carries `prompt_parts` in its metadata: how many characters of the request were the system prompt, each tool's definition, each tool's results, and the rest of the conversation, and, under `attachments`, how many non-text blocks such as images and files it carried.
 
-While tracing is on, the app sends OpenRouter the user's email address, the chat's identifier, its organization's identifier and name, and the `prompt_parts` above with every model call on a connection set to OpenRouter Broadcast. While tracing is off, it sends none of them.
+While tracing is on, the app sends OpenRouter the user's email address, the chat's identifier, its organization's identifier and name, and the `prompt_parts` above, tool names included, with every model call on a connection set to OpenRouter Broadcast. While tracing is off, it sends none of them.
 
 OpenRouter Broadcast records calls only when Broadcast to the same Langfuse project is set up in OpenRouter:
 

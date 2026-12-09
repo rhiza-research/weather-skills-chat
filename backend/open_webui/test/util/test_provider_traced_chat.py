@@ -359,6 +359,39 @@ class PromptPartsTest(unittest.TestCase):
             ],
         )
 
+    def test_plain_tool_names_are_kept(self):
+        tools = [_tool("ecmwf_fetch-2.v1:x"), _tool("x" * 64)]
+
+        self.assertEqual(
+            lf.prompt_parts({"tools": tools}),
+            [
+                ["tool_definitions", "ecmwf_fetch-2.v1:x", len(json.dumps(tools[0]))],
+                ["tool_definitions", "x" * 64, len(json.dumps(tools[1]))],
+            ],
+        )
+
+    def test_tools_and_ids_of_the_wrong_type_name_nothing(self):
+        call = {"id": 7, "function": {"name": "plot"}}
+        payload = {
+            "tools": {"a": 1},
+            "messages": [
+                {"role": "assistant", "content": "", "tool_calls": [call]},
+                {"role": "tool", "tool_call_id": 7, "content": "r"},
+                {"role": "tool", "tool_call_id": ["x"], "content": "r2"},
+                {"role": "function", "name": "", "content": "r3"},
+                {"role": "assistant", "content": "hi", "tool_calls": {"a": 1}},
+            ],
+        }
+
+        self.assertEqual(
+            lf.prompt_parts(payload),
+            [
+                ["conversation", None, len(json.dumps([call]))],
+                ["tool_results", None, 1 + 2 + 2],
+                ["conversation", None, 2],
+            ],
+        )
+
     def test_tool_or_tool_call_that_is_not_a_dict_is_skipped(self):
         tool_calls = ["bad", {"id": "c", "function": "bad"}]
         payload = {
