@@ -1,0 +1,36 @@
+Weather Skills Chat
+===================
+
+Weather Skills Chat is built by Rhiza Research Inc. on top of Open WebUI
+0.6.5. This repository holds three bodies of work under two licenses.
+
+1. Open WebUI 0.6.5, the base this project started from
+
+   Copyright (c) 2023-2025 Timothy Jaeryang Baek
+   Licensed under the BSD 3-Clause License. See LICENSE.
+
+2. Rhiza Research Inc.'s contributions from the start of this repository
+   on 11 August 2026 through 8 December 2026
+
+   Copyright (c) 2026 Rhiza Research Inc.
+   Licensed under the BSD 3-Clause License, on the same terms as LICENSE.
+
+3. Rhiza Research Inc.'s contributions on or after 9 December 2026
+
+   Copyright (c) 2026 Rhiza Research Inc.
+
+   These contributions are free software: you can redistribute and modify
+   them under the terms of the GNU Affero General Public License, version 3,
+   as published by the Free Software Foundation. See LICENSE-AGPL.
+
+   They are distributed in the hope that they will be useful, but WITHOUT
+   ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+   FITNESS FOR A PARTICULAR PURPOSE. See the GNU Affero General Public
+   License for more details.
+
+The git history shows the date and author of each contribution.
+
+The repository as a whole, from 9 December 2026 on, contains AGPL-licensed
+work. Anyone who distributes it, or runs a modified version for users over a
+network, must follow the AGPL for the whole and keep the BSD 3-Clause notice
+in LICENSE.
