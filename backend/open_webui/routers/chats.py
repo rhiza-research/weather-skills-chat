@@ -806,17 +806,6 @@ async def delete_chat_by_id(request: Request, id: str, user=Depends(get_verified
 
 
 ############################
-# GetPinnedStatusById
-############################
-
-
-@router.get("/{id}/pinned", response_model=Optional[bool])
-def get_pinned_status_by_id(id: str, user=Depends(get_verified_user)):
-    _require_readable_chat(id, user)
-    return Chats.is_chat_pinned(id, user.id)
-
-
-############################
 # PinChatById
 ############################
 

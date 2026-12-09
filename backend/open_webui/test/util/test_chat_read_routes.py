@@ -8,7 +8,6 @@ import unittest
 CHAT_READ_ROUTES = [
     "/api/v1/chats/{id}",
     "/api/v1/chats/{id}/tags",
-    "/api/v1/chats/{id}/pinned",
 ]
 
 
