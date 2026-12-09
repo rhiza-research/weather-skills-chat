@@ -22,18 +22,12 @@
   dayjs.extend(localizedFormat);
 
   const MAX_DAYS = 365;
-  const FULL = "full";
   // Checking a scope on chats also covers their artifacts.
   const IMPLIES: Record<string, string> = {
     "chats:read": "artifacts:read",
     "chats:write": "artifacts:write",
   };
   $: SCOPES = [
-    {
-      id: FULL,
-      label: $i18n.t("Full access"),
-      hint: $i18n.t("Everything you can do in the app"),
-    },
     {
       id: "chats:read",
       label: $i18n.t("Read chats"),
@@ -98,15 +92,12 @@
 
   // The checked scope that already covers this one, if any.
   const coveredBy = (scope: string, checked: string[]) =>
-    checked.includes(FULL) && scope !== FULL
-      ? FULL
-      : Object.keys(IMPLIES).find(
-          (s) => IMPLIES[s] === scope && checked.includes(s),
-        );
+    Object.keys(IMPLIES).find(
+      (s) => IMPLIES[s] === scope && checked.includes(s),
+    );
 
   const toggle = (scope: string, on: boolean) => {
     scopes = on ? [...scopes, scope] : scopes.filter((s) => s !== scope);
-    if (scope === FULL && on) scopes = [FULL];
     // A scope a checked one covers is not sent on its own.
     scopes = scopes.filter((s) => !coveredBy(s, scopes));
   };
@@ -266,7 +257,7 @@
           {@const covered = coveredBy(scope.id, scopes)}
           <div class="flex items-center gap-2">
             <Checkbox
-              state={scopes.includes(scope.id) || (covered && covered !== FULL)
+              state={scopes.includes(scope.id) || covered
                 ? "checked"
                 : "unchecked"}
               disabled={!!covered}

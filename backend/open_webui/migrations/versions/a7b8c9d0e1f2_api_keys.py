@@ -1,10 +1,12 @@
 """Move API keys to their own table, stored only as salted hashes.
 
-Each user's existing key becomes a full-access key that expires 365 days
-after this migration, and the plain-text user.api_key column is dropped.
+Each user's existing key keeps working with every scope its owner can hold
+(chats and their artifacts, read and write; platform admins also get users and
+admin settings) and expires 365 days after this migration. The plain-text
+user.api_key column is dropped.
 
 Revision ID: a7b8c9d0e1f2
-Revises: f8a9b0c1d2e3
+Revises: c4d5e6f7a8b9
 Create Date: 2026-12-02 00:00:00.000000
 
 """
@@ -19,11 +21,15 @@ from alembic import op
 import sqlalchemy as sa
 
 revision = "a7b8c9d0e1f2"
-down_revision = "f8a9b0c1d2e3"
+down_revision = "c4d5e6f7a8b9"
 branch_labels = None
 depends_on = None
 
 TTL_SECONDS = 365 * 24 * 60 * 60
+USER_SCOPES = ["chats:read", "chats:write"]
+ADMIN_SCOPES = sorted(
+    USER_SCOPES + ["users:read", "users:write", "admin:read", "admin:write"]
+)
 
 
 def upgrade():
@@ -69,9 +75,21 @@ def upgrade():
         ),
     )
     users = conn.execute(
-        sa.text('SELECT id, api_key FROM "user" WHERE api_key IS NOT NULL')
+        sa.text('SELECT id, role, api_key FROM "user" WHERE api_key IS NOT NULL')
     ).all()
-    for user_id, key in users:
+    # Platform admins, as open_webui.utils.organizations.is_platform_admin sees
+    # them; a stored admin role counts too, since the app adopts those.
+    admins = {
+        row[0]
+        for row in conn.execute(
+            sa.text(
+                "SELECT user_id FROM organization_member "
+                "WHERE organization_id = 'platform' AND role IN ('admin', 'owner')"
+            )
+        )
+    }
+    for user_id, role, key in users:
+        is_admin = role == "admin" or user_id in admins
         salt = secrets.token_hex(16)
         conn.execute(
             keys.insert().values(
@@ -81,7 +99,7 @@ def upgrade():
                 prefix=key[: min(11, len(key) // 2)],
                 salt=salt,
                 key_hash=hashlib.sha256((salt + key).encode("utf-8")).hexdigest(),
-                scopes=json.dumps(["full"]),
+                scopes=json.dumps(ADMIN_SCOPES if is_admin else USER_SCOPES),
                 expires_at=now + TTL_SECONDS,
                 created_at=now,
             )

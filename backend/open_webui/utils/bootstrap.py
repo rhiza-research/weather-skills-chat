@@ -12,7 +12,7 @@ from open_webui.models.api_keys import (
     BOOTSTRAP_KEY_ID,
     DAY_SECONDS,
     MAX_TTL_DAYS,
-    SCOPE_FULL,
+    ALL_ADMIN_SCOPES,
     ApiKeys,
 )
 from open_webui.models.auths import Auths
@@ -181,7 +181,7 @@ def _read_api_key() -> Optional[str]:
 
 
 def _put_api_key(api_key: str, owner_id: str) -> None:
-    """Full access, renewed for the longest key lifetime on every start. A new
+    """Every scope, renewed for the longest key lifetime on every start. A new
     value replaces the old key."""
     existing = ApiKeys.get_by_key(api_key)
     if existing and existing.id != BOOTSTRAP_KEY_ID:
@@ -197,7 +197,7 @@ def _put_api_key(api_key: str, owner_id: str) -> None:
         owner_id,
         "BOOTSTRAP_ADMIN_API_KEY",
         api_key,
-        [SCOPE_FULL],
+        ALL_ADMIN_SCOPES,
         int(time.time()) + MAX_TTL_DAYS * DAY_SECONDS,
     )
 

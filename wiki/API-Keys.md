@@ -14,7 +14,6 @@ The key is shown once, right after it is made. Copy it then: the app keeps only 
 
 | Access          | What the key may do                                  |
 | --------------- | ---------------------------------------------------- |
-| Full access     | Everything the person can do in the app              |
 | Read chats      | View the person's chats and their artifacts          |
 | Read artifacts  | View chat artifacts, but not the chats               |
 | Write chats     | Create, change, and delete chats and their artifacts |
@@ -29,17 +28,27 @@ Platform admins can also give a key admin access:
 | Read admin settings  | View the admin panel's settings, models, and skill packs              |
 | Write admin settings | Change the admin panel's settings, models, and skill packs            |
 
-Admin settings access does not cover downloading the database, the delete-all actions, or Pipelines; those need full access. Admin access stops working if the person who made the key stops being a platform admin.
+Admin access stops working if the person who made the key stops being a platform admin. Read admin settings includes exporting every setting, which shows the sign-in settings and the keys saved for connections.
 
-A key can have more than one of these. Write access does not include read access, so a key that needs both gets both. A key without full access can't be used for anything outside its list, such as chatting with a model; that needs full access.
+A key can have more than one of these. Write access does not include read access, so a key that needs both gets both. No key can be used for anything outside its list, such as chatting with a model, downloading the database, or the delete-all actions; those need someone signed in.
 
 A key never reaches more than the person who made it can: it sees only the chats that person can see, and it has admin powers only if that person is an admin.
+
+### What only a signed-in person can do
+
+Whatever its access, a key can't change who can sign in, so it can't turn itself into a sign-in that outlives it. Only someone signed in can:
+
+- make, list, or delete API keys
+- set a password or change an email address
+- change an account's role
+- add people to the platform organization or change their role there
+- invite an admin, or invite anyone to the platform organization
+- change the sign-in settings or the LDAP settings
+- import settings
 
 ## Managing keys
 
 The **API keys** section lists each key with its name, its first few characters, its access, when it was made, and when it expires. An expired key stays in the list, marked expired, and no longer works. Deleting a key stops it working at once.
-
-A key can't be used to make, list, or delete keys. Managing keys needs the person to be signed in.
 
 API keys are not sign-ins: signing out everywhere and changing the password leave them working, as described on [[Signing In and Out]]. Deleting an account deletes its keys.
 

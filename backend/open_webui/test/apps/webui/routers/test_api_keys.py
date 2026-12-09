@@ -1,4 +1,5 @@
 import importlib.util
+import json
 import time
 import unittest
 import uuid
@@ -108,15 +109,14 @@ class TestApiKeys(AbstractPostgresTest):
         assert self._create(expires_in_days=366).status_code == 422
         assert self._create(expires_in_days=365).status_code == 200
 
-    def test_full_access_stands_alone(self):
-        response = self._create(scopes=["full", "chats:read"])
-        assert response.json()["scopes"] == ["full"]
+    def test_there_is_no_full_access(self):
+        assert self._create(scopes=["full"]).status_code == 400
 
     def test_a_user_deletes_only_their_own_keys(self):
         from open_webui.models.api_keys import ApiKeys
 
         other = _new_user()
-        theirs, their_key = ApiKeys.create(other.id, "theirs", ["full"], 30)
+        theirs, their_key = ApiKeys.create(other.id, "theirs", ["chats:read"], 30)
         mine = self._create().json()
         with mock_webui_user(id=self.user.id):
             assert (
@@ -135,34 +135,39 @@ class TestApiKeys(AbstractPostgresTest):
         assert ApiKeys.get_by_key(mine["key"]) is None
 
     def test_a_key_cannot_manage_keys(self):
-        key = self._key(["full"])
+        from open_webui.models.api_keys import ALL_ADMIN_SCOPES
+
+        # self.user, the first account, is the platform owner.
+        key = self._key(ALL_ADMIN_SCOPES)
         assert self._call(key, "GET", "/api/v1/auths/api_keys").status_code == 403
         assert (
             self._call(
                 key,
                 "POST",
                 "/api/v1/auths/api_keys",
-                json={"name": "n", "scopes": ["full"], "expires_in_days": 365},
+                json={"name": "n", "scopes": ["chats:read"], "expires_in_days": 365},
             ).status_code
             == 403
         )
 
     def test_a_key_cannot_get_a_sign_in(self):
-        key = self._key(["full"])
+        from open_webui.models.api_keys import ALL_ADMIN_SCOPES
+
+        key = self._key(ALL_ADMIN_SCOPES)
         response = self._call(key, "GET", "/api/v1/auths/")
         assert response.status_code == 403
         assert "token" not in response.json()
         assert "set-cookie" not in response.headers
 
     def test_expired_and_unknown_keys_are_refused(self):
-        expired = self._key(["full"], expires_at=int(time.time()) - 1)
+        expired = self._key(["chats:read"], expires_at=int(time.time()) - 1)
         assert self._call(expired, "GET", "/api/v1/chats/").status_code == 401
         assert self._call("sk-unknown-key", "GET", "/api/v1/chats/").status_code == 401
 
     def test_signing_out_everywhere_keeps_keys(self):
         from open_webui.models.users import Users
 
-        key = self._key(["full"])
+        key = self._key(["chats:read"])
         Users.update_user_by_id(
             self.user.id, {"tokens_valid_after": int(time.time()) + 60}
         )
@@ -176,7 +181,7 @@ class TestApiKeys(AbstractPostgresTest):
         from open_webui.models.users import Users
 
         other = _new_user()
-        _, key = ApiKeys.create(other.id, "k", ["full"], 30)
+        _, key = ApiKeys.create(other.id, "k", ["chats:read"], 30)
         Users.delete_user_by_id(other.id)
         assert ApiKeys.get_by_key(key) is None
 
@@ -187,9 +192,9 @@ class TestApiKeys(AbstractPostgresTest):
         read_artifacts = ("GET", f"/api/v1/chats/{chat}/artifacts/copy", {})
         # 422 is past the scope check: the upload has no file.
         write_artifacts = ("POST", f"/api/v1/chats/{chat}/artifacts", {})
+        # No scope covers this.
         other_route = ("GET", "/api/v1/folders/", {})
         expected = {
-            ("full",): (200, 200, 200, 422, 200),
             ("chats:read",): (200, 403, 200, 403, 403),
             ("artifacts:read",): (403, 403, 200, 403, 403),
             ("chats:write",): (403, 200, 403, 422, 403),
@@ -291,12 +296,78 @@ class TestApiKeys(AbstractPostgresTest):
         # The POST alias counts as a write.
         post = ("POST", "/api/v1/chats/tags")
         assert self._call(key, *post, json={"name": "seed"}).status_code == 403
-        full = self._call(self._key(["full"]), *post, json={"name": "seed"})
-        assert [c["id"] for c in full.json()] == [self.chat.id]
+        writer = self._call(self._key(["chats:write"]), *post, json={"name": "seed"})
+        assert [c["id"] for c in writer.json()] == [self.chat.id]
+
+    def test_no_key_can_change_who_can_sign_in(self):
+        from open_webui.constants import ERROR_MESSAGES
+        from open_webui.models.api_keys import ALL_ADMIN_SCOPES
+
+        # self.user, the first account, is the platform owner.
+        key = self._key(ALL_ADMIN_SCOPES)
+        other = _new_user()
+        profile = {"name": "N", "email": other.email, "profile_image_url": "/u.png"}
+        refused = {
+            "set a password": (
+                "POST",
+                f"/api/v1/users/{other.id}/update",
+                {**profile, "password": "a-new-password-1"},
+            ),
+            "change an email": (
+                "POST",
+                f"/api/v1/users/{other.id}/update",
+                {**profile, "email": "taken-over@example.com"},
+            ),
+            "change a role": (
+                "POST",
+                "/api/v1/users/update/role",
+                {"id": other.id, "role": "user"},
+            ),
+            "add a platform member": (
+                "POST",
+                "/api/v1/organizations/platform/members",
+                {"user_id": other.id, "role": "admin"},
+            ),
+            "change a platform role": (
+                "POST",
+                f"/api/v1/organizations/platform/members/{self.user.id}",
+                {"role": "admin"},
+            ),
+            "invite an admin": (
+                "POST",
+                "/api/v1/users/invitations",
+                {"email": "new-admin@example.com", "role": "admin"},
+            ),
+            "invite to the platform": (
+                "POST",
+                "/api/v1/organizations/platform/invitations",
+                {"email": "new-admin@example.com"},
+            ),
+            "auth settings": ("POST", "/api/v1/auths/admin/config", {}),
+            "LDAP": ("POST", "/api/v1/auths/admin/config/ldap", {}),
+            "LDAP server": ("POST", "/api/v1/auths/admin/config/ldap/server", {}),
+            "import settings": ("POST", "/api/v1/configs/import", {"config": {}}),
+        }
+        refusals = {
+            ERROR_MESSAGES.API_KEY_NOT_ALLOWED_HERE,
+            ERROR_MESSAGES.API_KEY_SCOPE_NOT_ALLOWED,
+        }
+        for name, (method, path, body) in refused.items():
+            response = self._call(key, method, path, platform=True, json=body)
+            assert response.status_code == 403, (name, response.text)
+            assert response.json()["detail"] in refusals, (name, response.text)
+
+        # The same key still changes a name, and reads the sign-in settings.
+        renamed = self._call(
+            key, "POST", f"/api/v1/users/{other.id}/update", platform=True, json=profile
+        )
+        assert renamed.status_code == 200, renamed.text
+        config = self._call(key, "GET", "/api/v1/auths/admin/config", platform=True)
+        assert config.status_code == 200, config.text
 
 
 class ApiKeysMigrationTest(unittest.TestCase):
-    def test_plain_text_keys_become_hashed_full_access_keys(self):
+    def test_plain_text_keys_become_hashed_keys_with_every_scope_they_can_hold(self):
         self._migrate("api_key VARCHAR UNIQUE")
 
     def test_an_indexed_key_column_from_old_installs_is_dropped(self):
@@ -307,7 +378,7 @@ class ApiKeysMigrationTest(unittest.TestCase):
 
     def _migrate(self, key_column, extra_sql=None):
         import open_webui.config
-        from open_webui.models.api_keys import hash_key
+        from open_webui.models.api_keys import ALL_ADMIN_SCOPES, hash_key
 
         path = next(
             Path(open_webui.config.__file__).parent.glob(
@@ -317,40 +388,62 @@ class ApiKeysMigrationTest(unittest.TestCase):
         spec = importlib.util.spec_from_file_location("api_keys_migration", path)
         migration = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(migration)
+        keys = {
+            "user": "sk-0123456789abcdef0123456789abcdef",
+            "admin": "sk-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "member": "sk-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        }
         engine = sa.create_engine("sqlite://")
         with engine.begin() as conn:
             conn.execute(
                 sa.text(
-                    f'CREATE TABLE "user" (id TEXT PRIMARY KEY, name TEXT, {key_column})'
+                    'CREATE TABLE "user" '
+                    f"(id TEXT PRIMARY KEY, name TEXT, role TEXT, {key_column})"
+                )
+            )
+            conn.execute(
+                sa.text(
+                    "CREATE TABLE organization_member "
+                    "(organization_id TEXT, user_id TEXT, role TEXT)"
                 )
             )
             if extra_sql:
                 conn.execute(sa.text(extra_sql))
             conn.execute(
-                sa.text('INSERT INTO "user" VALUES (:id, :name, :key)'),
+                sa.text('INSERT INTO "user" VALUES (:id, :id, :role, :key)'),
                 [
-                    {
-                        "id": "a",
-                        "name": "A",
-                        "key": "sk-0123456789abcdef0123456789abcdef",
-                    },
-                    {"id": "b", "name": "B", "key": None},
+                    {"id": "user", "role": "user", "key": keys["user"]},
+                    # A stored admin role, and a platform admin by membership.
+                    {"id": "admin", "role": "admin", "key": keys["admin"]},
+                    {"id": "member", "role": "user", "key": keys["member"]},
+                    {"id": "keyless", "role": "user", "key": None},
                 ],
+            )
+            conn.execute(
+                sa.text(
+                    "INSERT INTO organization_member VALUES ('platform', 'member', 'owner')"
+                )
             )
             with Operations.context(MigrationContext.configure(conn)):
                 migration.upgrade()
             columns = {c["name"] for c in sa.inspect(conn).get_columns("user")}
             rows = conn.execute(
                 sa.text(
-                    "SELECT user_id, prefix, salt, key_hash, scopes, expires_at FROM api_key"
+                    "SELECT user_id, prefix, salt, key_hash, scopes, expires_at "
+                    "FROM api_key"
                 )
             ).all()
 
         self.assertNotIn("api_key", columns)
-        self.assertEqual(len(rows), 1)
-        user_id, prefix, salt, key_hash, scopes, expires_at = rows[0]
-        self.assertEqual((user_id, prefix, scopes), ("a", "sk-01234567", '["full"]'))
-        self.assertEqual(
-            key_hash, hash_key("sk-0123456789abcdef0123456789abcdef", salt)
-        )
-        self.assertAlmostEqual(expires_at, time.time() + 365 * DAY, delta=60)
+        by_user = {row[0]: row for row in rows}
+        self.assertEqual(set(by_user), {"user", "admin", "member"})
+        expected = {
+            "user": ["chats:read", "chats:write"],
+            "admin": ALL_ADMIN_SCOPES,
+            "member": ALL_ADMIN_SCOPES,
+        }
+        for user_id, (_, prefix, salt, key_hash, scopes, expires_at) in by_user.items():
+            self.assertEqual(prefix, keys[user_id][:11])
+            self.assertEqual(key_hash, hash_key(keys[user_id], salt))
+            self.assertEqual(json.loads(scopes), expected[user_id])
+            self.assertAlmostEqual(expires_at, time.time() + 365 * DAY, delta=60)

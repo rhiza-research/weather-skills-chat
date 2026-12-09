@@ -300,13 +300,19 @@ def get_verified_user(user=Depends(get_current_user)):
     return user
 
 
-def get_signed_in_user(request: Request, user=Depends(get_verified_user)):
-    """A verified user who signed in, not one using an API key, so a key can't
-    make new keys and outlive its own expiry."""
+def refuse_api_key(request: Request) -> None:
+    """For what only a signed-in person may do: making keys, and changing who can
+    sign in. Otherwise a key could turn itself into a sign-in, make new keys,
+    and outlive its own expiry."""
     if getattr(request.state, "api_key_id", None):
         raise HTTPException(
             status.HTTP_403_FORBIDDEN, detail=ERROR_MESSAGES.API_KEY_NOT_ALLOWED_HERE
         )
+
+
+def get_signed_in_user(request: Request, user=Depends(get_verified_user)):
+    """A verified user who signed in, not one using an API key."""
+    refuse_api_key(request)
     return user
 
 

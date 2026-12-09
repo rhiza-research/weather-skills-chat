@@ -33,6 +33,7 @@ from open_webui.utils.auth import (
     get_user_from_token,
     validate_new_password,
     get_verified_user,
+    refuse_api_key,
     token_lifetime,
 )
 from open_webui.utils.app_email import EmailError, deliver_invite_email, smtp_is_configured
@@ -325,6 +326,8 @@ async def create_platform_invitation(
     form_data: PlatformInviteEmailForm,
     user=Depends(get_verified_user),
 ):
+    if _clean_role(form_data.role) == "admin":
+        refuse_api_key(request)
     return _issue_platform(
         request,
         _normalize_email(form_data.email),
@@ -397,6 +400,9 @@ async def create_organization_invitation(
     form_data: InviteEmailForm,
     user=Depends(get_verified_user),
 ):
+    # Platform membership makes a platform admin.
+    if organization_id == PLATFORM_ORG_ID:
+        refuse_api_key(request)
     return _issue_organization(
         request,
         organization_id,

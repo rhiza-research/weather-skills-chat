@@ -20,7 +20,6 @@ from open_webui.models.auths import (
 from open_webui.models.api_keys import (
     ADMIN_ONLY_SCOPES,
     MAX_TTL_DAYS,
-    SCOPE_FULL,
     SCOPES,
     ApiKeyModel,
     ApiKeys,
@@ -51,6 +50,7 @@ from open_webui.utils.auth import (
     get_current_user,
     get_password_hash,
     get_signed_in_user,
+    refuse_api_key,
     token_lifetime,
     validate_new_password,
 )
@@ -89,12 +89,8 @@ class SessionUserResponse(Token, UserResponse):
 def get_session_user(
     request: Request, response: Response, user=Depends(get_current_user)
 ):
-    # A key would get a sign-in with no expiry of its own, which could make
-    # new keys. Not get_signed_in_user: pending users need this route.
-    if getattr(request.state, "api_key_id", None):
-        raise HTTPException(
-            status.HTTP_403_FORBIDDEN, detail=ERROR_MESSAGES.API_KEY_NOT_ALLOWED_HERE
-        )
+    # Not get_signed_in_user: pending users need this route.
+    refuse_api_key(request)
     # The new token keeps the presented token's expiry, so a valid token
     # can't be renewed forever; only signing in starts a new period.
     cred = get_http_authorization_cred(request.headers.get("Authorization"))
@@ -1096,8 +1092,6 @@ async def create_api_key(
             status.HTTP_400_BAD_REQUEST,
             detail=f"Choose scopes from: {', '.join(sorted(SCOPES))}.",
         )
-    if SCOPE_FULL in scopes:
-        scopes = [SCOPE_FULL]
     from open_webui.utils.organizations import is_platform_admin
 
     if set(scopes) & ADMIN_ONLY_SCOPES and not is_platform_admin(user.id):

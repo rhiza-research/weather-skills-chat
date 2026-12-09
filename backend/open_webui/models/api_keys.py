@@ -12,7 +12,6 @@ from sqlalchemy import BigInteger, Column, Text
 MAX_TTL_DAYS = 365
 DAY_SECONDS = 24 * 60 * 60
 
-SCOPE_FULL = "full"
 SCOPE_CHATS_READ = "chats:read"
 SCOPE_CHATS_WRITE = "chats:write"
 SCOPE_ARTIFACTS_READ = "artifacts:read"
@@ -30,19 +29,20 @@ ADMIN_ONLY_SCOPES = {
     SCOPE_ADMIN_WRITE,
 }
 SCOPES = {
-    SCOPE_FULL,
     SCOPE_CHATS_READ,
     SCOPE_CHATS_WRITE,
     SCOPE_ARTIFACTS_READ,
     SCOPE_ARTIFACTS_WRITE,
 } | ADMIN_ONLY_SCOPES
+# Every scope a platform admin's key can hold, without the ones chats imply.
+ALL_ADMIN_SCOPES = sorted({SCOPE_CHATS_READ, SCOPE_CHATS_WRITE} | ADMIN_ONLY_SCOPES)
 # A scope on chats covers the artifacts of those chats too.
 IMPLIED_SCOPES = {
     SCOPE_CHATS_READ: {SCOPE_ARTIFACTS_READ},
     SCOPE_CHATS_WRITE: {SCOPE_ARTIFACTS_WRITE},
 }
 
-# The scope resource of each router tag. Routes outside these need full access.
+# The scope resource of each router tag. No key can use routes outside these.
 TAG_RESOURCES = {
     "chats": "chats",
     "artifacts": "artifacts",
@@ -74,12 +74,21 @@ ADMIN_SETTINGS_PATHS = {
     "/api/v1/retrieval/reranking/update",
     "/openai/config",
     "/openai/config/update",
-    "/ollama/config",
-    "/ollama/config/update",
     "/api/v1/tasks/config",
     "/api/v1/tasks/config/update",
     "/api/v1/evaluations/config",
     "/api/webhook",
+}
+# Routes that change who can sign in, which no key may use whatever its scopes,
+# so a key can't turn itself into a sign-in that makes new keys. Routes that do
+# this only for some requests check with refuse_api_key instead.
+SIGN_IN_ROUTES = {
+    ("POST", "/api/v1/auths/admin/config"),
+    ("POST", "/api/v1/auths/admin/config/ldap"),
+    ("POST", "/api/v1/auths/admin/config/ldap/server"),
+    # Import replaces every setting, the sign-in ones included.
+    ("POST", "/api/v1/configs/import"),
+    ("POST", "/api/v1/users/update/role"),
 }
 
 # The id of the key BOOTSTRAP_ADMIN_API_KEY sets, so a changed value replaces it.
@@ -101,8 +110,9 @@ def generate_key() -> str:
 
 
 def required_scope(route_path: Optional[str], tags: list[str], method: str):
-    """The scope a limited key needs for a request, or None if only full access
-    covers it."""
+    """The scope a key needs for a request, or None if no key may make it."""
+    if (method, route_path) in SIGN_IN_ROUTES:
+        return None
     access = "read" if method in ("GET", "HEAD") else "write"
     if route_path in ADMIN_SETTINGS_PATHS:
         return f"admin:{access}"
@@ -113,11 +123,9 @@ def required_scope(route_path: Optional[str], tags: list[str], method: str):
 
 
 def scopes_allow(scopes: list[str], needed: Optional[str], is_admin: bool) -> bool:
-    """needed is None for a request no limited scope covers."""
+    """needed is None for a request no scope covers."""
     if not is_admin:
         scopes = [s for s in scopes if s not in ADMIN_ONLY_SCOPES]
-    if SCOPE_FULL in scopes:
-        return True
     granted = set(scopes)
     for scope in scopes:
         granted |= IMPLIED_SCOPES.get(scope, set())

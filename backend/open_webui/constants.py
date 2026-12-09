@@ -74,7 +74,7 @@ class ERROR_MESSAGES(str, Enum):
     API_KEY_NOT_FOUND = "Oops! It looks like there's a hiccup. The API key is missing. Please make sure to provide a valid API key to access this feature."
     API_KEY_NOT_ALLOWED = "Use of API key is not enabled in the environment."
     API_KEY_SCOPE_NOT_ALLOWED = "This API key's scopes don't allow this request."
-    API_KEY_NOT_ALLOWED_HERE = "Sign in to manage API keys. An API key can't be used for this."
+    API_KEY_NOT_ALLOWED_HERE = "Sign in to do this. An API key can't be used for it."
 
     MALICIOUS = "Unusual activities detected, please try again in a few minutes."
 
