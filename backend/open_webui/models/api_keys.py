@@ -58,7 +58,6 @@ TAG_RESOURCES = {
 ADMIN_SETTINGS_PATHS = {
     "/api/v1/auths/admin/config",
     "/api/v1/auths/admin/config/ldap",
-    "/api/v1/auths/admin/config/ldap/server",
     "/api/v1/audio/config",
     "/api/v1/audio/config/update",
     "/api/v1/images/config",

@@ -28,7 +28,7 @@ Platform admins can also give a key admin access:
 | Read admin settings  | View the admin panel's settings, models, and skill packs              |
 | Write admin settings | Change the admin panel's settings, models, and skill packs            |
 
-Admin access stops working if the person who made the key stops being a platform admin. Read admin settings includes exporting every setting, which shows the sign-in settings and the keys saved for connections.
+Admin access stops working if the person who made the key stops being a platform admin. Read admin settings includes exporting the settings, which shows the sign-in settings and the keys saved for connections, but not the LDAP bind password.
 
 A key can have more than one of these. Write access does not include read access, so a key that needs both gets both. No key can be used for anything outside its list, such as chatting with a model, downloading the database, or the delete-all actions; those need someone signed in.
 

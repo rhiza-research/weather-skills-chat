@@ -277,6 +277,33 @@ class TestApiKeys(AbstractPostgresTest):
         key = self._key(["users:read"], user=admin)
         assert self._call(key, "GET", "/api/v1/users/user/settings").status_code == 200
 
+    def test_a_key_never_sees_the_ldap_bind_password(self):
+        import copy
+
+        from open_webui.config import get_config, save_config
+
+        saved = get_config()
+        config = copy.deepcopy(saved)
+        config.setdefault("ldap", {}).setdefault("server", {})["app_password"] = "pw"
+        save_config(config)
+        try:
+            # self.user, the first account, is the platform owner.
+            key = self._key(["admin:read"])
+            exported = self._call(key, "GET", "/api/v1/configs/export", platform=True)
+            assert exported.status_code == 200, exported.text
+            assert "app_password" not in exported.json()["ldap"]["server"]
+            server = self._call(
+                key, "GET", "/api/v1/auths/admin/config/ldap/server", platform=True
+            )
+            assert server.status_code == 403
+            # A signed-in admin's export keeps it, so it imports back whole.
+            with mock_webui_user(id=self.user.id, role="admin"):
+                full = self.fast_api_client.get("/api/v1/configs/export").json()
+            assert full["ldap"]["server"]["app_password"] == "pw"
+            assert get_config()["ldap"]["server"]["app_password"] == "pw"
+        finally:
+            save_config(saved)
+
     def test_admin_settings_paths_are_real_routes(self):
         from open_webui.main import app
         from open_webui.models.api_keys import ADMIN_SETTINGS_PATHS

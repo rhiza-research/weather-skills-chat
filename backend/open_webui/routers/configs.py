@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, Request, HTTPException
 from pydantic import BaseModel, ConfigDict
 
+import copy
 from typing import Optional
 
 from open_webui.utils.auth import get_admin_user, get_verified_user
@@ -34,8 +35,13 @@ async def import_config(form_data: ImportConfigForm, user=Depends(get_admin_user
 
 
 @router.get("/export", response_model=dict)
-async def export_config(user=Depends(get_admin_user)):
-    return get_config()
+async def export_config(request: Request, user=Depends(get_admin_user)):
+    config = get_config()
+    if getattr(request.state, "api_key_id", None):
+        # A key reads settings but must not get the LDAP bind password.
+        config = copy.deepcopy(config)
+        config.get("ldap", {}).get("server", {}).pop("app_password", None)
+    return config
 
 
 ############################
