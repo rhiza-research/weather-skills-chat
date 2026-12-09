@@ -23,15 +23,12 @@ from pydantic import BaseModel, Field
 from open_webui.utils.auth import (
     get_admin_user,
     get_password_hash,
+    get_user_manager,
     get_verified_user,
     validate_new_password,
 )
 from open_webui.utils.access_control import get_permissions
-from open_webui.utils.organizations import (
-    is_platform_admin,
-    is_user_manager,
-    require_platform_admin,
-)
+from open_webui.utils.organizations import is_user_manager
 
 
 log = logging.getLogger(__name__)
@@ -40,15 +37,9 @@ log.setLevel(SRC_LOG_LEVELS["MODELS"])
 router = APIRouter()
 
 
-def get_user_manager(request: Request, user=Depends(get_verified_user)):
-    """Platform admins, and managers, with the platform organization active."""
-    require_platform_admin(user, request, manager=True)
-    return user
-
-
 def _hide_api_keys(viewer, users: list[UserModel]) -> list[UserModel]:
     # An API key signs in as its owner, so only platform admins see them.
-    if not is_platform_admin(viewer.id):
+    if viewer.role != "admin":
         for item in users:
             item.api_key = None
     return users
@@ -396,7 +387,7 @@ async def update_user_by_id(
     if user:
         # A manager who could set a password, or change the email of someone in
         # the platform organization, could sign in as them.
-        if not is_platform_admin(session_user.id) and (
+        if session_user.role != "admin" and (
             form_data.password or is_user_manager(user_id)
         ):
             raise HTTPException(

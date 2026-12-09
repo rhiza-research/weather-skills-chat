@@ -19,8 +19,9 @@ from open_webui.utils import organizations as org_utils
 
 PLATFORM_ROLES = {"mgr": "manager", "adm": "admin", "mgr2": "manager"}
 REQUEST = SimpleNamespace(headers={})
-MANAGER = SimpleNamespace(id="mgr")
-ADMIN = SimpleNamespace(id="adm")
+# The role a request carries: admin only for platform admins and owners.
+MANAGER = SimpleNamespace(id="mgr", role="user")
+ADMIN = SimpleNamespace(id="adm", role="admin")
 WORKSPACE = SimpleNamespace(id="ws", kind="workspace", active=True)
 PLATFORM = SimpleNamespace(id=PLATFORM_ORG_ID, kind="platform", active=True)
 
