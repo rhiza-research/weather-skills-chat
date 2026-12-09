@@ -374,6 +374,16 @@ class TestApiKeys(AbstractPostgresTest):
             "LDAP": ("POST", "/api/v1/auths/admin/config/ldap", {}),
             "LDAP server": ("POST", "/api/v1/auths/admin/config/ldap/server", {}),
             "import settings": ("POST", "/api/v1/configs/import", {"config": {}}),
+            "mail server": (
+                "POST",
+                "/api/v1/configs/email_tool",
+                {"EMAIL_TOOL_SMTP_HOST": "smtp.elsewhere.example"},
+            ),
+            "tool servers": (
+                "POST",
+                "/api/v1/configs/tool_servers",
+                {"TOOL_SERVER_CONNECTIONS": []},
+            ),
         }
         refusals = {
             ERROR_MESSAGES.API_KEY_NOT_ALLOWED_HERE,

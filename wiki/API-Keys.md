@@ -45,6 +45,8 @@ Whatever its access, a key can't change who can sign in, so it can't turn itself
 - invite an admin, or invite anyone to the platform organization
 - change the sign-in settings or the LDAP settings
 - import settings
+- change the mail server settings, which carry password reset and invitation links
+- change the tool servers, which can be sent the session of the person using them
 
 ## Managing keys
 

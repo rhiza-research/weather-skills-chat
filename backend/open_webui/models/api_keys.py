@@ -87,6 +87,10 @@ SIGN_IN_ROUTES = {
     ("POST", "/api/v1/auths/admin/config/ldap/server"),
     # Import replaces every setting, the sign-in ones included.
     ("POST", "/api/v1/configs/import"),
+    # Password reset and invitation links go out through this mail server.
+    ("POST", "/api/v1/configs/email_tool"),
+    # A tool server with session auth is sent the session of whoever uses it.
+    ("POST", "/api/v1/configs/tool_servers"),
     ("POST", "/api/v1/users/update/role"),
 }
 
