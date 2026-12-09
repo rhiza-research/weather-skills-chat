@@ -71,12 +71,21 @@ def _owner_names(user_ids: list[str]) -> dict[str, str]:
 
 
 def _chat_item(chat, names: dict[str, str]) -> dict:
+    """The chat's sidebar row, with the fields chat:list rows carry."""
+    from open_webui.utils.chat_realtime import chat_revision
+
     return {
         "id": chat.id,
         "title": chat.title,
+        "updated_at": chat.updated_at,
+        "created_at": chat.created_at,
+        "folder_id": chat.folder_id,
+        "organization_id": chat.organization_id,
         "user_id": chat.user_id,
         "visibility": chat.visibility,
         "owner_name": names.get(chat.user_id) or "Unknown user",
+        "automation_id": getattr(chat, "automation_id", None),
+        "revision": chat_revision(chat),
     }
 
 

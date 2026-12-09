@@ -29,7 +29,7 @@
 		updateChatFolderIdById
 	} from '$lib/apis/chats';
 	import ChatItem from './ChatItem.svelte';
-	import { dropTarget, user } from '$lib/stores';
+	import { dropTarget, filedChats, user } from '$lib/stores';
 	import FolderMenu from './Folders/FolderMenu.svelte';
 	import DeleteConfirmDialog from '$lib/components/common/ConfirmDialog.svelte';
 
@@ -42,6 +42,8 @@
 	export let className = '';
 
 	export let parentDragged = false;
+
+	$: folderChats = ($filedChats ?? []).filter((chat) => chat.folder_id === folderId);
 
 	let folderElement;
 
@@ -406,7 +408,7 @@
 		className="w-full"
 		buttonClassName="w-full"
 		hide={(folders[folderId]?.childrenIds ?? []).length === 0 &&
-			(folders[folderId].items?.chats ?? []).length === 0}
+			folderChats.length === 0}
 		on:change={(e) => {
 			dispatch('open', e.detail);
 		}}
@@ -488,7 +490,7 @@
 		</div>
 
 		<div slot="content" class="w-full">
-			{#if (folders[folderId]?.childrenIds ?? []).length > 0 || (folders[folderId].items?.chats ?? []).length > 0}
+			{#if (folders[folderId]?.childrenIds ?? []).length > 0 || folderChats.length > 0}
 				<div
 					class="ml-3 pl-1 mt-px flex flex-col overflow-y-auto scrollbar-hidden border-s border-line"
 				>
@@ -521,8 +523,8 @@
 						{/each}
 					{/if}
 
-					{#if folders[folderId].items?.chats}
-						{#each folders[folderId].items.chats as chat (chat.id)}
+					{#if folderChats.length}
+						{#each folderChats as chat (chat.id)}
 							<ChatItem
 								id={chat.id}
 								automationId={chat.automation_id}

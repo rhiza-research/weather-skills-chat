@@ -159,6 +159,10 @@
 				});
 			}
 		}
+
+		await loadChatList(async () => ({
+			filedChats: folderList.flatMap((folder) => folder.items?.chats ?? [])
+		}));
 	};
 
 	const createFolder = async (name = 'Untitled', visibility = 'private') => {
@@ -957,9 +961,6 @@
 						on:update={async (e) => {
 							initChatList();
 						}}
-						on:change={async () => {
-							initChatList();
-						}}
 					/>
 				{/if}
 
@@ -1141,9 +1142,6 @@
 								folders={teamFolders}
 								isPersonal={isPersonalOrg}
 								on:update={async () => {
-									initChatList();
-								}}
-								on:change={async () => {
 									initChatList();
 								}}
 							/>

@@ -42,6 +42,8 @@ export const chatTitle = writable('');
 
 export const chats = writable<any[] | null>(null);
 export const pinnedChats = writable<any[]>([]);
+// Chats in folders, newest first.
+export const filedChats = writable<any[]>([]);
 // Sidebar section or folder a dragged chat or folder would drop into.
 export const dropTarget: Writable<{ el: HTMLElement; name: string } | null> = writable(null);
 // Scheduled tasks in the active organization, with each one's last run.

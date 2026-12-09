@@ -3,7 +3,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { get } from 'svelte/store';
 import { expect, test } from 'vitest';
-import { chats, pinnedChats } from '$lib/stores';
+import { chats, filedChats, pinnedChats } from '$lib/stores';
 import { applyChatListRow, loadChatList, putChatListRow } from './listRow';
 
 const layoutSource = readFileSync(
@@ -136,24 +136,24 @@ const listed = () => (get(chats) ?? []).map((item) => `${item.id}:${item.title}`
 test('a chat:list row that arrives while the list loads is applied after it', async () => {
 	let respond = (_: unknown) => {};
 	const loading = loadChatList(() => new Promise<any>((resolve) => (respond = resolve)));
-	putChatListRow(row('a', { title: 'renamed', revision: 2 }));
-	respond({ chats: [row('a', { title: 'old', revision: 1 })], pinnedChats: [] });
+	putChatListRow(row('r1', { title: 'renamed', revision: 2 }));
+	respond({ chats: [row('r1', { title: 'old', revision: 1 })], pinnedChats: [] });
 	await loading;
-	expect(listed()).toEqual(['a:renamed']);
+	expect(listed()).toEqual(['r1:renamed']);
 });
 
 test('a late row older than the one shown is ignored', async () => {
-	await loadChatList(async () => ({ chats: [row('a', { title: 'new', revision: 3 })] }));
-	putChatListRow(row('a', { title: 'old', revision: 2 }));
-	expect(listed()).toEqual(['a:new']);
+	await loadChatList(async () => ({ chats: [row('r2', { title: 'new', revision: 3 })] }));
+	putChatListRow(row('r2', { title: 'old', revision: 2 }));
+	expect(listed()).toEqual(['r2:new']);
 });
 
 test('a later page does not bring back a deleted chat or list a chat twice', async () => {
-	const page = () => [row('a', { revision: 1 }), row('b', { revision: 1, updated_at: 90 })];
+	const page = () => [row('r3', { revision: 1 }), row('r4', { revision: 1, updated_at: 90 })];
 	await loadChatList(async () => ({ chats: page() }));
-	putChatListRow({ id: 'a', removed: true, revision: 1 });
+	putChatListRow({ id: 'r3', removed: true, revision: 1 });
 	await loadChatList(async () => ({ chats: page() }), { merge: true });
-	expect(listed()).toEqual(['b:b']);
+	expect(listed()).toEqual(['r4:r4']);
 });
 
 test('a refresh keeps a pinned row newer than its own', async () => {
@@ -164,7 +164,27 @@ test('a refresh keeps a pinned row newer than its own', async () => {
 });
 
 test('rows without a revision are applied as before', async () => {
-	await loadChatList(async () => ({ chats: [row('a', { title: 'new', revision: 3 })] }));
-	putChatListRow(row('a', { title: 'unversioned' }));
-	expect(listed()).toEqual(['a:unversioned']);
+	await loadChatList(async () => ({ chats: [row('r5', { title: 'new', revision: 3 })] }));
+	putChatListRow(row('r5', { title: 'unversioned' }));
+	expect(listed()).toEqual(['r5:unversioned']);
+});
+
+const filed = () => get(filedChats).map((item) => `${item.id}:${item.title}`);
+
+test('a chat moved into a folder is listed there and leaves it when moved out', async () => {
+	await loadChatList(async () => ({ chats: [row('m', { revision: 1 })], filedChats: [] }));
+	putChatListRow(row('m', { folder_id: 'f', revision: 2 }));
+	expect([listed(), filed()]).toEqual([[], ['m:m']]);
+	putChatListRow(row('m', { folder_id: null, revision: 3 }));
+	expect([listed(), filed()]).toEqual([['m:m'], []]);
+});
+
+test('a chat in a folder is renamed or removed there by chat:list rows', async () => {
+	await loadChatList(async () => ({ filedChats: [row('f1', { folder_id: 'f', revision: 1 })] }));
+	putChatListRow(row('f1', { folder_id: 'f', title: 'renamed', revision: 2 }));
+	// A folder load that started before the rename does not undo it.
+	await loadChatList(async () => ({ filedChats: [row('f1', { folder_id: 'f', revision: 1 })] }));
+	expect(filed()).toEqual(['f1:renamed']);
+	putChatListRow({ id: 'f1', removed: true, revision: 2 });
+	expect(filed()).toEqual([]);
 });

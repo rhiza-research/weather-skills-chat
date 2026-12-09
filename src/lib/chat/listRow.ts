@@ -1,6 +1,6 @@
 import { get } from 'svelte/store';
 import { getTimeRange } from '$lib/utils';
-import { activeOrganizationId, chats, pinnedChats } from '$lib/stores';
+import { activeOrganizationId, chats, filedChats, pinnedChats } from '$lib/stores';
 
 export type ChatListRow = {
 	id: string;
@@ -68,7 +68,8 @@ export function applyChatListRow(
 }
 
 // The newest revision seen for each chat, and whether it removed the chat, so an
-// older row from a snapshot or a late event cannot undo a newer one.
+// older row from a snapshot or a late event cannot undo a newer one. Revisions
+// only grow, so this is never reset.
 const seen = new Map<string, { revision: number; removed: boolean }>();
 // chat:list rows that arrive while a snapshot loads are applied after it.
 let loading = 0;
@@ -89,11 +90,32 @@ function remember(row: ChatListRow) {
 	}
 }
 
-type Snapshot = { chats?: ChatListRow[]; pinnedChats?: ChatListRow[] };
+/** Chats in folders: a row is listed while it has a folder. */
+export function applyFiledRow(
+	row: ChatListRow,
+	filed: ChatListRow[],
+	organizationId?: string | null
+): ChatListRow[] {
+	const rest = without(filed, row.id);
+	const otherOrganization =
+		organizationId != null && row.organization_id != null && row.organization_id !== organizationId;
+	if (!row.folder_id || gone(row) || otherOrganization) return rest;
+	return [...rest, row].sort(byUpdatedAt);
+}
+
+type Snapshot = {
+	chats?: ChatListRow[];
+	pinnedChats?: ChatListRow[];
+	filedChats?: ChatListRow[];
+};
+
+// A row newer than the snapshot's stays as it is.
+const keepNewer = (rows: ChatListRow[], current: ChatListRow[]) =>
+	rows.flatMap((row) => (isStale(row) ? current.filter((item) => item.id === row.id) : [row]));
 
 /**
  * Load sidebar rows from the server: `chats` replaces the list, or with `merge`
- * goes into it, and `pinnedChats` replaces the pinned list.
+ * goes into it, and `pinnedChats` and `filedChats` replace their lists.
  */
 export async function loadChatList<T extends Snapshot>(
 	load: () => Promise<T>,
@@ -102,20 +124,20 @@ export async function loadChatList<T extends Snapshot>(
 	loading += 1;
 	try {
 		const snapshot = await load();
-		if (!merge) seen.clear();
-		const rows = [...(snapshot.pinnedChats ?? []), ...(snapshot.chats ?? [])];
+		const rows = [
+			...(snapshot.pinnedChats ?? []),
+			...(snapshot.filedChats ?? []),
+			...(snapshot.chats ?? [])
+		];
 		const newer = rows.filter((row) => !isStale(row));
 		if (snapshot.pinnedChats) {
-			const current = get(pinnedChats) ?? [];
-			// A row newer than the snapshot's stays as it is.
-			pinnedChats.set(
-				snapshot.pinnedChats.flatMap((row) =>
-					isStale(row) ? current.filter((item) => item.id === row.id) : [row]
-				)
-			);
+			pinnedChats.set(keepNewer(snapshot.pinnedChats, get(pinnedChats) ?? []));
+		}
+		if (snapshot.filedChats) {
+			filedChats.set(keepNewer(snapshot.filedChats, get(filedChats) ?? []));
 		}
 		if (snapshot.chats) {
-			const page = snapshot.chats.filter((row) => !isStale(row));
+			const page = keepNewer(snapshot.chats, get(chats) ?? []);
 			const ids = new Set(page.map((row) => row.id));
 			chats.set(
 				merge
@@ -150,4 +172,5 @@ export function putChatListRow(row: ChatListRow | null | undefined) {
 	});
 	chats.set(next.chats);
 	pinnedChats.set(next.pinnedChats);
+	filedChats.set(applyFiledRow(row, get(filedChats) ?? [], get(activeOrganizationId)));
 }

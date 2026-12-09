@@ -532,7 +532,7 @@
 		const onChatEvict = (row) => {
 			if (!row?.id) return;
 			dropChat(row.id);
-			chats.update((list) => (list ?? []).filter((item) => item.id !== row.id));
+			putChatListRow({ id: row.id, removed: true });
 			if (get(chatRunner)?.id === row.id) chatRunner.set(null);
 		};
 		if (typeof window !== 'undefined') {

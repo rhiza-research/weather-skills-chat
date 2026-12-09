@@ -79,6 +79,10 @@ class FolderChatBatchTest(unittest.TestCase):
                 user_id="alice",
                 visibility="private",
                 folder_id="p1",
+                updated_at=2,
+                created_at=1,
+                organization_id="org",
+                meta={"revision": 3},
             ),
             SimpleNamespace(
                 id="c2",
@@ -86,6 +90,10 @@ class FolderChatBatchTest(unittest.TestCase):
                 user_id="bob",
                 visibility="organization",
                 folder_id="o1",
+                updated_at=2,
+                created_at=1,
+                organization_id="org",
+                meta={},
             ),
         ]
         calls = []
@@ -116,6 +124,9 @@ class FolderChatBatchTest(unittest.TestCase):
         mock_users.assert_called_once()
         self.assertEqual(items["p1"][0]["owner_name"], "Alice")
         self.assertEqual(items["o1"][0]["owner_name"], "Bob")
+        # Rows carry what chat:list rows carry, so the sidebar can merge the two.
+        self.assertEqual(items["p1"][0]["revision"], 3)
+        self.assertEqual(items["p1"][0]["folder_id"], "p1")
         self.assertNotIn("p2", items)
 
 

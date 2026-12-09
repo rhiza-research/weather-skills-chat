@@ -123,3 +123,36 @@ test('pinning from the chat menu adds the chat to Pinned without reloading the l
 		.toBe(2);
 	expect(await sectionsOf()).toEqual(['', 'Today']);
 });
+
+test('a chat in a folder shows a rename made elsewhere without a reload', async ({
+	page,
+	request
+}) => {
+	await clearChats();
+	const chat = await seedChat('filed chat', 'filed reply');
+	const headers = { authorization: `Bearer ${chat.token}` };
+	const folder = await (
+		await request.post('/api/v1/folders/', { headers, data: { name: `Folder ${Date.now()}` } })
+	).json();
+	await request.post(`/api/v1/folders/${folder.id}/update/expanded`, {
+		headers,
+		data: { is_expanded: true }
+	});
+	await request.post(`/api/v1/chats/${chat.id}/folder`, {
+		headers,
+		data: { folder_id: folder.id }
+	});
+
+	const socket = waitForSocket(page);
+	await page.goto('/');
+	await socket;
+	await openSidebar(page);
+	const row = page.locator(`#sidebar a[href="/c/${chat.id}"]`);
+	await expect(row).toContainText('filed chat');
+
+	await request.post(`/api/v1/chats/${chat.id}`, {
+		headers,
+		data: { chat: { title: 'renamed elsewhere' } }
+	});
+	await expect(row).toContainText('renamed elsewhere');
+});
