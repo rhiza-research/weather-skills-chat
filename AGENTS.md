@@ -57,4 +57,4 @@ scripts/preview.sh down    # remove the stack, its data, and its image
 ## Contributing
 
 - Open every PR against `dev`, not `main`.
-- Include screenshots from a local stack (above) when a PR changes the UI, where possible.
+- A PR that changes the UI includes before and after screenshots from a local stack (above).
