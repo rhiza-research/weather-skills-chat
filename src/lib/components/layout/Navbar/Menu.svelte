@@ -147,11 +147,16 @@
 	const toggleVisibility = async () => {
 		const visibility = chat.visibility === 'organization' ? 'private' : 'organization';
 		try {
-			await updateChatVisibilityById(localStorage.token, chat.id, visibility);
+			const updated = await updateChatVisibilityById(localStorage.token, chat.id, visibility);
 			onVisibilityChange(visibility);
 			toast.success(
 				$i18n.t(visibility === 'organization' ? 'Shared with organization' : 'Moved to private')
 			);
+			if (visibility === 'organization' && updated?.workspace_id) {
+				toast.info(
+					$i18n.t("Everyone who can read this chat can see all of its workspace's files.")
+				);
+			}
 			await refreshSidebar(true);
 		} catch (error) {
 			toast.error(`${error}`);

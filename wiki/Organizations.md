@@ -19,7 +19,7 @@ Inactive organizations are hidden and cannot be used. Personal organizations and
 An organization member is an owner, an admin, or a user.
 
 - Owners can do everything admins can, and are the only ones who can make someone an owner or change an owner's role.
-- Admins manage members, settings, shared preferences, and shared secrets, and can turn catalog items on or off for the organization.
+- Admins manage members, settings, shared preferences, shared secrets, and the shared workspaces on [[Chat Workspaces]], and can turn catalog items on or off for the organization.
 - Users work in the organization and use what it offers.
 
 An organization always keeps at least one owner. Organization admins add people by inviting them by email, whether or not they already have an account; see [[Invitations]]. Only platform admins and managers add existing accounts directly, by searching users by name or email. Adding a person whose account is waiting for approval activates the account.
@@ -60,7 +60,7 @@ A platform admin or manager can also allow an organization to use large tool run
 
 ## Sharing
 
-Chats, scheduled tasks, preferences, and folders are either private or shared with the organization. Everything in a personal organization is private.
+Chats, scheduled tasks, chat workspaces, preferences, and folders are either private or shared with the organization. Everything in a personal organization is private.
 
 - A chat's owner can share it with the organization, with **Share chat with this organization** in the chat's **…** menu in the sidebar or at the top of the chat. Every member can then read it. Only the owner can change it.
 - Any member can pin a shared chat with **Pin** in its **…** menu in the sidebar, which also lists it under Pinned in their team chats. The chat stays in its folder or in the chat list as well. Dragging a chat onto Pinned also pins it. Only the chat's owner can drag it out of Pinned, which unpins it and moves it where it is dropped; a member's drop of a chat they don't own does nothing, and they unpin it from its **…** menu. Pinning is per user: it does not pin the chat for the owner or for other members, and it does not change the chat.
@@ -75,6 +75,6 @@ Chats, scheduled tasks, preferences, and folders are either private or shared wi
 
 ## Deleting an organization
 
-The owner or a platform admin can delete a workspace organization. This deletes everything in it: chats, scheduled tasks and their run history, secrets, preferences, folders, skill packs, knowledge bases, models, catalog choices, and usage records.
+The owner or a platform admin can delete a workspace organization. This deletes everything in it: chats, scheduled tasks and their run history, chat workspaces, secrets, preferences, folders, skill packs, knowledge bases, models, catalog choices, and usage records.
 
 Spending limits are described on [[Usage and Spending Caps]], and inviting people on [[Invitations]].

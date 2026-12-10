@@ -274,10 +274,18 @@
 					class="menu-item"
 					on:click={async () => {
 						try {
-							putChatListRow(
-								await updateChatVisibilityById(localStorage.token, chatId, 'organization')
+							const updated = await updateChatVisibilityById(
+								localStorage.token,
+								chatId,
+								'organization'
 							);
+							putChatListRow(updated);
 							toast.success($i18n.t('Shared with organization'));
+							if (updated?.workspace_id) {
+								toast.info(
+									$i18n.t("Everyone who can read this chat can see all of its workspace's files.")
+								);
+							}
 							dispatch('change');
 						} catch (error) {
 							toast.error(`${error}`);

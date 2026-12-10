@@ -42,13 +42,18 @@ export const getArtifactProvenance = async (
 	return res.json();
 };
 
-export const getArtifactContentUrl = (chatId: string, path: string) =>
-	`${artifactsBase(chatId)}/content?path=${encodeURIComponent(path)}`;
+/** A workspace's own address for its files. Unlike a chat's, it outlives the
+ * chats in the workspace, so copied links and code use it. */
+export const workspaceArtifactsBase = (address: string) =>
+	`${WEBUI_API_BASE_URL}/workspaces/${address}/artifacts`;
+
+export const getArtifactContentUrl = (chatId: string, path: string, base = artifactsBase(chatId)) =>
+	`${base}/content?path=${encodeURIComponent(path)}`;
 
 /** HTML artifacts (for example Plotly figures) rendered inline by the server,
  * which sandboxes them. Load only in a sandboxed iframe (HtmlArtifactFrame). */
-export const getArtifactViewUrl = (chatId: string, path: string) =>
-	`${artifactsBase(chatId)}/view/${path
+export const getArtifactViewUrl = (chatId: string, path: string, base = artifactsBase(chatId)) =>
+	`${base}/view/${path
 		.split('/')
 		.map(encodeURIComponent)
 		.join('/')}`;
@@ -101,10 +106,14 @@ export const getArtifactSize = async (token: string, chatId: string, path: strin
 };
 
 /** Python that opens a chat's Zarr store with xarray, reading only the chunks it needs. */
-export const zarrPythonSnippet = (chatId: string, path: string) => {
+export const zarrPythonSnippet = (
+	chatId: string,
+	path: string,
+	base = `${WEBUI_API_BASE_URL}/chats/${chatId}/artifacts`
+) => {
 	const rel = path.split('/').map(encodeURIComponent).join('/');
 	const url = new URL(
-		`${WEBUI_API_BASE_URL}/chats/${chatId}/artifacts/files/${rel}`,
+		`${base}/files/${rel}`,
 		window.location.origin
 	).href;
 	return `import xarray as xr

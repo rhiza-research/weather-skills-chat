@@ -4550,6 +4550,106 @@
 			"ai_generated": true,
 			"model": "claude-fable-5-2",
 			"translated_at": "2026-12-09T19:09:19Z"
+		},
+		"{{COUNT}} chats": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-09T22:04:31Z"
+		},
+		"{{COUNT}} scheduled tasks": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-09T22:04:31Z"
+		},
+		"A workspace is a folder of files that is kept between chats. Chats and scheduled tasks started in it share its files. Choose one, or create a private one, under the message box of a new chat.": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-10T02:20:00Z"
+		},
+		"Another member's workspace": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-09T22:04:31Z"
+		},
+		"Chat workspaces": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-09T22:04:31Z"
+		},
+		"Delete this workspace?": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-09T22:04:31Z"
+		},
+		"In a workspace": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-09T22:04:31Z"
+		},
+		"Its files are deleted. Chats in it ({{CHATS}}) are archived and keep their messages, without the files. Scheduled tasks that use it ({{TASKS}}) have their scheduled runs turned off and no longer use a workspace.": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-09T22:04:31Z"
+		},
+		"New workspace": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-09T22:04:31Z"
+		},
+		"None: each run starts with no files": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-09T22:04:31Z"
+		},
+		"Runs work in the workspace's files and leave their files there for the next run. A run started by someone who cannot use the workspace works on a copy.": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-09T23:40:00Z"
+		},
+		"These files are the workspace's: kept between chats and shared with its other chats and scheduled tasks": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-09T22:04:31Z"
+		},
+		"Workspace name": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-09T22:04:31Z"
+		},
+		"Workspace: {{NAME}}": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-09T22:04:31Z"
+		},
+		"Everyone who can read this chat can see all of its workspace's files.": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-09T23:40:00Z"
+		},
+		"The chats and tasks may belong to other members.": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-09T23:40:00Z"
+		},
+		"A shared workspace is a folder of files that every member of the organization can start chats and scheduled tasks in. Organization admins create, rename and delete shared workspaces.": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-10T01:10:00Z"
+		},
+		"New shared workspace": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-10T01:10:00Z"
+		},
+		"None: this chat keeps its own files": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-10T01:10:00Z"
+		},
+		"No workspaces yet.": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-10T03:30:00Z"
 		}
 	}
 }

@@ -17,6 +17,7 @@ from open_webui.models.organizations import (
     Organizations,
 )
 from open_webui.models.users import UserModel
+from open_webui.models.workspaces import Workspaces
 from open_webui.utils.auth import get_verified_user
 
 log = logging.getLogger(__name__)
@@ -202,8 +203,48 @@ def require_chat_read(chat_id: str, user: UserModel):
 def require_chat_files_read(chat_id: str, user: UserModel) -> None:
     """require_chat_read for a chat's files. A share link's frozen copy is
     readable by anyone who can open the link, as its messages are."""
-    if not Chats.is_live_share(chat_id):
-        require_chat_read(chat_id, user)
+    if Chats.is_live_share(chat_id):
+        return
+    chat = Chats.get_chat_access_row(chat_id)
+    # A workspace's files are served under its own id, like a chat's.
+    if chat is None and can_read_org_resource(
+        user, Workspaces.get_workspace_by_id(chat_id)
+    ):
+        return
+    if not can_read_chat(user, chat):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, detail=ERROR_MESSAGES.NOT_FOUND
+        )
+
+
+def can_write_workspace(user: UserModel, workspace) -> bool:
+    """A workspace's owner works in it: starts chats, attaches tasks, uploads.
+    So does every member of its organization when it is shared."""
+    return can_read_org_resource(user, workspace)
+
+
+def can_manage_workspace(user: UserModel, workspace) -> bool:
+    """Who renames and deletes a workspace: organization admins when it is
+    shared, as it holds other members' work; its owner when it is private."""
+    if workspace is None:
+        return False
+    if workspace.visibility == VISIBILITY_ORGANIZATION:
+        return is_org_admin(workspace.organization_id, user.id)
+    return workspace.user_id == user.id
+
+
+def require_chat_files_write(chat_id: str, user: UserModel) -> None:
+    """401 unless the user owns the chat, or can work in the workspace with this id."""
+    chat = Chats.get_chat_access_row(chat_id)
+    if chat is None and can_write_workspace(
+        user, Workspaces.get_workspace_by_id(chat_id)
+    ):
+        return
+    if not can_write_chat(user, chat):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=ERROR_MESSAGES.ACCESS_PROHIBITED,
+        )
 
 
 def require_chat_write(chat_id: str, user: UserModel):

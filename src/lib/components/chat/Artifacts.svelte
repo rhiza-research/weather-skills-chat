@@ -9,8 +9,11 @@
 		showArtifacts,
 		showControls,
 		chatArtifactLists,
+		chatWorkspace,
+		chatWorkspaceAddress,
 		artifactCopy
 	} from '$lib/stores';
+	import { getWorkspaceById } from '$lib/apis/workspaces';
 	import {
 		getArtifactContentUrl,
 		getArtifactProvenance,
@@ -38,6 +41,19 @@
 
 	// A share link's frozen files: browse and download only.
 	export let readOnly = false;
+	// Named when the viewer can work in the workspace; a reader of a shared
+	// chat in a private workspace cannot.
+	let workspaceName = '';
+	const nameWorkspace = async (id: string | null) => {
+		workspaceName = '';
+		chatWorkspaceAddress.set(null);
+		if (!id) return;
+		const workspace = await getWorkspaceById(localStorage.token, id).catch(() => null);
+		if (id !== $chatWorkspace) return;
+		workspaceName = workspace?.name ?? '';
+		chatWorkspaceAddress.set(workspace?.address || null);
+	};
+	$: nameWorkspace($chatWorkspace);
 
 	let files: any[] = [];
 	let selectedImage: string | null = null;
@@ -421,7 +437,22 @@
 	<div class="flex flex-col min-h-0 flex-1 overflow-hidden @container">
 		<!-- mt-2 h-9 centres the row on the chat navbar's 36px buttons, which start 8px down. -->
 		<div class="flex items-center justify-between gap-2 px-3 mt-2 h-9 shrink-0">
-			<div class="text-sm font-medium">{$i18n.t('Artifacts')}</div>
+			<div class="flex items-baseline gap-2 min-w-0 text-sm font-medium">
+				<span class="shrink-0">{$i18n.t('Artifacts')}</span>
+				{#if $chatWorkspace}
+					<Tooltip
+						className="flex min-w-0"
+						content={$i18n.t("These files are the workspace's: kept between chats and shared with its other chats and scheduled tasks")}
+						placement="bottom"
+					>
+						<span class="truncate text-xs font-normal text-muted">
+							{workspaceName
+								? $i18n.t('Workspace: {{NAME}}', { NAME: workspaceName })
+								: $i18n.t('In a workspace')}
+						</span>
+					</Tooltip>
+				{/if}
+			</div>
 			<!-- The full row measures about 392px; narrower than 400px, the new-chat button drops its label. -->
 			<div class="flex items-center gap-3 whitespace-nowrap">
 				{#if !readOnly && !copyState && files.length > 0 && $chatId && $chatId !== 'local'}

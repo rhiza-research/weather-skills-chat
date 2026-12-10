@@ -62,7 +62,10 @@ from open_webui.utils.auth import (
     get_current_user,
     get_verified_user,
 )
-from open_webui.utils.organizations import require_chat_files_read, require_chat_write
+from open_webui.utils.organizations import (
+    require_chat_files_read,
+    require_chat_files_write,
+)
 from open_webui.utils.precompressed_static import accepts_brotli
 
 log = logging.getLogger(__name__)
@@ -429,7 +432,7 @@ async def upload_artifact_archive(
     file: UploadFile = File(...),
     user=Depends(get_verified_user),
 ):
-    await asyncio.to_thread(require_chat_write, chat_id, user)
+    await asyncio.to_thread(require_chat_files_write, chat_id, user)
     data = await file.read()
     try:
         written = await asyncio.to_thread(extract_sandbox_archive, chat_id, data)
@@ -448,7 +451,7 @@ async def upload_artifact(
     file: UploadFile = File(...),
     user=Depends(get_verified_user),
 ):
-    await asyncio.to_thread(require_chat_write, chat_id, user)
+    await asyncio.to_thread(require_chat_files_write, chat_id, user)
     # Copied files are renamed into place at the end and would replace an upload.
     if await asyncio.to_thread(artifact_copy_state, chat_id) == "copying":
         raise HTTPException(

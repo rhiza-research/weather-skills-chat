@@ -414,6 +414,18 @@ async def execute_automation(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=e.detail
         ) from e
 
+    # Someone who can work in the workspace runs in it. Anyone else who can
+    # run the task (a shared task on a private workspace) gets a copy, as
+    # they can already read its files through the task's shared run chats.
+    workspace = None
+    in_workspace = False
+    if automation.workspace_id:
+        from open_webui.models.workspaces import Workspaces
+        from open_webui.utils.organizations import can_write_workspace
+
+        workspace = Workspaces.get_workspace_by_id(automation.workspace_id)
+        in_workspace = can_write_workspace(user, workspace)
+
     run = AutomationRuns.insert_run(
         automation.id, status="running", triggered_by=triggered_by
     )
@@ -436,6 +448,17 @@ async def execute_automation(
         if size:
             user_message[RUNNER_SIZE_KEY] = size
             prompt = f"{prompt}\n\n{runner_size_note(None, size)}"
+    workspace_notes = []
+    if workspace is not None:
+        from open_webui.utils.artifacts import workspace_note
+
+        # Sent after the prompt on every turn, as chat_turns.messages_for_model does.
+        workspace_notes = [
+            await asyncio.to_thread(
+                workspace_note, workspace.id, workspace.name, not in_workspace
+            )
+        ]
+        prompt = f"{prompt}\n\n{workspace_notes[0]}"
     assistant = _new_message("assistant", "", model_id)
     assistant["parentId"] = user_message["id"]
     user_message["childrenIds"] = [assistant["id"]]
@@ -451,6 +474,7 @@ async def execute_automation(
         "models": [model_id],
         "history": history,
         "messages": [user_message, assistant],
+        **({"chatNotes": workspace_notes} if workspace_notes else {}),
     }
 
     try:
@@ -463,6 +487,7 @@ async def execute_automation(
                 visibility=automation.visibility,
             ),
             automation_id=automation.id,
+            workspace_id=workspace.id if in_workspace else None,
         )
         if not chat:
             raise ValueError("Failed to create chat")
@@ -491,6 +516,10 @@ async def execute_automation(
 
         async def _complete():
             try:
+                if workspace is not None and not in_workspace:
+                    from open_webui.utils.artifacts import copy_sandbox
+
+                    await asyncio.to_thread(copy_sandbox, workspace.id, chat.id)
                 stopped = await _stream_automation_chat(
                     request,
                     run_id=run.id,

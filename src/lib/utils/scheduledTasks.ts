@@ -41,6 +41,8 @@ export const taskFromChat = (chatId: string, chat) => {
 		prompt: userTurns.join('\n\n') || chat?.title || '',
 		model: chat?.chat?.models?.[0] || '',
 		source_chat_id: chatId,
+		// A chat in a workspace schedules runs that work in the same one.
+		workspace_id: chat?.workspace_id ?? null,
 		visibility: chat?.visibility ?? 'private',
 		tool_ids,
 		features

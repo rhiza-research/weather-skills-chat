@@ -32,6 +32,7 @@
 		showOverview,
 		chatTitle,
 		showArtifacts,
+		chatWorkspace,
 		artifactCopy,
 		tools,
 		toolServers,
@@ -251,6 +252,10 @@
 	let chat = null;
 	// What the model is told about this chat, such as the files it started with.
 	$: chatNotes = ((chat?.id === $chatId && chat?.chat?.chatNotes) || []) as string[];
+	// A workspace's files change from its other chats and runs, so list them
+	// again each time one of its chats is opened.
+	$: chatWorkspace.set((chat?.id === $chatId && chat?.workspace_id) || null);
+	$: if ($chatWorkspace) refreshArtifacts(localStorage.token, $chatId).catch(console.error);
 	let chatOwnerName = '';
 	let cloning = false;
 	$: chatWritable =
@@ -766,6 +771,7 @@
 		chats.subscribe(() => {});
 	});
 
+	onDestroy(() => chatWorkspace.set(null));
 	onDestroy(() => {
 		chatAlive = false;
 		clearTimeout(artifactCopyTimer);
@@ -915,8 +921,13 @@
 	// must not clear the chat id or close the panel the next page just opened.
 	const leftNewChatScreen = () => !chatIdProp && get(page).url.pathname.includes('/c/');
 
+	// The workspace the next new chat starts in, from the picker under the
+	// message box; '' for none.
+	let newChatWorkspace = '';
+
 	const initNewChat = async () => {
 		if (!chatAlive || leftNewChatScreen()) return;
+		newChatWorkspace = '';
 		if ($page.url.searchParams.get('models')) {
 			selectedModels = $page.url.searchParams.get('models')?.split(',');
 		} else if ($page.url.searchParams.get('model')) {
@@ -2793,7 +2804,8 @@
 						tags: [],
 						timestamp: Date.now()
 					},
-					get(activeOrganizationId)
+					get(activeOrganizationId),
+					newChatWorkspace || null
 				);
 
 				_chatId = chat.id;
@@ -3169,6 +3181,7 @@
 							<Placeholder
 								{history}
 								{selectedModels}
+								bind:workspaceId={newChatWorkspace}
 								bind:files
 								bind:prompt
 								bind:autoScroll

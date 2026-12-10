@@ -93,6 +93,15 @@
 						>
 							{$i18n.t('Preferences')}
 						</a>
+
+						<a
+							class="tab {$page.url.pathname.includes('/workspace/chat-workspaces')
+								? ''
+								: 'text-muted hover:text-strong'}"
+							href="/workspace/chat-workspaces"
+						>
+							{$i18n.t('Chat workspaces')}
+						</a>
 					</div>
 				</div>
 

@@ -17,6 +17,7 @@
 		previewSchedule,
 		updateAutomationById
 	} from '$lib/apis/automations';
+	import { getWorkspaces } from '$lib/apis/workspaces';
 	import { taskToolIds } from '$lib/utils/toolDisplay';
 	import { describeSchedule } from '$lib/utils/scheduledTasks';
 	import { getUserTimezone } from '$lib/utils';
@@ -97,9 +98,13 @@
 			tool_ids: source?.tool_ids ?? null,
 			features: { ...(source?.features ?? {}) },
 			timeout_minutes: source?.timeout_minutes ?? null,
-			runner_type: source?.runner_type ?? ''
+			runner_type: source?.runner_type ?? '',
+			workspace_id: source?.workspace_id ?? ''
 		};
 	}
+
+	// The workspaces the user can work in, in the active organization.
+	let workspaces: any[] = [];
 
 	// Tool runner sizes this task's organization can use; none without a tool runner.
 	let runnerSizes: { type: string; display_name: string; cpus?: number; memory_gib?: number }[] =
@@ -161,6 +166,11 @@
 		);
 		runnerSizes = sizes?.sizes ?? [];
 		defaultRunnerSize = sizes?.default ?? '';
+		workspaces = (await getWorkspaces(localStorage.token).catch(() => [])) ?? [];
+		// Scheduling someone else's chat in their private workspace: not this user's to work in.
+		if (!task && form.workspace_id && !workspaces.some((w) => w.id === form.workspace_id)) {
+			form.workspace_id = '';
+		}
 	});
 
 	const when = (seconds: number) => new Date(seconds * 1000).toLocaleString();
@@ -207,7 +217,8 @@
 					form.timeout_minutes == null || form.timeout_minutes === ''
 						? null
 						: Number(form.timeout_minutes),
-				...(runnerSizes.length > 1 ? { runner_type: form.runner_type || '' } : {})
+				...(runnerSizes.length > 1 ? { runner_type: form.runner_type || '' } : {}),
+				workspace_id: form.workspace_id || null
 			};
 			const saved = task
 				? await updateAutomationById(localStorage.token, task.id, payload)
@@ -361,6 +372,26 @@
 			<span class="text-xs text-muted">
 				{$i18n.t(
 					'Where the skills of each run go. Larger sizes cost more and can take a few minutes to start.'
+				)}
+			</span>
+		</label>
+	{/if}
+
+	{#if workspaces.length > 0 || form.workspace_id}
+		<label class="flex flex-col gap-1 w-full max-w-sm">
+			<span class="text-xs font-medium text-muted">{$i18n.t('Workspace')}</span>
+			<select class="field" bind:value={form.workspace_id} disabled={!canManage}>
+				<option value="">{$i18n.t('None: each run starts with no files')}</option>
+				{#each workspaces as workspace}
+					<option value={workspace.id}>{workspace.name}</option>
+				{/each}
+				{#if form.workspace_id && !workspaces.some((w) => w.id === form.workspace_id)}
+					<option value={form.workspace_id}>{$i18n.t("Another member's workspace")}</option>
+				{/if}
+			</select>
+			<span class="text-xs text-muted">
+				{$i18n.t(
+					'Runs work in the workspace\'s files and leave their files there for the next run. A run started by someone who cannot use the workspace works on a copy.'
 				)}
 			</span>
 		</label>
