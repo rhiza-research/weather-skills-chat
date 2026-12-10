@@ -24,6 +24,7 @@
 	import { shouldLoadArtifactList } from '$lib/chat/artifactsList';
 	import { ensureArtifacts, refreshArtifacts } from '$lib/chat/cache';
 	import XMark from '../icons/XMark.svelte';
+	import ArrowLeft from '../icons/ArrowLeft.svelte';
 	import { isUnsupportedArchive } from '$lib/utils';
 	import ArrowsPointingOut from '../icons/ArrowsPointingOut.svelte';
 	import Tooltip from '../common/Tooltip.svelte';
@@ -242,6 +243,14 @@
 	}
 	$: hasPreview = !!previewUrl || !!previewHtmlUrl || !!provenancePath;
 
+	// Shared by the preview and file list header bars. mt-2 min-h-9 centres a bar on the chat
+	// navbar's 36px buttons, which start 8px down.
+	const bar = 'flex items-center justify-between gap-2 px-3 mt-2 min-h-9 shrink-0';
+	const barTitle = 'text-sm font-medium break-words min-w-0';
+	const barActions = 'flex items-center gap-3 shrink-0 whitespace-nowrap';
+	const barButton =
+		'flex items-center gap-1.5 text-sm text-muted hover:text-gray-700 dark:hover:text-gray-300 disabled:opacity-50';
+
 	const closePanel = () => {
 		showArtifacts.set(false);
 		showControls.set(false);
@@ -356,33 +365,35 @@
 		<div
 			class="flex flex-col min-h-0 shrink-0 h-1/2 border-b border-line"
 		>
-			<div class="flex items-start justify-between gap-2 px-2.5 py-1.5 shrink-0">
-				<div class="text-xs leading-4 py-1 text-body break-words min-w-0">
+			<div class={bar}>
+				<div class={barTitle}>
 					{provenancePath ? `${$i18n.t('Provenance')}: ${provenancePath}` : previewTitle}
 				</div>
-				<div class="flex items-center gap-0.5 shrink-0">
-					<Tooltip content={$i18n.t('Open in full screen')}>
+				<div class={barActions}>
+					<Tooltip content={$i18n.t('Open in full screen')} placement="bottom">
 						<button
 							type="button"
-							class="p-1 rounded-xl muted hover:text-gray-800 dark:hover:text-gray-200 hover:bg-tint"
+							class={barButton}
 							on:click={() => (provenancePath ? (provenanceFullscreen = true) : expandPreview())}
 							aria-label={$i18n.t('Expand image')}
 						>
-							<ArrowsPointingOut className="size-3.5" />
+							<ArrowsPointingOut className="size-4" strokeWidth="2" />
 						</button>
 					</Tooltip>
-					<button
-						type="button"
-						class="p-1 rounded-xl muted hover:text-gray-800 dark:hover:text-gray-200 hover:bg-tint"
-						on:click={() => (provenancePath ? closeProvenance() : clearPreview())}
-						aria-label={$i18n.t('Close preview')}
-					>
-						<XMark className="size-3.5" />
-					</button>
+					<Tooltip content={$i18n.t('Back')} placement="bottom">
+						<button
+							type="button"
+							class={barButton}
+							on:click={() => (provenancePath ? closeProvenance() : clearPreview())}
+							aria-label={$i18n.t('Back')}
+						>
+							<ArrowLeft className="size-4" strokeWidth="2" />
+						</button>
+					</Tooltip>
 				</div>
 			</div>
 			{#if provenancePath}
-				<div class="flex-1 min-h-0 w-full px-2.5 pb-2">
+				<div class="flex-1 min-h-0 w-full px-3 pb-2">
 					{#if provenance}
 						<ProvenanceView
 							branches={provenance}
@@ -402,7 +413,7 @@
 				</div>
 			{:else if previewHtmlUrl}
 				<div
-					class="flex-1 min-h-0 w-full overflow-hidden px-2 pb-2"
+					class="flex-1 min-h-0 w-full overflow-hidden px-3 pb-2"
 				>
 					<div
 						class="h-full w-full overflow-hidden rounded border border-line"
@@ -418,7 +429,7 @@
 			{:else}
 				<button
 					type="button"
-					class="flex-1 min-h-0 w-full flex items-center justify-center overflow-hidden px-2 pb-2 cursor-zoom-in"
+					class="flex-1 min-h-0 w-full flex items-center justify-center overflow-hidden px-3 pb-2 cursor-zoom-in"
 					on:click={(e) => {
 						if (e.detail) e.currentTarget.blur();
 						expandPreview();
@@ -435,9 +446,8 @@
 	{/if}
 
 	<div class="flex flex-col min-h-0 flex-1 overflow-hidden @container">
-		<!-- mt-2 h-9 centres the row on the chat navbar's 36px buttons, which start 8px down. -->
-		<div class="flex items-center justify-between gap-2 px-3 mt-2 h-9 shrink-0">
-			<div class="flex items-baseline gap-2 min-w-0 text-sm font-medium">
+		<div class={bar}>
+			<div class="flex items-baseline gap-2 {barTitle}">
 				<span class="shrink-0">{$i18n.t('Artifacts')}</span>
 				{#if $chatWorkspace}
 					<Tooltip
@@ -454,12 +464,12 @@
 				{/if}
 			</div>
 			<!-- The full row measures about 392px; narrower than 400px, the new-chat button drops its label. -->
-			<div class="flex items-center gap-3 whitespace-nowrap">
+			<div class={barActions}>
 				{#if !readOnly && !copyState && files.length > 0 && $chatId && $chatId !== 'local'}
 					<Tooltip content={$i18n.t('Start a new chat with a copy of these artifacts')} placement="bottom">
 						<button
 							type="button"
-							class="flex items-center gap-1.5 text-sm text-muted hover:text-gray-700 dark:hover:text-gray-300 disabled:opacity-50"
+							class={barButton}
 							disabled={startingChat}
 							on:click={startChatWithArtifacts}
 							aria-label={$i18n.t('New chat with these artifacts')}
@@ -478,7 +488,7 @@
 					>
 						<button
 							type="button"
-							class="flex items-center gap-1.5 text-sm text-muted hover:text-gray-700 dark:hover:text-gray-300 disabled:opacity-50"
+							class={barButton}
 							disabled={uploading || !$chatId || $chatId === 'local'}
 							on:click={() => fileInput?.click()}
 						>
@@ -496,11 +506,11 @@
 				<Tooltip content={$i18n.t('Close artifacts')} placement="bottom">
 					<button
 						type="button"
-						class="p-0.5 text-muted hover:text-gray-700 dark:hover:text-gray-300"
+						class={barButton}
 						on:click={closePanel}
 						aria-label={$i18n.t('Close artifacts')}
 					>
-						<XMark className="size-3.5" />
+						<XMark className="size-4" />
 					</button>
 				</Tooltip>
 			</div>
