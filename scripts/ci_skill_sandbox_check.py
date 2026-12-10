@@ -10,6 +10,8 @@ import asyncio
 import os
 import sys
 
+# Importing config migrates the database: a skill run reads the chat table.
+import open_webui.config  # noqa: F401
 from open_webui.env import SKILLS_DIR
 from open_webui.utils.skill_runtime import run_skill
 from open_webui.utils.skill_sandlock import select_landlock_backend
