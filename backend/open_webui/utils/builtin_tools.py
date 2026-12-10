@@ -2244,14 +2244,18 @@ def _pdf_page_images(target: Path) -> list[str]:
     import io
 
     import pypdfium2
+    from PIL import ImageOps
 
     pdf = pypdfium2.PdfDocument(target)
     urls = []
     for i in range(min(len(pdf), PDF_PAGE_IMAGES)):
         page = pdf[i]
         image = page.render(scale=PDF_PAGE_PX / max(page.get_size())).to_pil()
+        image = image.convert("RGB")
+        # Blank margins cost image tokens and show nothing.
+        image = image.crop(ImageOps.invert(image.convert("L")).getbbox())
         buf = io.BytesIO()
-        image.convert("RGB").save(buf, "JPEG", quality=85)
+        image.save(buf, "JPEG", quality=85)
         encoded = base64.b64encode(buf.getvalue()).decode("ascii")
         urls.append(f"data:image/jpeg;base64,{encoded}")
     return urls
@@ -2420,7 +2424,11 @@ async def read_artifact(
         )
         text = f"{allowed_note}\n\n{context}"
         if target.suffix.lower() == ".pdf":
-            pages = await asyncio.to_thread(_pdf_page_images, target)
+            try:
+                pages = await asyncio.to_thread(_pdf_page_images, target)
+            except Exception:
+                log.exception("rendering %s failed", rel)
+                return f"{text}\n\nIts pages could not be shown as images."
             text += (
                 f"\n\nIts first {len(pages)} pages are attached as images "
                 "after this tool result."

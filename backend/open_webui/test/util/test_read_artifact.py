@@ -292,14 +292,22 @@ class ReadArtifactToolTest(unittest.IsolatedAsyncioTestCase):
                     return_value="<source>report text</source>",
                 ),
             ):
-                out = await read_artifact(
+                read = lambda: read_artifact(
                     path="report.pdf",
                     __user__={"id": "u1"},
                     __metadata__={"chat_id": chat_id},
                     __event_call__=AsyncMock(return_value=True),
                     __request__=MagicMock(),
                 )
+                out = await read()
+                with patch(
+                    "open_webui.utils.builtin_tools._pdf_page_images",
+                    side_effect=RuntimeError("damaged"),
+                ):
+                    unrendered = await read()
 
+            self.assertIn("report text", unrendered)
+            self.assertIn("could not be shown as images", unrendered)
             self.assertIn("report text", out[0])
             self.assertIn("first 2 pages are attached as images", out[0])
             self.assertEqual(len(out), 3)
