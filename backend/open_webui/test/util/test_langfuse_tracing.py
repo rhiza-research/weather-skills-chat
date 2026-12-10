@@ -574,6 +574,7 @@ class ApplyProviderTraceFieldsTest(unittest.TestCase):
                 "message_id": "msg-1",
                 "model": "weather-agent",
                 "tool_ids": ["skills"],
+                "prompt_parts": '[["conversation",null,2]]',
             },
         )
         self.assertEqual(out["messages"], self._body()["messages"])

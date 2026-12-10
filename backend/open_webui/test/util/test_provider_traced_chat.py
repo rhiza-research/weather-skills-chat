@@ -5,6 +5,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
+from open_webui.constants import TASKS
 from open_webui.routers import openai as openai_router
 from open_webui.utils import chat
 from open_webui.utils import langfuse_tracing as lf
@@ -106,7 +107,11 @@ class TitleCallThroughChatTest(unittest.IsolatedAsyncioTestCase):
         body = self.sent[0]
         self.assertEqual(body["trace"]["trace_id"], "c" * 32)
         self.assertEqual(body["trace"]["parent_span_id"], "d" * 16)
-        self.assertEqual(body["trace"]["generation_name"], "llm")
+        self.assertEqual(body["trace"]["generation_name"], "title_generation")
+        self.assertEqual(
+            json.loads(body["trace"]["prompt_parts"]),
+            [["conversation", None, len("Generate a title")]],
+        )
         self.assertEqual(body["user"], "bob@example.com")
         self.assertEqual(body["session_id"], "chat-1")
         self.assertNotIn("metadata", body)
@@ -233,7 +238,255 @@ class RouterProviderFieldsTest(unittest.IsolatedAsyncioTestCase):
         body = await self._send("openrouter", "openrouter")
         self.assertEqual(body["trace"]["trace_id"], "c" * 32)
         self.assertEqual(body["trace"]["parent_span_id"], "d" * 16)
+        self.assertEqual(body["trace"]["generation_name"], "llm")
         self.assertEqual(body["user"], "bob@example.com")
+
+
+def _tool(name, description="d"):
+    return {
+        "type": "function",
+        "function": {"name": name, "description": description, "parameters": {}},
+    }
+
+
+class PromptPartsTest(unittest.TestCase):
+    """trace.prompt_parts: characters per part of the request, in send order."""
+
+    def test_parts_in_send_order_with_tool_names(self):
+        tools = [_tool("plot"), _tool("fetch")]
+        call = {
+            "id": "call-1",
+            "type": "function",
+            "function": {"name": "fetch", "arguments": "{}"},
+        }
+        payload = {
+            "messages": [
+                {
+                    "role": "system",
+                    "content": [{"type": "text", "text": "sys", "cache_control": {}}],
+                },
+                {"role": "developer", "content": "rules"},
+                {"role": "user", "content": "hello"},
+                {"role": "assistant", "content": "", "tool_calls": [call]},
+                {"role": "tool", "tool_call_id": "call-1", "content": "result"},
+                {"role": "assistant", "content": "done"},
+                {"role": "function", "name": "plot", "content": "png"},
+            ],
+            "tools": tools,
+        }
+
+        self.assertEqual(
+            lf.prompt_parts(payload),
+            [
+                ["tool_definitions", "plot", len(json.dumps(tools[0]))],
+                ["tool_definitions", "fetch", len(json.dumps(tools[1]))],
+                ["system", None, 3 + 5],
+                ["conversation", None, 5 + len(json.dumps([call]))],
+                ["tool_results", "fetch", 6],
+                ["conversation", None, 4],
+                ["tool_results", "plot", 3],
+            ],
+        )
+
+    def test_tool_definition_inside_a_message_is_a_tool_definition(self):
+        loaded = _tool("regrid")
+        payload = {
+            "messages": [
+                {"role": "user", "content": "hi"},
+                {"role": "user", "content": [loaded, {"type": "text", "text": "ok"}]},
+                {"role": "tool", "tool_call_id": "x", "content": json.dumps([loaded])},
+            ]
+        }
+
+        self.assertEqual(
+            lf.prompt_parts(payload),
+            [
+                ["conversation", None, 2],
+                ["tool_definitions", "regrid", len(json.dumps(loaded))],
+                ["conversation", None, 2],
+                ["tool_definitions", "regrid", len(json.dumps(loaded))],
+            ],
+        )
+
+    def test_json_text_that_is_not_a_tool_definition_stays_in_its_part(self):
+        call = {"type": "function", "function": {"name": "f", "arguments": "{}"}}
+        mixed = json.dumps([_tool("x"), {"a": 1}])
+        payload = {
+            "messages": [
+                {"role": "function", "name": "fetch", "content": '{"rows": 3}'},
+                {"role": "user", "content": mixed},
+                {"role": "user", "content": json.dumps(call)},
+            ]
+        }
+
+        self.assertEqual(
+            lf.prompt_parts(payload),
+            [
+                ["tool_results", "fetch", len('{"rows": 3}')],
+                ["conversation", None, len(mixed) + len(json.dumps(call))],
+            ],
+        )
+
+    def test_structures_count_non_ascii_characters_once(self):
+        tool = _tool("plot", "précipitations")
+
+        self.assertEqual(
+            lf.prompt_parts({"tools": [tool]}),
+            [["tool_definitions", "plot", len(json.dumps(tool, ensure_ascii=False))]],
+        )
+
+    def test_tool_name_that_is_not_a_plain_name_is_sent_as_other(self):
+        spaced, long = _tool("has space"), _tool("x" * 65)
+        payload = {
+            "tools": [spaced],
+            "messages": [
+                {"role": "user", "content": json.dumps(long)},
+                {"role": "function", "name": "what I typed", "content": "r"},
+                {"role": "tool", "tool_call_id": "unknown", "content": "r2"},
+            ],
+        }
+
+        self.assertEqual(
+            lf.prompt_parts(payload),
+            [
+                [
+                    "tool_definitions",
+                    "other",
+                    len(json.dumps(spaced)) + len(json.dumps(long)),
+                ],
+                ["tool_results", "other", 1],
+                ["tool_results", None, 2],
+            ],
+        )
+
+    def test_plain_tool_names_are_kept(self):
+        tools = [_tool("ecmwf_fetch-2.v1:x"), _tool("x" * 64)]
+
+        self.assertEqual(
+            lf.prompt_parts({"tools": tools}),
+            [
+                ["tool_definitions", "ecmwf_fetch-2.v1:x", len(json.dumps(tools[0]))],
+                ["tool_definitions", "x" * 64, len(json.dumps(tools[1]))],
+            ],
+        )
+
+    def test_tools_and_ids_of_the_wrong_type_name_nothing(self):
+        call = {"id": 7, "function": {"name": "plot"}}
+        payload = {
+            "tools": {"a": 1},
+            "messages": [
+                {"role": "assistant", "content": "", "tool_calls": [call]},
+                {"role": "tool", "tool_call_id": 7, "content": "r"},
+                {"role": "tool", "tool_call_id": ["x"], "content": "r2"},
+                {"role": "function", "name": "", "content": "r3"},
+                {"role": "assistant", "content": "hi", "tool_calls": {"a": 1}},
+            ],
+        }
+
+        self.assertEqual(
+            lf.prompt_parts(payload),
+            [
+                ["conversation", None, len(json.dumps([call]))],
+                ["tool_results", None, 1 + 2 + 2],
+                ["conversation", None, 2],
+            ],
+        )
+
+    def test_tool_or_tool_call_that_is_not_a_dict_is_skipped(self):
+        tool_calls = ["bad", {"id": "c", "function": "bad"}]
+        payload = {
+            "tools": ["bad", _tool("plot")],
+            "messages": [
+                {"role": "assistant", "content": "hi", "tool_calls": tool_calls},
+            ],
+        }
+
+        self.assertEqual(
+            lf.prompt_parts(payload),
+            [
+                ["tool_definitions", "plot", len(json.dumps(_tool("plot")))],
+                ["conversation", None, 2 + len(json.dumps(tool_calls))],
+            ],
+        )
+
+    def test_enum_task_names_the_generation_by_its_value(self):
+        self.assertEqual(
+            lf._generation_name({"task": TASKS.TITLE_GENERATION}), "title_generation"
+        )
+
+    def test_resent_request_counts_the_added_messages(self):
+        sent = {
+            "model": "anthropic/claude-opus-5.5",
+            "messages": [
+                {"role": "system", "content": "sys"},
+                {"role": "user", "content": "hello"},
+            ],
+            "trace": {
+                "generation_name": "llm",
+                "prompt_parts": '[["system",null,3],["conversation",null,5]]',
+            },
+        }
+        call = openai_router.ProviderCall(
+            "https://openrouter.ai/api/v1", "key", json.dumps(sent), "chat-1", 0, None
+        )
+
+        body = json.loads(
+            openai_router.resent_payload(
+                call,
+                100,
+                "chat-compaction",
+                [{"role": "user", "content": "Summarize"}],
+            )
+        )
+
+        self.assertEqual(body["trace"]["generation_name"], "chat-compaction")
+        self.assertEqual(
+            json.loads(body["trace"]["prompt_parts"]),
+            [["system", None, 3], ["conversation", None, 5 + len("Summarize")]],
+        )
+
+    def test_failed_count_drops_only_prompt_parts(self):
+        payload = {"messages": [{"role": "user", "content": "x"}]}
+        sent = {
+            **payload,
+            "trace": {"generation_name": "llm", "prompt_parts": "[]"},
+        }
+        call = openai_router.ProviderCall(
+            "https://openrouter.ai/api/v1", "key", json.dumps(sent), "chat-1", 0, None
+        )
+
+        with patch.object(lf, "prompt_parts", side_effect=RuntimeError("bad body")):
+            fields = lf._openrouter_trace_fields(
+                trace=MagicMock(trace_id="c" * 32, id="d" * 16),
+                trace_metadata={"chat_id": "chat-1"},
+                user=None,
+                metadata={},
+                payload=payload,
+            )
+            body = json.loads(openai_router.resent_payload(call, 1, "cache-keepalive"))
+
+        self.assertNotIn("prompt_parts", fields["trace"])
+        self.assertEqual(fields["trace"]["generation_name"], "llm")
+        self.assertEqual(fields["trace"]["trace_id"], "c" * 32)
+        self.assertNotIn("prompt_parts", body["trace"])
+        self.assertEqual(body["trace"]["generation_name"], "cache-keepalive")
+
+    def test_non_text_blocks_count_as_attachment_blocks(self):
+        image = {"type": "image_url", "image_url": {"url": "data:image/png;base64,AA"}}
+        made_up = {"type": "made_up_block", "made_up_block": {"data": "AA"}}
+        payload = {
+            "messages": [
+                {
+                    "role": "user",
+                    "content": [{"type": "text", "text": "see"}, image, made_up],
+                },
+            ]
+        }
+
+        self.assertEqual(
+            lf.prompt_parts(payload),
+            [["conversation", None, 3], ["attachments", None, 2]],
+        )
 
 
 if __name__ == "__main__":
