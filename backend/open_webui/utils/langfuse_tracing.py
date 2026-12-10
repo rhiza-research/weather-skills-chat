@@ -447,9 +447,10 @@ PROMPT_PART_ATTACHMENTS = "attachments"
 # request's tools: a message block or text that is a tool definition, a tool
 # call the model wrote, or a tool or function message's name. Only a name of
 # ASCII letters, digits and "_.:-", 1 to 64 long, is sent; any other name is
-# sent as "other", so only conversation text of that shape can reach trace
-# metadata. A real tool whose name breaks this rule is sent as "other" too,
-# so all such tools share that one name in prompt_parts.
+# sent as "other", and an empty name as no name. Conversation text of that
+# shape is therefore sent as written. A real tool whose name breaks this rule
+# is sent as "other" too, so all such tools share that one name in
+# prompt_parts.
 _SENT_TOOL_NAME = re.compile(r"[A-Za-z0-9_.:-]{1,64}")
 PROMPT_PART_OTHER_TOOL = "other"
 
@@ -544,6 +545,7 @@ def prompt_parts(payload: Optional[dict]) -> list:
     entries with the same part and tool are merged. A tool that is not a
     dict is skipped. A tool call that is not a dict, or has no dict function
     or string id, names no tool result and still counts toward conversation.
+    A tools or tool_calls value that is not a list is ignored.
     """
     payload = payload if isinstance(payload, dict) else {}
     entries: list = []
