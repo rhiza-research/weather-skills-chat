@@ -24,6 +24,8 @@ SPEC = importlib.util.spec_from_file_location("sandbox_emulator", HERE / "emulat
 emulator = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(emulator)
 
+# Importing config migrates the database: binding a runner reads the chat table.
+import open_webui.config  # noqa: F401
 from open_webui.utils import skill_k8s_sandbox as k8s
 from open_webui.utils.skill_k8s_sandbox import public_runner_state
 
