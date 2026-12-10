@@ -368,6 +368,7 @@ class ArtifactRoutesTest(unittest.TestCase):
             with self.subTest(label):
                 self.assertEqual(self.upload("k.zarr.zip", data).status_code, 400)
                 self.assertEqual(self.chat_root_names(), before)
+                self.assertEqual(os.listdir(self.artifacts / ".unpack"), [])
         self.assertFalse((Path(self.tmp.name) / "evil").exists())
         # A link is skipped, not followed or written.
         res = self.upload(
@@ -384,7 +385,57 @@ class ArtifactRoutesTest(unittest.TestCase):
             self.assertEqual(self.upload("k.zarr.zip", data).status_code, 400)
         with patch.object(archives, "UNPACK_MAX_FILES", 1):
             self.assertEqual(self.upload("k.zarr.zip", data).status_code, 400)
+        # Folders count too, whether listed or only named in a file's path.
+        deep = self.zipped({"k.zarr/a/b/c/d/f": "x"})
+        listed = self.zipped({"k.zarr/a/": "", "k.zarr/b/": "", "k.zarr/c/": "", "k.zarr/f": "x"})
+        with patch.object(archives, "UNPACK_MAX_FILES", 4):
+            self.assertEqual(self.upload("k.zarr.zip", deep).status_code, 400)
+            self.assertEqual(self.upload("k.zarr.zip", listed).status_code, 400)
         self.assertFalse((self.artifacts / CHAT / "k.zarr").exists())
+
+    def test_nothing_is_unpacked_inside_the_chat(self):
+        """Code running in the chat can change the chat's folder, so a
+        half-unpacked archive is never there."""
+        from open_webui.utils import archives
+
+        before = self.chat_root_names()
+        seen = []
+
+        def members(fileobj):
+            for member in archives._zip_members(fileobj):
+                seen.append(self.chat_root_names())
+                yield member
+
+        kind = archives.ArchiveKind(".zarr.zip", ".zip", members)
+        with patch.object(archives, "UNPACKED_ARCHIVES", (kind,)):
+            res = self.upload("k.zarr.zip", self.zipped({"k.zarr/a": "x", "k.zarr/b": "y"}))
+        self.assertEqual(res.json(), {"path": "k.zarr"})
+        self.assertEqual(seen, [before, before])
+
+    def test_a_failed_unpack_does_not_name_server_paths(self):
+        # A file and a folder of one name: the second cannot be written.
+        res = self.upload("k.zarr.zip", self.zipped({"k.zarr/a": "x", "k.zarr/a/b": "y"}))
+        self.assertEqual(res.status_code, 400)
+        self.assertNotIn(self.tmp.name, res.text)
+        self.assertNotIn(".unpack", res.text)
+
+    def test_unpacking_is_limited_to_a_few_at_once_and_one_per_user(self):
+        data = self.zipped({"k.zarr/zarr.json": "{}"})
+        running = artifacts_router._unpacking
+        self.addCleanup(running.clear)
+        running.add("u1")
+        self.assertEqual(self.upload("k.zarr.zip", data).status_code, 429)
+        running.clear()
+        running.update({"u2", "u3"})
+        self.assertEqual(self.upload("k.zarr.zip", data).status_code, 503)
+        self.assertFalse((self.artifacts / CHAT / "k.zarr").exists())
+        # A plain upload is not held up, and a finished unpack frees its slot,
+        # whether it was accepted or refused.
+        self.assertEqual(self.upload("rain.bin", b"x").status_code, 200)
+        running.clear()
+        self.assertEqual(self.upload("k.zarr.zip", b"not a zip").status_code, 400)
+        self.assertEqual(self.upload("k.zarr.zip", data).status_code, 200)
+        self.assertEqual(running, set())
 
     def test_an_existing_folder_is_never_replaced(self):
         (self.artifacts / CHAT / "k.zarr").mkdir()

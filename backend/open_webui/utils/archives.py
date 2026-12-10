@@ -30,7 +30,11 @@ log.setLevel(SRC_LOG_LEVELS["MAIN"])
 
 # Headers can lie about sizes, so both limits are counted while unpacking.
 UNPACK_MAX_BYTES = 5 * 1024**3
-UNPACK_MAX_FILES = 100_000
+UNPACK_MAX_FILES = 100_000  # files and folders together
+# Beside the chat folders, like the trash.
+# shortcut: a server stopped mid-unpack leaves that upload's folder here; sweep
+# old ones from the trash job if they add up.
+UNPACK_DIRNAME = ".unpack"
 
 
 class Member(NamedTuple):
@@ -84,27 +88,38 @@ def unpack_upload(
     rel = normalize_sandbox_relpath(relpath)
     upload = Path(rel)
     root = chat_sandbox(chat_id)
-    # Unpacked out of sight first, so a refused archive leaves nothing behind.
-    staging = make_sandbox_dir(root / f".unpack-{uuid.uuid4().hex}", root)
+    # Unpacked beside the chats, not inside one: code running in the chat can
+    # change the chat's folder, and must not be able to touch a half-unpacked
+    # archive. A refused archive also leaves nothing behind in the chat.
+    unpacking = root.parent / UNPACK_DIRNAME
+    unpacking.mkdir(mode=0o700, exist_ok=True)
+    staging = unpacking / uuid.uuid4().hex
+    staging.mkdir()
     try:
         files = total = 0
+        folders = {staging}
         try:
             for member in kind.members(fileobj):
                 name = normalize_sandbox_relpath(member.name)
                 if _skipped(Path(name).parts):
                     continue
+                if not (member.is_dir or member.is_file):
+                    continue
                 dest = staging / name
-                if member.is_dir:
-                    make_sandbox_dir(dest, root)
-                    continue
-                if not member.is_file:
-                    continue
-                files += 1
-                if files > UNPACK_MAX_FILES:
+                # Every folder a name creates counts, so deep paths are limited too.
+                folder = dest if member.is_dir else dest.parent
+                files += member.is_file
+                while folder not in folders:
+                    folders.add(folder)
+                    folder = folder.parent
+                if files + len(folders) - 1 > UNPACK_MAX_FILES:
                     raise ValueError(
-                        f"{upload.name} holds more than {UNPACK_MAX_FILES} files"
+                        f"{upload.name} holds more than {UNPACK_MAX_FILES} files and folders"
                     )
-                make_sandbox_dir(dest.parent, root)
+                if member.is_dir:
+                    dest.mkdir(parents=True, exist_ok=True)
+                    continue
+                dest.parent.mkdir(parents=True, exist_ok=True)
                 with member.open() as src, dest.open("wb") as out:
                     while chunk := src.read(1 << 20):
                         total += len(chunk)
@@ -113,12 +128,15 @@ def unpack_upload(
                                 f"{upload.name} unpacks to more than {UNPACK_MAX_BYTES} bytes"
                             )
                         out.write(chunk)
-                own_sandbox_path(dest)
         except ValueError:
             raise
         except Exception as e:  # corrupt, encrypted or unsupported archives
+            # The reason stays in the log: it can name paths on the server.
             log.info("could not unpack %s: %s", rel, e)
-            raise ValueError(f"{upload.name} could not be unpacked: {e}") from None
+            raise ValueError(
+                f"{upload.name} could not be unpacked. It may be corrupt, "
+                "encrypted, or packed in a way that is not supported."
+            ) from None
 
         tops = list(staging.iterdir())
         if not tops:
@@ -127,6 +145,11 @@ def unpack_upload(
             src, name = tops[0], tops[0].name
         else:
             src, name = staging, upload.name[: -len(kind.container)] or "upload"
+        # Handed to the chat's tool runner before it moves into the chat.
+        own_sandbox_path(src)
+        for folder, subfolders, filenames in os.walk(src):
+            for child in subfolders + filenames:
+                own_sandbox_path(Path(folder, child))
         dest_rel = (upload.parent / name).as_posix()
         dest = resolve_in_sandbox(chat_id, dest_rel)
         if dest.exists() or dest.is_symlink():
