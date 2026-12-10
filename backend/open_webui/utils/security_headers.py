@@ -10,7 +10,14 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         response = await call_next(request)
         response.headers.update(set_security_headers())
+        # A CDN caches by file extension when the origin sends no Cache-Control,
+        # and some of these URLs end in a file name.
+        if request.url.path.startswith(PRIVATE_PATH_PREFIXES):
+            response.headers.setdefault("Cache-Control", "private")
         return response
+
+
+PRIVATE_PATH_PREFIXES = ("/api/", "/oauth/", "/ws/")
 
 
 def set_security_headers() -> Dict[str, str]:
