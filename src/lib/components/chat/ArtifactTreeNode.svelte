@@ -33,7 +33,6 @@
 	import { toast } from 'svelte-sonner';
 
 	const i18n = getContext('i18n');
-	// The same look as the preview pane's icon buttons.
 	const iconButton =
 		'p-1 rounded-xl text-muted hover:text-gray-800 dark:hover:text-gray-200 hover:bg-tint';
 	const dispatch = createEventDispatcher();
