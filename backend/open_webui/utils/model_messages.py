@@ -252,8 +252,8 @@ def attach_read_artifact_images(
         {
             "type": "text",
             "text": (
-                "The image from the approved read_artifact call is attached. "
-                "Use it as your view of that file."
+                "The images from the approved read_artifact call are attached. "
+                "Use them as your view of that file."
             ),
         }
     ]

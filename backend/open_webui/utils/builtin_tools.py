@@ -2238,27 +2238,28 @@ PDF_PAGE_IMAGES = 8
 PDF_PAGE_PX = 1290
 
 
-def _pdf_page_images(target: Path) -> list[str]:
-    """A PDF's first pages as JPEG data URLs, so the model sees its figures."""
+def _pdf_page_images(target: Path) -> tuple[list[str], int]:
+    """A PDF's first pages as JPEG data URLs, so the model sees its figures,
+    and its page count."""
     import base64
     import io
 
     import pypdfium2
     from PIL import ImageOps
 
-    pdf = pypdfium2.PdfDocument(target)
-    urls = []
-    for i in range(min(len(pdf), PDF_PAGE_IMAGES)):
-        page = pdf[i]
-        image = page.render(scale=PDF_PAGE_PX / max(page.get_size())).to_pil()
-        image = image.convert("RGB")
-        # Blank margins cost image tokens and show nothing.
-        image = image.crop(ImageOps.invert(image.convert("L")).getbbox())
-        buf = io.BytesIO()
-        image.save(buf, "JPEG", quality=85)
-        encoded = base64.b64encode(buf.getvalue()).decode("ascii")
-        urls.append(f"data:image/jpeg;base64,{encoded}")
-    return urls
+    with pypdfium2.PdfDocument(target) as pdf:
+        urls = []
+        for i in range(min(len(pdf), PDF_PAGE_IMAGES)):
+            page = pdf[i]
+            image = page.render(scale=PDF_PAGE_PX / max(page.get_size())).to_pil()
+            image = image.convert("RGB")
+            # Blank margins cost image tokens and show nothing.
+            image = image.crop(ImageOps.invert(image.convert("L")).getbbox())
+            buf = io.BytesIO()
+            image.save(buf, "JPEG", quality=85)
+            encoded = base64.b64encode(buf.getvalue()).decode("ascii")
+            urls.append(f"data:image/jpeg;base64,{encoded}")
+        return urls, len(pdf)
 
 
 def _artifact_file_item(request, user, rel: str, target: Path):
@@ -2425,12 +2426,12 @@ async def read_artifact(
         text = f"{allowed_note}\n\n{context}"
         if target.suffix.lower() == ".pdf":
             try:
-                pages = await asyncio.to_thread(_pdf_page_images, target)
+                pages, total = await asyncio.to_thread(_pdf_page_images, target)
             except Exception:
                 log.exception("rendering %s failed", rel)
                 return f"{text}\n\nIts pages could not be shown as images."
             text += (
-                f"\n\nIts first {len(pages)} pages are attached as images "
+                f"\n\nPages 1–{len(pages)} of {total} are attached as images "
                 "after this tool result."
             )
             return [text, *pages]

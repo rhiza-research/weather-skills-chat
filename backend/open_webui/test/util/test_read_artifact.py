@@ -309,7 +309,7 @@ class ReadArtifactToolTest(unittest.IsolatedAsyncioTestCase):
             self.assertIn("report text", unrendered)
             self.assertIn("could not be shown as images", unrendered)
             self.assertIn("report text", out[0])
-            self.assertIn("first 2 pages are attached as images", out[0])
+            self.assertIn("Pages 1–2 of 2 are attached as images", out[0])
             self.assertEqual(len(out), 3)
             self.assertTrue(all(u.startswith("data:image/jpeg;base64,") for u in out[1:]))
 
