@@ -151,7 +151,8 @@
 						class="flex space-x-4 cursor-default text-left w-full px-3 py-2 hover:bg-tint transition rounded-xl"
 					>
 						<div class="w-full">
-							<div class="flex items-center justify-between -mt-1">
+							<!-- As tall with no buttons as with them, so the cards' names line up. -->
+							<div class="flex items-center justify-between -mt-1 min-h-7">
 								<!-- Mine: who it is shared with. Someone else's: what I may do with it. -->
 								{#if workspace.access === 'manage'}
 									<Badge type="warning" content={$i18n.t('Manage')} />
