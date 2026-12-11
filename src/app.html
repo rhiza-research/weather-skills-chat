@@ -216,9 +216,12 @@
 				display: flex;
 			}
 
+			/* On a chat page the composer is at the bottom, so the chin slides out above it. */
 			html.shell-chat #shell-status {
-				top: calc(100% - 64px);
-				height: 64px;
+				top: calc(100% - 154px);
+				padding: 0 16px 40px;
+				border-radius: 16px 16px 0 0;
+				transform: translateY(40px);
 			}
 
 			.shell-under-chin {
@@ -815,6 +818,7 @@
 					pulse.className = 'shell-pulse';
 					pulse.setAttribute('aria-hidden', 'true');
 					const [, cx, cy, cw, ch] = items.find((item) => item[0] === 2) || [];
+					const chinTop = document.documentElement.classList.contains('shell-chat') ? cy - 40 : cy + ch;
 					for (const [kind, x, y, w, h, color] of items) {
 						let box;
 						if (kind === 1) {
@@ -830,7 +834,7 @@
 						}
 						box.setAttribute('class', `shell-i shell-k${kind}`);
 						// Lines and icons the loading chin will slide over.
-						if (kind <= 1 && y >= cy + ch && y < cy + ch + 40 && x >= cx && x < cx + cw) {
+						if (kind <= 1 && y + h > chinTop && y < chinTop + 40 && x >= cx && x < cx + cw) {
 							box.classList.add('shell-under-chin');
 						}
 						// Text lines: 55% of the line height, centered, round ends.
@@ -856,6 +860,8 @@
 						return;
 					}
 					input.tabIndex = 0;
+					// The loading chin sits above a composer at the bottom of a chat page.
+					const above = root.classList.contains('shell-chat');
 					if (window.__wscShellPlaceholder) {
 						input.placeholder = window.__wscShellPlaceholder;
 						input.setAttribute('aria-label', window.__wscShellPlaceholder);
@@ -881,7 +887,9 @@
 						const [, x, y, w, h] = composer;
 						document.querySelector('.shell-snap')?.appendChild(status);
 						const below = Math.min(40, innerHeight - y - h);
-						status.style.cssText = `top:${y + h - 40}px;left:${x}px;width:${w}px;height:${40 + below}px`;
+						status.style.cssText = above
+							? `top:${y - 40}px;left:${x}px;width:${w}px`
+							: `top:${y + h - 40}px;left:${x}px;width:${w}px;height:${40 + below}px`;
 					}
 
 					// The chat's saved draft (Chat.svelte, chat-input-<id>).
@@ -923,7 +931,7 @@
 						if (status) {
 							status.style.top = `${status.offsetTop}px`;
 							status.style.bottom = 'auto';
-							below.push(status);
+							if (!above) below.push(status);
 						}
 						grow = () => {
 							input.style.height = '';
@@ -936,6 +944,7 @@
 							box.style.translate = `0 ${-lift}px`;
 							input.style.translate = `0 ${-lift}px`;
 							for (const el of below) el.style.translate = `0 ${extra - lift}px`;
+							if (above && status) status.style.translate = `0 ${-lift}px`;
 						};
 					}
 					input.addEventListener('input', grow);
