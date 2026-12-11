@@ -244,8 +244,58 @@ def unavailable_tool_message(tool_name: str) -> str:
     )
 
 
+# Finish reasons a provider gives a reply its safety filter cut off.
+REFUSAL_FINISH_REASONS = {"content_filter", "refusal"}
+# Phrases in a provider's error that mean its safety filter refused the request.
+REFUSAL_ERROR_MARKERS = (
+    "content_filter",
+    "content filter",
+    "content_policy",
+    "content policy",
+    "content management policy",
+    "safety system",
+    "safety filter",
+    "moderation",
+)
+REPLY_REFUSED_MESSAGE = (
+    "This request hit the model's content safety filter and was refused. "
+    "The filter can keep refusing as the chat goes on, so you may want to "
+    "start a new chat to continue."
+)
+
+
+def is_safety_refusal_text(text) -> bool:
+    text = str(text or "").lower()
+    return any(marker in text for marker in REFUSAL_ERROR_MARKERS)
+
+
+def is_safety_refusal(data) -> bool:
+    """Whether a provider response or stream chunk is a safety-filter refusal:
+    a choice finished by the filter, or an error that names it."""
+    if not isinstance(data, dict):
+        return False
+    for choice in data.get("choices") or []:
+        if not isinstance(choice, dict):
+            continue
+        if (
+            choice.get("finish_reason") in REFUSAL_FINISH_REASONS
+            or choice.get("native_finish_reason") in REFUSAL_FINISH_REASONS
+        ):
+            return True
+    error = data.get("error")
+    if error:
+        return is_safety_refusal_text(
+            json.dumps(error) if isinstance(error, dict) else error
+        )
+    return False
+
+
 def model_call_error_message(e: Exception) -> str:
     """The error a user sees when a model call is refused, e.g. by a usage cap."""
+    if is_safety_refusal_text(getattr(e, "provider_error", "")) or (
+        isinstance(e, HTTPException) and is_safety_refusal_text(e.detail)
+    ):
+        return REPLY_REFUSED_MESSAGE
     if isinstance(e, HTTPException) and isinstance(e.detail, str):
         return e.detail
     if isinstance(e, UsageLimitExceeded):
@@ -1857,8 +1907,12 @@ async def process_chat_response(
     # Non-streaming response
     if not isinstance(response, StreamingResponse):
         if event_emitter:
+            error = None
             if "error" in response:
                 error = response["error"].get("detail", response["error"])
+            if is_safety_refusal(response):
+                error = REPLY_REFUSED_MESSAGE
+            if error:
                 await asyncio.to_thread(
                     Chats.upsert_message_to_chat_by_id_and_message_id,
                     metadata["chat_id"],
@@ -2355,6 +2409,8 @@ async def process_chat_response(
                     "content": content,
                 }
             ]
+            # A model call in this turn ended on a safety-filter refusal.
+            provider_refused = False
 
             # We might want to disable this by default
             DETECT_REASONING = True
@@ -2442,6 +2498,7 @@ async def process_chat_response(
                 async def stream_body_handler(response):
                     nonlocal content
                     nonlocal content_blocks
+                    nonlocal provider_refused
 
                     response_tool_calls = []
                     stream_parse_errors = 0
@@ -2544,6 +2601,9 @@ async def process_chat_response(
                                         await emit_usage(data)
                                         if not choices:
                                             error = data.get("error", {})
+                                            if error and is_safety_refusal(data):
+                                                provider_refused = True
+                                                error = {"content": REPLY_REFUSED_MESSAGE}
                                             if error:
                                                 await heartbeat.mark_activity()
                                                 if emit_pending:
@@ -2558,6 +2618,8 @@ async def process_chat_response(
                                                 )
                                             continue
 
+                                        if is_safety_refusal(data):
+                                            provider_refused = True
                                         delta = choices[0].get("delta", {})
                                         delta_tool_calls = delta.get(
                                             "tool_calls", None
@@ -3446,6 +3508,8 @@ async def process_chat_response(
                     save_final_reply,
                 )
 
+                if provider_refused and not followup_error:
+                    followup_error = REPLY_REFUSED_MESSAGE
                 reply = {"content": final_content, "done": True}
                 if followup_error:
                     reply["error"] = {"content": followup_error}
