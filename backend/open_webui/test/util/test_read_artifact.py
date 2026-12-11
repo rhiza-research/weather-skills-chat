@@ -313,6 +313,24 @@ class ReadArtifactToolTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(len(out), 3)
             self.assertTrue(all(u.startswith("data:image/jpeg;base64,") for u in out[1:]))
 
+    def test_pdf_render_times_out(self):
+        import multiprocessing
+
+        from fpdf import FPDF
+
+        from open_webui.utils import pdf_pages
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "report.pdf"
+            pdf = FPDF()
+            pdf.add_page()
+            pdf.output(str(path))
+            with (
+                patch.object(pdf_pages, "PDF_RENDER_TIMEOUT_S", 0.01),
+                self.assertRaises(multiprocessing.TimeoutError),
+            ):
+                pdf_pages.pdf_page_images(path)
+
     async def test_refuses_directory(self):
         with tempfile.TemporaryDirectory() as tmp:
             artifacts = Path(tmp) / "artifacts"
