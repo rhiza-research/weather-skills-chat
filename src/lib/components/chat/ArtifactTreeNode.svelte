@@ -128,7 +128,9 @@
 	$: navigable = isNavigableDir(node);
 	$: open = expanded.has(node.path);
 	$: pad = `padding-left: ${depth * 0.75 + 0.25}rem`;
-	$: selected = (file?.kind === 'image' || file?.kind === 'html') && selectedImage === file.path;
+	$: selected =
+		(file?.kind === 'image' || file?.kind === 'html' || file?.kind === 'zarr') &&
+		selectedImage === file.path;
 	let row: HTMLElement;
 	$: if (selected) row?.scrollIntoView({ block: 'nearest' });
 </script>
@@ -186,12 +188,18 @@
 		{/if}
 	</div>
 {:else if file?.kind === 'zarr'}
-	<div class="flex flex-col gap-0.5">
+	<div class="flex flex-col gap-0.5 rounded-md {selected ? 'bg-tint' : ''}">
 		<div class="flex items-center justify-between gap-2 text-xs px-1 py-1 rounded-md" style={pad}>
-			<div class="truncate flex items-center gap-1 min-w-0">
+			<!-- Share links have no files route, so no map. -->
+			<button
+				type="button"
+				class="truncate flex items-center gap-1 min-w-0 text-left enabled:hover:underline"
+				disabled={$chatId === $sharedChatId}
+				on:click={() => dispatch('openImage', { path: file.path })}
+			>
 				<span class="truncate" title={node.name}>{node.name}</span>
 				<span class="text-muted shrink-0">zarr</span>
-			</div>
+			</button>
 			<div class="flex items-center gap-0.5 shrink-0">
 				{#if canAskProvenance}
 					<Tooltip content={$i18n.t('Provenance')}>

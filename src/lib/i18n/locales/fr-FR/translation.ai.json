@@ -4560,6 +4560,31 @@
 			"ai_generated": true,
 			"model": "claude-fable-5-2",
 			"translated_at": "2026-12-09T19:09:19Z"
+		},
+		"Could not show this store on a map": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-11T22:48:55Z"
+		},
+		"No map variable in this store": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-11T22:48:55Z"
+		},
+		"Pause": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-11T22:48:55Z"
+		},
+		"Play": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-11T22:48:55Z"
+		},
+		"Playback speed": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-11T22:48:55Z"
 		}
 	}
 }

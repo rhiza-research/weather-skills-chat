@@ -37,12 +37,24 @@
 	import { newChatWithArtifacts } from '$lib/apis/chats';
 	import Spinner from '../common/Spinner.svelte';
 	import ProvenanceView from './ProvenanceView.svelte';
+	import ZarrMap from './ZarrMap.svelte';
 
 	// A share link's frozen files: browse and download only.
 	export let readOnly = false;
 
 	let files: any[] = [];
 	let selectedImage: string | null = null;
+	// A Zarr store open on the map in the top viewer.
+	let zarrPath: string | null = null;
+	let zarrFullscreen = false;
+	// Full screen moves the map to <body>, above the chat's stacking context, without remounting it.
+	const toBody = (node: HTMLElement, on: boolean) => {
+		const [home, anchor] = [node.parentNode!, node.nextSibling];
+		const update = (on: boolean) =>
+			on ? document.body.appendChild(node) : home.insertBefore(node, anchor);
+		update(on);
+		return { update };
+	};
 	let previewUrl: string | null = null;
 	let showImageModal = false;
 	// HTML artifacts (Plotly figures) load straight from the view route in a
@@ -111,6 +123,13 @@
 		selectedImage = path;
 		modalAlt = path;
 		previewModified = fileModified(path);
+		zarrPath = files.find((file) => file?.path === path)?.kind === 'zarr' ? path : null;
+		if (zarrPath) {
+			revokePreview();
+			previewHtmlUrl = '';
+			showImageModal = showHtmlModal = false;
+			return;
+		}
 		if (isHtmlArtifact(path)) {
 			revokePreview();
 			previewHtmlUrl = htmlPreviewUrl(path, previewModified);
@@ -128,6 +147,7 @@
 
 	// Left / right step through the open file's folder of images and plots, in list order.
 	const stepPreview = async (event: KeyboardEvent) => {
+		if (zarrFullscreen && event.key === 'Escape') zarrFullscreen = false;
 		const current = selectedImage;
 		if (!current || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
 		if ((event.target as HTMLElement)?.closest?.('input, textarea, [contenteditable]')) return;
@@ -147,6 +167,8 @@
 
 	const clearPreview = () => {
 		selectedImage = null;
+		zarrPath = null;
+		zarrFullscreen = false;
 		modalAlt = '';
 		showImageModal = false;
 		showHtmlModal = false;
@@ -156,7 +178,11 @@
 	};
 
 	const expandPreview = () => {
-		if (previewHtmlUrl) {
+		if (provenancePath) {
+			provenanceFullscreen = true;
+		} else if (zarrPath) {
+			zarrFullscreen = true;
+		} else if (previewHtmlUrl) {
 			showHtmlModal = true;
 		} else if (previewUrl) {
 			showImageModal = true;
@@ -226,12 +252,12 @@
 			previewModified = modified;
 			if (isHtmlArtifact(selectedImage)) {
 				previewHtmlUrl = htmlPreviewUrl(selectedImage, modified);
-			} else {
+			} else if (!zarrPath) {
 				loadPreview(selectedImage);
 			}
 		}
 	}
-	$: hasPreview = !!previewUrl || !!previewHtmlUrl || !!provenancePath;
+	$: hasPreview = !!previewUrl || !!previewHtmlUrl || !!provenancePath || !!zarrPath;
 
 	// Shared by the preview and file list header bars. mt-2 min-h-9 centres a bar on the chat
 	// navbar's 36px buttons, which start 8px down.
@@ -364,7 +390,7 @@
 						<button
 							type="button"
 							class={barButton}
-							on:click={() => (provenancePath ? (provenanceFullscreen = true) : expandPreview())}
+							on:click={expandPreview}
 							aria-label={$i18n.t('Expand image')}
 						>
 							<ArrowsPointingOut className="size-4" strokeWidth="2" />
@@ -400,6 +426,32 @@
 							<Spinner className="size-3" />
 						</div>
 					{/if}
+				</div>
+			{:else if zarrPath && $chatId}
+				<div
+					use:toBody={zarrFullscreen}
+					class={zarrFullscreen
+						? 'fixed inset-0 z-[9999] flex flex-col bg-page text-strong px-4 pb-4'
+						: 'flex-1 min-h-0 w-full flex flex-col px-2 pb-2'}
+				>
+					{#if zarrFullscreen}
+						<div class="flex items-center justify-between gap-2 h-12 shrink-0">
+							<div class="text-sm body truncate min-w-0">{zarrPath}</div>
+							<button
+								type="button"
+								class="p-1 rounded-md muted hover:text-gray-800 dark:hover:text-gray-200 hover:bg-tint"
+								aria-label={$i18n.t('Close')}
+								on:click={() => (zarrFullscreen = false)}
+							>
+								<XMark className="size-4" />
+							</button>
+						</div>
+					{/if}
+					<div class="flex-1 min-h-0">
+						{#key `${zarrPath}:${previewModified}`}
+							<ZarrMap chatId={$chatId} path={zarrPath} />
+						{/key}
+					</div>
 				</div>
 			{:else if previewHtmlUrl}
 				<div
