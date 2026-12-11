@@ -14,12 +14,14 @@
 	const COLORMAP = ['#deebf7', '#c6dbef', '#9ecae1', '#6baed6', '#4292c6', '#2171b5', '#08519c', '#6a51a3', '#ae017e', '#f768a1'];
 	const SPATIAL = /^(lat|lon|latitude|longitude|x|y)$/;
 	const MS = { seconds: 1e3, minutes: 6e4, hours: 36e5, days: 864e5, nanoseconds: 1e-6, microseconds: 1e-3, milliseconds: 1 };
+	const SPEEDS = [0.5, 1, 2, 4];
 
 	let container: HTMLDivElement;
-	let map: any, layer: any, zarr: any, root: any;
+	let map: any, layer: any, ZarrLayerClass: any, zarr: any, store: any, root: any;
+	let version: 2 | 3;
 	// Data reads run while the basemap loads; only adding the layer waits for it.
 	let loaded: Promise<unknown>;
-	let meta: Record<string, any> = {};
+	let arrays: Record<string, any> = {};
 	let variables: string[] = [];
 	let variable = '';
 	let dims: { name: string; labels: string[] }[] = [];
@@ -30,22 +32,67 @@
 	let hover = '';
 	let error = '';
 	let loading = true;
+	let speed = 1;
+	let playing = false;
+	let timer: ReturnType<typeof setTimeout>;
+	let player: ReturnType<typeof setInterval>;
 
 	const iconButton = 'p-1 rounded-md muted hover:text-gray-800 dark:hover:text-gray-200 hover:bg-tint';
 	const headers = () => ({ Authorization: `Bearer ${localStorage.token}` });
 
 	// CF times ("days since 2026-01-01") as dates, other coordinates as numbers with their units.
-	const labelsFor = (values: ArrayLike<number | bigint>, attrs: Record<string, any> = {}) => {
+	const labelsFor = (values: number[], attrs: Record<string, any> = {}) => {
 		const [, unit, since] = /^(\w+?)s?(?: since (.+))?$/.exec(attrs.units ?? '') ?? [];
 		const scale = MS[`${unit}s` as keyof typeof MS];
-		return Array.from(values, (v) => {
-			const n = Number(v);
+		return values.map((n) => {
 			if (scale && since) {
 				const base = Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(since) ? since : `${since.replace(' ', 'T')}Z`);
 				return new Date(base + n * scale).toISOString().slice(0, 16).replace('T', ' ');
 			}
 			return attrs.units ? `${n} ${attrs.units}` : String(n);
 		});
+	};
+
+	// One store for this view and the layer, so the consolidated metadata (v3 or v2) is read once.
+	const openStore = async () => {
+		store = await zarr.extendStore(
+			new zarr.FetchStore(artifactFileUrl(chatId, path), { overrides: { headers: headers() } }),
+			(s: any) => zarr.withMaybeConsolidatedMetadata(s, { format: ['v3', 'v2'] }),
+			zarr.withRangeCoalescing
+		);
+		// Pin the format, so nothing after this probes for the other one.
+		const group = (v: 2 | 3) =>
+			zarr.open[`v${v}`](zarr.root(store), { kind: 'group' }).then((g: any) => ((version = v), g));
+		const { multiscales } = (await group(3).catch(() => group(2))).attrs;
+		// A multiscale store (zarr-conventions or ndpyramid) is read at its finest level; the layer picks levels.
+		const level = multiscales?.layout?.[0]?.asset ?? multiscales?.[0]?.datasets?.[0]?.path;
+		root = level ? zarr.root(store).resolve(level) : zarr.root(store);
+		const names = arraysIn(root.path.replace(/\/$/, ''));
+		// Arrays zarrita cannot read, such as strings, are left out.
+		const opened = await Promise.all(
+			names.map((n) => zarr.open[`v${version}`](root.resolve(n), { kind: 'array' }).catch(() => null))
+		);
+		arrays = Object.fromEntries(names.map((n, i) => [n, opened[i]]).filter(([, a]) => a));
+	};
+
+	// Names of the arrays directly in a group, from the consolidated listing (none without one).
+	const arraysIn = (dir: string): string[] =>
+		(store.contents?.() ?? [])
+			.filter((c: any) => c.kind === 'array')
+			.map((c: any) => `/${c.path}`.replace(/^\/+/, '/'))
+			.filter((p: string) => p.slice(0, p.lastIndexOf('/')) === dir)
+			.map((p: string) => p.slice(dir.length + 1));
+
+	const isMap = (name: string) =>
+		(arrays[name].dimensionNames ?? []).filter((d: string) => SPATIAL.test(d)).length === 2;
+	const dimOf = (re: RegExp): string => arrays[variable].dimensionNames.find((d: string) => re.test(d));
+	const values = async (name: string): Promise<number[]> => Array.from((await zarr.get(arrays[name])).data, Number);
+
+	// [west, south, east, north]. 0–360 longitudes shift to centre on the data the way MapLibre wraps it.
+	const boundsOf = (lat: number[], lon: number[]) => {
+		const west = Math.min(...lon), east = Math.max(...lon);
+		const shift = east > 180 && west >= 0 && east - west < 180 ? -360 : 0;
+		return [west + shift, Math.min(...lat), east + shift, Math.max(...lat)];
 	};
 
 	const selector = () =>
@@ -70,14 +117,14 @@
 
 	const showVariable = async () => {
 		loading = true;
-		const attrs = meta[variable];
-		units = attrs.attributes?.units ?? '';
+		const arr = arrays[variable];
+		units = arr.attrs.units ?? '';
 		dims = [];
-		for (const name of attrs.dimension_names.filter((d: string) => !SPATIAL.test(d))) {
-			const coord = meta[name]
-				? (await zarr.get(await zarr.open.v3(root.resolve(name), { kind: 'array' }))).data
-				: Array.from({ length: attrs.shape[attrs.dimension_names.indexOf(name)] }, (_, i) => i);
-			dims.push({ name, labels: labelsFor(coord, meta[name]?.attributes) });
+		for (const name of arr.dimensionNames.filter((d: string) => !SPATIAL.test(d))) {
+			const coord = arrays[name]
+				? await values(name)
+				: Array.from({ length: arr.shape[arr.dimensionNames.indexOf(name)] }, (_, i) => i);
+			dims.push({ name, labels: labelsFor(coord, arrays[name]?.attrs) });
 			index[name] ??= 0;
 		}
 		const band = variable.replace(/[^A-Za-z0-9_]/g, '_');
@@ -85,9 +132,8 @@
 		if (layer) map.removeLayer(layer.id);
 		layer = new ZarrLayerClass({
 			id: `zarr-${Date.now()}`,
-			source: artifactFileUrl(chatId, path),
-			zarrVersion: 3,
-			transformRequest: (url: string) => ({ url, headers: headers() }),
+			store,
+			zarrVersion: version,
 			variable,
 			colormap: COLORMAP,
 			clim,
@@ -109,8 +155,13 @@
 		layer.setOpacity(0.85);
 	};
 
-	let ZarrLayerClass: any;
-	let timer: ReturnType<typeof setTimeout>;
+	const showHover = async (e: any) => {
+		const { lng, lat } = e.lngLat;
+		const r = await layer?.queryData({ type: 'Point', coordinates: [lng, lat] }).catch(() => null);
+		const v = r?.[variable]?.[0];
+		hover = v == null ? '' : `${lat.toFixed(2)}, ${lng.toFixed(2)}: ${+v.toPrecision(4)} ${units}`;
+	};
+
 	const setIndex = (name: string, value: number) => {
 		index[name] = value;
 		clearTimeout(timer);
@@ -118,10 +169,6 @@
 	};
 
 	// Playback steps the first slider and loops at its end.
-	const SPEEDS = [0.5, 1, 2, 4];
-	let speed = 1;
-	let playing = false;
-	let player: ReturnType<typeof setInterval>;
 	const played = () => dims.find((d) => d.labels.length > 1);
 	const restart = () => {
 		clearInterval(player);
@@ -130,6 +177,14 @@
 				const d = played();
 				if (d) setIndex(d.name, (index[d.name] + 1) % d.labels.length);
 			}, 600 / speed);
+	};
+	const togglePlay = () => {
+		playing = !playing;
+		restart();
+	};
+	const nextSpeed = () => {
+		speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length];
+		restart();
 	};
 
 	onMount(async () => {
@@ -145,45 +200,16 @@
 			maplibre.setWorkerUrl(worker.default);
 			ZarrLayerClass = zarrLayer.ZarrLayer;
 			zarr = zarrita;
-			const url = artifactFileUrl(chatId, path);
-			root = zarr.root(new zarr.FetchStore(url, { overrides: { headers: headers() } }));
-			const res = await fetch(`${url}/zarr.json`, { headers: headers() });
-			if (!res.ok) throw new Error(`${res.status}`);
-			const rootMeta = await res.json();
-			meta = rootMeta.consolidated_metadata?.metadata ?? {};
-			// A multiscale store: read names and coordinates from its finest level; the layer picks levels.
-			const level = rootMeta.attributes?.multiscales?.layout?.[0]?.asset;
-			if (level) {
-				root = root.resolve(level);
-				meta = Object.fromEntries(
-					Object.entries(meta)
-						.filter(([k]) => k.startsWith(`${level}/`))
-						.map(([k, v]) => [k.slice(level.length + 1), v])
-				);
-			}
-			variables = Object.keys(meta).filter((k) => {
-				const d = meta[k].dimension_names ?? [];
-				return meta[k].node_type === 'array' && d.filter((n: string) => SPATIAL.test(n)).length === 2;
-			});
+			await openStore();
+			variables = Object.keys(arrays).filter(isMap);
 			if (!variables.length) throw new Error($i18n.t('No map variable in this store'));
 			variable = variables[0];
 			// TODO(zarr-map): self-host a basemap before this ships; MapLibre's demo tiles are for local demos.
 			map = new maplibre.Map({ container, style: 'https://demotiles.maplibre.org/style.json', attributionControl: { compact: true } });
-			map.on('mousemove', async (e: any) => {
-				const r = await layer?.queryData({ type: 'Point', coordinates: [e.lngLat.lng, e.lngLat.lat] }).catch(() => null);
-				const v = r?.[variable]?.[0];
-				hover = v == null ? '' : `${e.lngLat.lat.toFixed(2)}, ${e.lngLat.lng.toFixed(2)}: ${+v.toPrecision(4)} ${units}`;
-			});
+			map.on('mousemove', showHover);
 			loaded = new Promise((r) => map.on('load', r));
-			const lat = meta[variable].dimension_names.find((d: string) => /^(lat|latitude|y)$/.test(d));
-			const lon = meta[variable].dimension_names.find((d: string) => /^(lon|longitude|x)$/.test(d));
-			const [la, lo] = await Promise.all(
-				[lat, lon].map(async (d) => Array.from((await zarr.get(await zarr.open.v3(root.resolve(d), { kind: 'array' }))).data as ArrayLike<number>, Number))
-			);
-			const west = Math.min(...lo), east = Math.max(...lo);
-			// 0–360 longitudes: centre on the data the way MapLibre wraps it.
-			const shift = east > 180 && west >= 0 && east - west < 180 ? -360 : 0;
-			bbox = [west + shift, Math.min(...la), east + shift, Math.max(...la)];
+			const [lat, lon] = await Promise.all([dimOf(/^(lat|latitude|y)$/), dimOf(/^(lon|longitude|x)$/)].map(values));
+			bbox = boundsOf(lat, lon);
 			map.fitBounds([bbox.slice(0, 2), bbox.slice(2)], { padding: 20, duration: 0 });
 			await showVariable();
 		} catch (e) {
@@ -225,7 +251,7 @@
 								type="button"
 								class="shrink-0 {iconButton}"
 								aria-label={playing ? $i18n.t('Pause') : $i18n.t('Play')}
-								on:click={() => ((playing = !playing), restart())}
+								on:click={togglePlay}
 							>
 								<svelte:component this={playing ? Pause : Play} className="size-3.5" strokeWidth="2" />
 							</button>
@@ -245,7 +271,7 @@
 								type="button"
 								class="shrink-0 w-8 tabular-nums {iconButton}"
 								aria-label={$i18n.t('Playback speed')}
-								on:click={() => ((speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]), restart())}
+								on:click={nextSpeed}
 							>
 								{speed}×
 							</button>
