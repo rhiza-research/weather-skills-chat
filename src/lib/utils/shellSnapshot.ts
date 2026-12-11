@@ -1,6 +1,5 @@
-// Records where the app's stable chrome sits (sidebar, top bar, composer) as plain boxes, so
-// the boot HTML can draw the next load's placeholder in exactly those places. Only geometry
-// is stored, never text. The reader is the inline boot script in src/app.html.
+// Records where the app's chrome sits as plain boxes (geometry only, never text), so the boot
+// script in src/app.html draws the next load's placeholder there.
 
 export const SHELL_SNAPSHOT_KEY = 'wsc-shell-v1';
 
@@ -81,6 +80,8 @@ const collect = (root: Element | null, items: Item[], seen: Set<string>, maxY = 
 	if ((root as HTMLElement).dataset?.tour === 'composer') push(2, root.getBoundingClientRect());
 	for (let node = walker.nextNode(); node && items.length < MAX_ITEMS; node = walker.nextNode()) {
 		if (node.nodeType === Node.TEXT_NODE) {
+			// The composer's text is the user's; the placeholder draws a real field there.
+			if (node.parentElement?.closest('#chat-input')) continue;
 			current = node.parentElement;
 			range.selectNodeContents(node);
 			for (const rect of range.getClientRects()) push(0, rect);
@@ -94,13 +95,10 @@ const collect = (root: Element | null, items: Item[], seen: Set<string>, maxY = 
 			if (rect.width <= 64 && rect.height <= 64) push(1, rect);
 		} else if ((el as HTMLElement).dataset?.tour === 'composer') {
 			push(2, el.getBoundingClientRect());
+		} else if (el.id === 'chat-input' || el.closest('#chat-input')) {
+			// Drawn as a real field.
 		} else if ((tag === 'INPUT' || tag === 'TEXTAREA') && !(el as HTMLInputElement).value) {
 			placeholderLine(el as HTMLInputElement, push);
-		}
-		// The rich editor shows its placeholder through CSS, so read it from the attribute.
-		const editorPlaceholder = el.getAttribute('data-placeholder');
-		if (editorPlaceholder && el.classList.contains('is-editor-empty')) {
-			placeholderLine(el as HTMLElement, push, editorPlaceholder);
 		}
 	}
 };
@@ -119,11 +117,8 @@ const paintedBackground = (rect: DOMRect) => {
 let canvas: HTMLCanvasElement | null = null;
 
 /** A text line as wide as a field's placeholder, which is not a text node. */
-const placeholderLine = (
-	el: HTMLElement,
-	push: (kind: Item[0], rect: DOMRect) => void,
-	text = (el as HTMLInputElement).placeholder
-) => {
+const placeholderLine = (el: HTMLInputElement, push: (kind: Item[0], rect: DOMRect) => void) => {
+	const text = el.placeholder;
 	if (!text) return;
 	const style = getComputedStyle(el);
 	canvas ??= document.createElement('canvas');
@@ -174,6 +169,22 @@ const snapshot = () => {
 	} catch {
 		stored = {};
 	}
+	// Where the composer's text starts, for the placeholder's field.
+	const field = document.getElementById('chat-input');
+	const fieldRect = field?.getBoundingClientRect();
+	const input =
+		fieldRect && fieldRect.width > 0 && kind !== 'page'
+			? [
+					px(fieldRect.left),
+					px(fieldRect.top),
+					px(fieldRect.width),
+					px(Math.max(fieldRect.height, 28))
+				]
+			: undefined;
+	// Both the stand-in and the editor label themselves with the placeholder.
+	const placeholder =
+		field?.getAttribute('placeholder') || field?.getAttribute('aria-label') || undefined;
+
 	const theme = localStorage.theme ?? 'system';
 	// A different window size or theme invalidates every route's snapshot.
 	if (stored.w !== innerWidth || stored.h !== innerHeight || stored.theme !== theme) stored = {};
@@ -182,7 +193,8 @@ const snapshot = () => {
 		w: innerWidth,
 		h: innerHeight,
 		theme,
-		[kind]: { sidebar: sidebarOpen, items }
+		...(placeholder ? { placeholder } : {}),
+		[kind]: { sidebar: sidebarOpen, items, input }
 	};
 	try {
 		localStorage.setItem(SHELL_SNAPSHOT_KEY, JSON.stringify(stored));

@@ -46,6 +46,8 @@ export const revealApp = () => {
 		.then(() => nextPaint())
 		.then(() => nextPaint())
 		.then(() => {
+			// The composer takes over anything typed into the placeholder's field.
+			window.dispatchEvent(new Event('wsc:reveal'));
 			fadeOut(() => {
 				document.getElementById('splash-screen')?.remove();
 				document.documentElement.classList.remove(
