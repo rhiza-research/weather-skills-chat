@@ -355,6 +355,18 @@ class ArtifactRoutesTest(unittest.TestCase):
             sorted(p.name for p in store.iterdir()), [".zattrs", "tp", "zarr.json"]
         )
 
+    def test_any_zip_is_unpacked_and_a_file_only_named_zip_is_refused(self):
+        res = self.upload("stations.zip", self.zipped({"a.csv": "1", "sub/b.csv": "2"}))
+        self.assertEqual(res.json(), {"path": "stations"})
+        self.assertEqual((self.artifacts / CHAT / "stations" / "sub" / "b.csv").read_text(), "2")
+        res = self.upload("Bundle.ZIP", self.zipped({"maps/m.csv": "3"}))
+        self.assertEqual(res.json(), {"path": "maps"})
+        before = self.chat_root_names()
+        res = self.upload("report.zip", b"%PDF-1.7 a PDF renamed to .zip")
+        self.assertEqual(res.status_code, 400)
+        self.assertIn("could not be unpacked", res.text)
+        self.assertEqual(self.chat_root_names(), before)
+
     def test_a_refused_zip_leaves_nothing_behind(self):
         before = self.chat_root_names()
         link = zipfile.ZipInfo("k.zarr/link")

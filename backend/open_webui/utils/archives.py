@@ -1,8 +1,8 @@
 """Uploaded archives the chat unpacks into a folder instead of keeping as one file.
 
-Only ``.zarr.zip`` is unpacked today. To unpack another kind, add an
-``ArchiveKind`` to ``UNPACKED_ARCHIVES`` (with a member reader for a new
-format, e.g. tar) and drop it from ``isUnsupportedArchive`` in
+Every ``.zip`` is unpacked. To unpack another format, e.g. tar, add an
+``ArchiveKind`` with its member reader to ``UNPACKED_ARCHIVES`` and drop it
+from ``isUnsupportedArchive`` in
 ``src/lib/utils/index.ts``.
 """
 
@@ -65,7 +65,7 @@ class ArchiveKind:
     members: Callable[[BinaryIO], Iterator[Member]]
 
 
-UNPACKED_ARCHIVES = (ArchiveKind(".zarr.zip", ".zip", _zip_members),)
+UNPACKED_ARCHIVES = (ArchiveKind(".zip", ".zip", _zip_members),)
 
 
 def unpacked_kind(filename: str) -> Optional[ArchiveKind]:
