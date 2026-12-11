@@ -185,8 +185,9 @@
 		return lines;
 	};
 
-	// A schedule set or changed here runs in this browser's time zone.
-	$: timezone = task && form.cron === task.cron ? (task.timezone ?? null) : getUserTimezone();
+	// A new task runs in this browser's time zone; a task without one runs in UTC.
+	let timezone = task ? task.timezone || 'UTC' : getUserTimezone();
+	const timezones = [...new Set([timezone, 'UTC', ...Intl.supportedValuesOf('timeZone')])];
 
 	const save = async () => {
 		saving = true;
@@ -264,7 +265,19 @@
 	</label>
 
 	<div class="flex flex-col gap-1 w-full max-w-sm">
-		<span class="text-xs font-medium text-muted">{$i18n.t('Schedule')}</span>
+		<div class="flex items-center justify-between gap-2">
+			<span class="text-xs font-medium text-muted">{$i18n.t('Schedule')}</span>
+			<select
+				class="max-w-48 bg-transparent pr-5 text-right text-xs text-muted outline-hidden cursor-pointer hover:text-gray-800 dark:hover:text-gray-100"
+				aria-label={$i18n.t('Time zone')}
+				bind:value={timezone}
+				disabled={!canManage}
+			>
+				{#each timezones as tz}
+					<option value={tz}>{tz.replaceAll('_', ' ')}</option>
+				{/each}
+			</select>
+		</div>
 		{#if editingSchedule}
 			<input
 				class="field"
