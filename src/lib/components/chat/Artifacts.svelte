@@ -178,7 +178,11 @@
 	};
 
 	const expandPreview = () => {
-		if (previewHtmlUrl) {
+		if (provenancePath) {
+			provenanceFullscreen = true;
+		} else if (zarrPath) {
+			zarrFullscreen = true;
+		} else if (previewHtmlUrl) {
 			showHtmlModal = true;
 		} else if (previewUrl) {
 			showImageModal = true;
@@ -386,12 +390,7 @@
 						<button
 							type="button"
 							class={barButton}
-							on:click={() =>
-								provenancePath
-									? (provenanceFullscreen = true)
-									: zarrPath
-										? (zarrFullscreen = true)
-										: expandPreview()}
+							on:click={expandPreview}
 							aria-label={$i18n.t('Expand image')}
 						>
 							<ArrowsPointingOut className="size-4" strokeWidth="2" />
