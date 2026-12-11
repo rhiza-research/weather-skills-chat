@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -42,7 +43,7 @@ class ReadArtifactImageUrlsTest(unittest.TestCase):
             }
         ]
         self.assertEqual(
-            read_artifact_image_urls(blocks), ["data:image/png;base64,read"]
+            read_artifact_image_urls(blocks), [(None, "data:image/png;base64,read")]
         )
 
     def test_appends_image_after_tool_results(self):
@@ -83,6 +84,27 @@ class ReadArtifactImageUrlsTest(unittest.TestCase):
             content[1],
             {"type": "image_url", "image_url": {"url": "data:image/png;base64,abc"}},
         )
+
+    def test_labels_each_files_images_with_its_path(self):
+        def call(call_id, path):
+            arguments = json.dumps({"path": path})
+            function = {"name": "read_artifact", "arguments": arguments}
+            return {"id": call_id, "function": function}
+
+        a1, a2, b1 = (f"data:image/jpeg;base64,{n}" for n in ("a1", "a2", "b1"))
+        blocks = [
+            {
+                "type": "tool_calls",
+                "content": [call("c1", "a.pdf"), call("c2", "b.pdf")],
+                "results": [
+                    {"tool_call_id": "c1", "files": [a1, a2]},
+                    {"tool_call_id": "c2", "files": [b1]},
+                ],
+            }
+        ]
+        content = attach_read_artifact_images([], blocks)[-1]["content"]
+        shown = [p.get("text") or p["image_url"]["url"] for p in content[1:]]
+        self.assertEqual(shown, ["`a.pdf`:", a1, a2, "`b.pdf`:", b1])
 
     def test_does_not_replay_image_after_later_tool_wave(self):
         messages = [
