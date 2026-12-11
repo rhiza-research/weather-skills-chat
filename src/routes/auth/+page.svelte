@@ -45,8 +45,11 @@
 			const redirectPath = querystringValue('redirect') || sessionStorage.authRedirect || '/';
 			sessionStorage.removeItem('authRedirect');
 			// A full load opens from the service worker's cached page with the app's layout and
-			// early requests, which a client-side goto() skips.
-			window.location.assign(redirectPath);
+			// early requests, which a client-side goto() skips. Only to this site.
+			const target = new URL(redirectPath, window.location.origin);
+			window.location.assign(
+				target.origin === window.location.origin ? target.pathname + target.search + target.hash : '/'
+			);
 		}
 	};
 
