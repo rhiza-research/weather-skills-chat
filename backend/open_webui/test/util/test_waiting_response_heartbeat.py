@@ -1,6 +1,6 @@
 import asyncio
 import unittest
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 
 from open_webui.utils.middleware import (
     WAITING_RESPONSE_ACTION,
@@ -31,6 +31,17 @@ class WaitingResponseHeartbeatTest(unittest.IsolatedAsyncioTestCase):
         count = emitter.await_count
         await heartbeat.stop(clear=True)
         self.assertEqual(emitter.await_count, count)
+
+    async def test_says_whether_the_prompt_should_be_cached(self):
+        emitter = AsyncMock()
+        heartbeat = WaitingResponseHeartbeat(emitter, "chat-1", "opus")
+        with patch(
+            "open_webui.utils.cache_keepalive.is_warm", return_value=True
+        ) as is_warm:
+            await heartbeat.start()
+        is_warm.assert_called_once_with("chat-1", "opus")
+        self.assertTrue(emitter.await_args.args[0]["data"]["cached"])
+        await heartbeat.stop(clear=True)
 
     async def test_heartbeat_ticks_while_waiting(self):
         emitter = AsyncMock()

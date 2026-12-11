@@ -4,7 +4,8 @@ import {
 	compactionRunning,
 	compactionStep,
 	contextShown,
-	runningCompaction
+	runningCompaction,
+	slowWaitSeconds
 } from './compaction';
 
 const history = (reply: any, current: any = {}) => ({
@@ -82,5 +83,14 @@ describe('contextShown', () => {
 
 	it('is null without usage', () => {
 		expect(contextShown(history({}))).toBeNull();
+	});
+});
+
+describe('slowWaitSeconds', () => {
+	it('waits half as long when the prompt should be cached', () => {
+		expect(slowWaitSeconds(0)).toBe(15);
+		expect(slowWaitSeconds(0, true)).toBe(7.5);
+		expect(slowWaitSeconds(500_000)).toBe(37.5);
+		expect(slowWaitSeconds(500_000, true)).toBe(18.75);
 	});
 });

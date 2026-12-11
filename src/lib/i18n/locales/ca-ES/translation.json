@@ -320,6 +320,7 @@
 	"ComfyUI Workflow Nodes": "Nodes del flux de treball de ComfyUI",
 	"Comma-separated list of endpoint paths API keys may call. Leave empty to allow all.": "",
 	"Command": "Comanda",
+	"Compact and retry": "",
 	"Compact now": "",
 	"Compacting conversation": "",
 	"Compacting…": "",
@@ -1672,6 +1673,7 @@
 	"You're now logged in.": "Ara estàs connectat.",
 	"Your entire contribution will go directly to the plugin developer. However, the chosen funding platform might have its own fees.": "",
 	"Your request is emailed to the admins who can raise this limit.": "",
+	"Your request is taking longer than expected ({{SECONDS}}s)…": "",
 	"Your usage": "",
 	"Youtube Language": "Idioma de YouTube",
 	"Youtube Proxy URL": ""

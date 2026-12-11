@@ -12,6 +12,7 @@ import asyncio
 import logging
 import os
 import time
+from typing import Optional
 
 from open_webui.env import SRC_LOG_LEVELS
 from open_webui.tasks import list_task_ids_by_chat_id
@@ -68,6 +69,12 @@ def warm_call(chat_id: str, margin_s: float = 15):
     if entry is None or time.monotonic() - entry[1] > CACHE_TTL_S - margin_s:
         return None
     return entry[0]
+
+
+def is_warm(chat_id: Optional[str], model_id: Optional[str]) -> bool:
+    """Whether the chat's next call to model_id should read its prompt cache."""
+    call = warm_call(chat_id) if chat_id else None
+    return call is not None and (call.reply_usage or {}).get("model_id") == model_id
 
 
 async def _run(chat_id: str, send, idle_count: int) -> None:

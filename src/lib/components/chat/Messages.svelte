@@ -34,6 +34,8 @@
 	export let sendPrompt: Function;
 	export let continueResponse: Function;
 	export let regenerateResponse: Function;
+	export let stopResponse: Function | null = null;
+	export let compactAndRetry: Function | null = null;
 	export let mergeResponses: Function;
 
 	export let chatActionHandler: Function;
@@ -485,6 +487,8 @@
 							{saveMessage}
 							{submitMessage}
 							{regenerateResponse}
+							{stopResponse}
+							{compactAndRetry}
 							{continueResponse}
 							{mergeResponses}
 							{addMessages}
