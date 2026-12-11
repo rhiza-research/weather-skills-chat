@@ -93,12 +93,39 @@ def _sandbox_prepared(root: Path) -> bool:
     )
 
 
+# A chat's workspace is set when the chat is created and cleared only when the
+# workspace is deleted, which empties this cache here. Another process keeps
+# resolving that workspace's chats to its folder for up to this long.
+SANDBOX_DIRNAME_TTL = 60.0
+SANDBOX_DIRNAME_MAX = 10_000
+_sandbox_dirnames: dict[str, tuple[str, float]] = {}
+
+
+def sandbox_dirname(chat_id: str) -> str:
+    """The folder in ARTIFACTS_DIR that holds a chat's files: its workspace's
+    when the chat is attached to one, else its own. A workspace's id, a share
+    link's, or any id that is not a chat's names its own folder. One indexed
+    read, cached."""
+    chat_id = str(chat_id)
+    now = time.monotonic()
+    cached = _sandbox_dirnames.get(chat_id)
+    if cached and cached[1] > now:
+        return cached[0]
+    from open_webui.models.chats import Chats
+
+    dirname = Chats.get_workspace_id(chat_id) or chat_id
+    if len(_sandbox_dirnames) >= SANDBOX_DIRNAME_MAX:
+        _sandbox_dirnames.clear()  # atomic, unlike evicting while other threads insert
+    _sandbox_dirnames[chat_id] = (dirname, now + SANDBOX_DIRNAME_TTL)
+    return dirname
+
+
 def chat_sandbox(chat_id: str) -> Path:
     t0 = time.perf_counter()
     chat_id = str(chat_id)
     if not chat_id or "/" in chat_id or "\\" in chat_id or chat_id in (".", ".."):
         raise ValueError("Invalid chat id")
-    root = _artifacts_root(ARTIFACTS_DIR) / chat_id
+    root = _artifacts_root(ARTIFACTS_DIR) / sandbox_dirname(chat_id)
     prepared = _sandbox_prepared(root)
     if not prepared:
         make_sandbox_dir(root, root)
@@ -1004,7 +1031,7 @@ def copy_sandbox(src_chat_id: str, dest_chat_id: str) -> None:
     started = time.time()
     deadline = time.monotonic() + COPY_TIMEOUT_SECONDS
     artifacts_root = _artifacts_root(ARTIFACTS_DIR)
-    src = (artifacts_root / str(src_chat_id)).resolve()
+    src = (artifacts_root / sandbox_dirname(src_chat_id)).resolve()
     dest = chat_sandbox(str(dest_chat_id))
     if src == dest or not src.is_dir() or artifacts_root not in src.parents:
         return
@@ -1089,9 +1116,82 @@ def artifact_carryover_note(chat_id: str, source_title: str) -> str:
     return "\n".join(lines)
 
 
+# Top-level names a workspace note lists before it says how many more there are.
+WORKSPACE_NOTE_TOP_LEVEL = 30
+
+
+def _plural(count: int, noun: str) -> str:
+    return f"{count} {noun}{'' if count == 1 else 's'}"
+
+
+def _size(count: float) -> str:
+    for unit in ("bytes", "KB", "MB", "GB"):
+        if count < 1000 or unit == "GB":
+            return f"{count:.0f} {unit}" if unit == "bytes" else f"{count:.1f} {unit}"
+        count /= 1000
+
+
+def workspace_note(workspace_id: str, name: str, copied: bool = False) -> str:
+    """Tell the model its chat works in a workspace, or (copied) started with a
+    copy of one, with counts of what the workspace holds. Blocks on JuiceFS."""
+    entries = [
+        e
+        for e in list_artifacts(workspace_id, provenance=False)
+        if e["path"] != INTERMEDIATE_RESULTS_DIRNAME
+        and not e["path"].startswith(INTERMEDIATE_RESULTS_DIRNAME + "/")
+    ]
+    if copied:
+        intro = (
+            f'This chat has been started with a copy of the workspace "{name}". '
+            "Changes here do not reach the workspace."
+        )
+    else:
+        intro = (
+            f'This chat works in the persistent workspace "{name}". The '
+            "workspace's files are this chat's files: they are kept after this "
+            "chat ends and are shared with the workspace's other chats and "
+            "scheduled tasks."
+        )
+    files = [e for e in entries if e["kind"] != "directory"]
+    if not files:
+        return f"{intro} The workspace had no files when this chat started."
+    kinds = [
+        _plural(count, noun)
+        for count, noun in (
+            (sum(e["kind"] == "zarr" for e in files), "Zarr store"),
+            (sum(e["kind"] == "image" for e in files), "image"),
+            (sum(e["kind"] == "html" for e in files), "HTML page"),
+            (sum(e["kind"] == "file" for e in files), "other file"),
+        )
+        if count
+    ]
+    # Nothing to break down when every file is a plain one.
+    breakdown = f" ({', '.join(kinds)})" if len(kinds) > 1 or "other" not in kinds[0] else ""
+    folders = len(entries) - len(files)
+    size = sum(e["size"] or 0 for e in files)
+    top = [
+        f"`{e['path']}{'/' if e['kind'] == 'directory' else ''}`"
+        for e in entries
+        if "/" not in e["path"]
+    ]
+    more = len(top) - WORKSPACE_NOTE_TOP_LEVEL
+    listed = ", ".join(top[:WORKSPACE_NOTE_TOP_LEVEL]) + (
+        f" and {more} more" if more > 0 else ""
+    )
+    return (
+        f"{intro} When this chat started the workspace held "
+        f"{_plural(len(files), 'file')}{breakdown} in "
+        f"{_plural(folders, 'folder')}, {_size(size)} outside Zarr stores. "
+        f"At the top level: {listed}. List and explore the artifact directory "
+        "with list_artifacts before downloading anything again."
+    )
+
+
 def delete_sandbox(chat_id: str) -> bool:
-    """Move a chat's files to the trash at once; True when they are gone.
-    empty_trash deletes them for good after TRASH_DAYS."""
+    """Move a chat's own folder, or a workspace's, to the trash at once; True
+    when it is gone. A chat attached to a workspace has no folder of its own,
+    so deleting it leaves the workspace's files. empty_trash deletes them for
+    good after TRASH_DAYS."""
     root = (ARTIFACTS_DIR / chat_id).resolve()
     if root.exists() and ARTIFACTS_DIR.resolve() in root.parents:
         trash = ARTIFACTS_DIR.resolve() / TRASH_DIRNAME

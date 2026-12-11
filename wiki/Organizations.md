@@ -67,6 +67,7 @@ Chats, scheduled tasks, and preferences are either private or shared with the or
 - Any member can pin a chat shared with them with **Pin** in its **…** menu in the sidebar, which also lists it under Pinned in **Shared with me**. The chat stays in its folder or in the chat list as well. Dragging a chat onto Pinned also pins it, and dragging it out of Pinned unpins it and moves it where it is dropped. Pinning is per user: it does not pin the chat for the owner or for other members, and it does not change the chat.
 - When the owner stops sharing a chat with someone, it leaves that person's chat list, including their Pinned list, and they can no longer open it. Turning off **Everyone in** the organization leaves the chat shared with the members picked by name.
 - Someone removed from the organization loses the chats shared with them by name, and does not get them back if they are added again.
+- A workspace is shared with named members or with everyone in the organization, each to read its files, to write to it as well, or to manage its sharing too. See [[Workspaces]].
 - Cloning a chat makes a private copy for the person who cloned it, in the same organization. Cloning from a share link puts the private copy in the organization the person is working in. Starting a new chat with a chat's files works the same way; see [[Chat Artifacts]].
 - A chat's owner who belongs to more than one organization can choose **Clone chat to another organization** from the same menu, for a private or a shared chat. They pick one of their other organizations; a private copy of the chat, with its files, is made there for them, and the app switches to that organization with the copy open. Members cannot clone someone else's chat into another organization.
 - Each section has its own folders, and they are the user's alone: nobody else sees them or what is filed in them. A user's own chats go in **My chats** folders, and other people's chats in **Shared with me** folders. Filing a chat someone else owns does not move it for its owner or for anyone else. Deleting a **Shared with me** folder puts its chats back in the **Shared with me** list; it does not delete them.
@@ -77,6 +78,6 @@ Chats, scheduled tasks, and preferences are either private or shared with the or
 
 ## Deleting an organization
 
-The owner or a platform admin can delete a workspace organization. This deletes everything in it: chats, scheduled tasks and their run history, secrets, preferences, folders, skill packs, knowledge bases, models, catalog choices, and usage records.
+The owner or a platform admin can delete a workspace organization. This deletes everything in it: chats, scheduled tasks and their run history, workspaces, secrets, preferences, folders, skill packs, knowledge bases, models, catalog choices, and usage records.
 
 Spending limits are described on [[Usage and Spending Caps]], and inviting people on [[Invitations]].

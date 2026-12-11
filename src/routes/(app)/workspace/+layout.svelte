@@ -25,7 +25,7 @@
 
 <svelte:head>
 	<title>
-		{$i18n.t('Workspace')} | {$WEBUI_NAME}
+		{$i18n.t('Configuration')} | {$WEBUI_NAME}
 	</title>
 </svelte:head>
 
@@ -93,10 +93,18 @@
 						>
 							{$i18n.t('Preferences')}
 						</a>
+
+						<a
+							class="tab {$page.url.pathname.includes('/workspace/workspaces')
+								? ''
+								: 'text-muted hover:text-strong'}"
+							href="/workspace/workspaces"
+						>
+							{$i18n.t('Workspaces')}
+						</a>
 					</div>
 				</div>
 
-				<!-- <div class="flex items-center text-xl font-semibold">{$i18n.t('Workspace')}</div> -->
 			</div>
 		</nav>
 

@@ -6,7 +6,9 @@ import { organizationHeaders } from '$lib/apis/organizations';
 export const createNewChat = async (
 	token: string,
 	chat: object,
-	organizationId: string | null = null
+	organizationId: string | null = null,
+	// Start the chat in this workspace: its files are the workspace's.
+	workspaceId: string | null = null
 ) => {
 	let error = null;
 
@@ -21,7 +23,8 @@ export const createNewChat = async (
 		body: JSON.stringify({
 			chat: chat,
 			organization_id: organizationId,
-			visibility: 'private'
+			visibility: 'private',
+			workspace_id: workspaceId
 		})
 	})
 		.then(async (res) => {
@@ -732,6 +735,8 @@ export type ChatSharing = {
 	/** The organization's other members. Empty in a personal organization. */
 	members: { user_id: string; name: string | null; email: string | null }[];
 	links: ShareLink[];
+	/** Whether the chat works in a workspace, whose files its readers can then read. */
+	in_workspace?: boolean;
 };
 
 /** Who a chat is shared with. With `change`, sets the team or the people first. */

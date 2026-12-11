@@ -2911,11 +2911,6 @@
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-11-24T21:15:26Z"
 		},
-		"Manage skill packs under Workspace → Skills": {
-			"ai_generated": true,
-			"model": "claude-opus-5-5",
-			"translated_at": "2026-11-24T21:15:26Z"
-		},
 		"Manage Tool Servers": {
 			"ai_generated": true,
 			"model": "claude-opus-5-5",
@@ -5891,6 +5886,86 @@
 			"model": "claude-fable-5-2",
 			"translated_at": "2026-12-09T19:09:19Z"
 		},
+		"{{COUNT}} chats": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-09T22:04:31Z"
+		},
+		"{{COUNT}} scheduled tasks": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-09T22:04:31Z"
+		},
+		"Another member's workspace": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-09T22:04:31Z"
+		},
+		"Delete this workspace?": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-09T22:04:31Z"
+		},
+		"In a workspace": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-09T22:04:31Z"
+		},
+		"Its files are deleted. Chats in it ({{CHATS}}) are archived and keep their messages, without the files. Scheduled tasks that use it ({{TASKS}}) have their scheduled runs turned off and no longer use a workspace.": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-09T22:04:31Z"
+		},
+		"New workspace": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-09T22:04:31Z"
+		},
+		"None: each run starts with no files": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-09T22:04:31Z"
+		},
+		"Runs work in the workspace's files and leave their files there for the next run. A run started by someone who cannot use the workspace works on a copy.": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-09T23:40:00Z"
+		},
+		"These files are the workspace's: kept between chats and shared with its other chats and scheduled tasks": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-09T22:04:31Z"
+		},
+		"Workspace name": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-09T22:04:31Z"
+		},
+		"Workspace: {{NAME}}": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-09T22:04:31Z"
+		},
+		"Everyone who can read this chat can see all of its workspace's files.": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-09T23:40:00Z"
+		},
+		"The chats and tasks may belong to other members.": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-09T23:40:00Z"
+		},
+		"None: this chat keeps its own files": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-10T01:10:00Z"
+		},
+		"No workspaces yet.": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-10T03:30:00Z"
+		},
 		"Everyone in {{NAME}}": {
 			"ai_generated": true,
 			"model": "claude-fable-5-2",
@@ -5945,6 +6020,76 @@
 			"ai_generated": true,
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-12-11T00:00:00Z"
+		},
+		"A workspace is a folder of files that is kept between chats. Chats and scheduled tasks started in it share its files. Choose one, or create one, under the message box of a new chat.": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-11T18:00:00Z"
+		},
+		"Manage skill packs under Configuration → Skills": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-11T18:00:00Z"
+		},
+		"Configuration": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-11T18:00:00Z"
+		},
+		"General access": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-11T18:00:00Z"
+		},
+		"My workspaces": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-11T18:00:00Z"
+		},
+		"No access": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-11T18:00:00Z"
+		},
+		"People with access": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-11T18:00:00Z"
+		},
+		"Share workspace": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-11T18:00:00Z"
+		},
+		"Shared": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-11T18:00:00Z"
+		},
+		"Workspaces shared with me": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-11T18:00:00Z"
+		},
+		"A workspace is its owner's alone until they share it, with named people or with everyone in the organization. People with read access can open its files; people with write access can also start chats and scheduled tasks in it; people with manage access can also change who it is shared with.": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-11T21:00:00Z"
+		},
+		"Read: open the workspace's files. Write: also start chats and scheduled tasks in it and upload files. Manage: also change who it is shared with. Only its owner can rename or delete it.": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-11T21:00:00Z"
+		},
+		"Models, skills, secrets, preferences and workspaces": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-11T21:00:00Z"
+		},
+		"Workspaces": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-11T21:00:00Z"
 		}
 	}
 }

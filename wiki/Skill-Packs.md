@@ -2,7 +2,7 @@
 
 A skill is a small Python program that does one weather task, such as fetching a forecast, cutting data to a region, or drawing a map. A skill pack is a public git repository that holds one or more skills. Once a pack is installed, the model can run its skills as tools in a chat, and their output lands in the chat's files described on [[Chat Artifacts]].
 
-Admins manage skill packs on the Skills page of the admin settings or the Workspace.
+Admins manage skill packs on the Skills page of the admin settings or the Skills tab of the Configuration page.
 
 ## What a pack contains
 

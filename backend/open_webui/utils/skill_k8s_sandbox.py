@@ -952,6 +952,13 @@ async def _runner_base(
     return _port_forward(name, port)
 
 
+async def _files_dirname(chat_id: str) -> str:
+    """The artifacts folder the daemon binds for this chat: its workspace's when it has one."""
+    from open_webui.utils.artifacts import sandbox_dirname
+
+    return await asyncio.to_thread(sandbox_dirname, chat_id)
+
+
 async def own_workspace(
     chat_id: str,
     pod: dict,
@@ -961,6 +968,7 @@ async def own_workspace(
     """Ask the bind daemon to chown/chmod specific files (`paths`) or walked trees."""
     if not paths and not trees:
         return
+    chat_id = await _files_dirname(chat_id)
     base = await _bind_base(pod)
     headers = {"Authorization": f"Bearer {await bind_token()}"}
     await _http_json(
@@ -981,17 +989,18 @@ async def bind_workspace(chat_id: str, pod: dict) -> None:
         raise RuntimeError("tool runner pod has no uid")
     base = await _bind_base(pod)
     headers = {"Authorization": f"Bearer {await bind_token()}"}
+    dirname = await _files_dirname(chat_id)
     await _http_json(
         "POST",
         f"{base}/quota",
-        json_body={"chat_id": chat_id, "capacity_gib": _quota_gib()},
+        json_body={"chat_id": dirname, "capacity_gib": _quota_gib()},
         headers=headers,
     )
     await own_workspace(chat_id, pod, paths=["intermediate_results"])
     await _http_json(
         "POST",
         f"{base}/bind",
-        json_body={"chat_id": chat_id, "pod_uid": uid},
+        json_body={"chat_id": dirname, "pod_uid": uid},
         headers=headers,
     )
 

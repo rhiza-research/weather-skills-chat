@@ -106,6 +106,8 @@ def _free_port() -> int:
 
 class SandboxEmulatorTest(IsolatedAsyncioTestCase):
     async def test_claim_bind_and_exec(self):
+        # Importing config migrates the database: binding a runner reads the chat table.
+        import open_webui.config  # noqa: F401
         from open_webui.utils import skill_k8s_sandbox as k8s
 
         import tempfile

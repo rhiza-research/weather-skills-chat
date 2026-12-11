@@ -26,9 +26,10 @@
 		getArtifactContentUrl,
 		getArtifactSize,
 		getArtifactViewUrl,
-		zarrPythonSnippet
+		zarrPythonSnippet,
+		workspaceArtifactsBase
 	} from '$lib/apis/artifacts';
-	import { chatId, sharedChatId, user } from '$lib/stores';
+	import { chatId, chatWorkspaceAddress, sharedChatId, user } from '$lib/stores';
 	import { copyToClipboard, formatFileSize } from '$lib/utils';
 	import { toast } from 'svelte-sonner';
 
@@ -97,16 +98,24 @@
 		else startDownload(url);
 	};
 
+	// In a workspace the user can work in, a copied address is the workspace's
+	// own, which outlives this chat; undefined leaves the chat's.
+	const linkBase = () =>
+		$chatWorkspaceAddress ? workspaceArtifactsBase($chatWorkspaceAddress) : undefined;
+
 	// HTML: the full-screen viewer's "Open in new tab" link. Images: the file itself.
 	const copyLink = async (path: string, kind: string) => {
-		const href =
-			kind === 'html' ? getArtifactViewUrl($chatId, path) : getArtifactContentUrl($chatId, path);
+		const href = (kind === 'html' ? getArtifactViewUrl : getArtifactContentUrl)(
+			$chatId,
+			path,
+			linkBase()
+		);
 		const url = new URL(href, window.location.origin).href;
 		if (await copyToClipboard(url)) toast.success($i18n.t('Copied link to clipboard'));
 	};
 
 	const copyPython = async (path: string) => {
-		if (await copyToClipboard(zarrPythonSnippet($chatId, path)))
+		if (await copyToClipboard(zarrPythonSnippet($chatId, path, linkBase())))
 			toast.success($i18n.t('Copied Python code to clipboard'));
 	};
 

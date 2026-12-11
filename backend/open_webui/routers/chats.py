@@ -193,6 +193,28 @@ async def get_user_chat_list_by_user_id(
 ############################
 
 
+def _workspace_chat_note(form_data: ChatForm, user) -> str:
+    """The note a chat starts with in its workspace, or 403 unless the user can
+    work in that workspace and it is in the chat's organization."""
+    from open_webui.models.workspaces import Workspaces
+    from open_webui.utils.artifacts import workspace_note
+    from open_webui.utils.organizations import can_write_workspace
+
+    workspace = Workspaces.get_workspace_by_id(form_data.workspace_id)
+    if not can_write_workspace(user, workspace) or (
+        workspace.organization_id != form_data.organization_id
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=ERROR_MESSAGES.ACCESS_PROHIBITED,
+        )
+    try:
+        return workspace_note(workspace.id, workspace.name)
+    except Exception:
+        log.exception("Failed to list workspace %s for the new chat's note", workspace.id)
+        return f'This chat works in the persistent workspace "{workspace.name}".'
+
+
 @router.post("/new", response_model=Optional[ChatResponse])
 async def create_new_chat(
     form_data: ChatForm,
@@ -212,7 +234,13 @@ async def create_new_chat(
         form_data.visibility = resolve_visibility(
             form_data.organization_id, form_data.visibility
         )
-        chat = await asyncio.to_thread(Chats.insert_new_chat, user.id, form_data)
+        if form_data.workspace_id:
+            form_data.chat["chatNotes"] = [
+                await asyncio.to_thread(_workspace_chat_note, form_data, user)
+            ]
+        chat = await asyncio.to_thread(
+            Chats.insert_new_chat, user.id, form_data, workspace_id=form_data.workspace_id
+        )
         return ChatResponse(**chat.model_dump())
     except HTTPException:
         raise
@@ -887,6 +915,13 @@ async def clone_chat_by_id(
         "branchPointMessageId": chat.chat["history"]["currentId"],
         "title": form_data.title if form_data.title else f"Clone of {chat.title}",
     }
+    if getattr(chat, "workspace_id", None):
+        # The clone is not attached: its files are a copy of the workspace's.
+        updated_chat["chatNotes"] = [
+            *(chat.chat.get("chatNotes") or []),
+            "This chat is a clone. It has its own copy of the workspace's files, "
+            "and changes here do not reach the workspace.",
+        ]
 
     source_id = chat.id
     chat = await asyncio.to_thread(
@@ -1115,6 +1150,8 @@ class ChatSharingResponse(BaseModel):
     # The people it can be shared with: the organization's other members.
     members: list[ChatSharingMember]
     links: list[ShareLinkResponse]
+    # Whoever can read a chat in a workspace can read the workspace's files.
+    in_workspace: bool = False
 
 
 def _chat_sharing(id: str) -> dict:
@@ -1131,6 +1168,7 @@ def _chat_sharing(id: str) -> dict:
             if m.user_id != chat.user_id
         ],
         "links": Chats.get_live_shares_by_chat_id(id),
+        "in_workspace": bool(Chats.get_workspace_id(id)),
     }
 
 

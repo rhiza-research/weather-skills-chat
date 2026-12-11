@@ -295,6 +295,13 @@ async def create_scheduled_task(
         organization_id=organization_id,
         visibility=getattr(chat, "visibility", "private"),
         source_chat_id=chat_id,
+        # A chat in a workspace schedules runs that work in the same one.
+        workspace_id=(
+            getattr(chat, "workspace_id", None)
+            if getattr(chat, "user_id", None) == user.id
+            and getattr(chat, "organization_id", None) == organization_id
+            else None
+        ),
         tool_ids=tool_ids,
         features=features,
         timeout_minutes=time_limit_minutes,

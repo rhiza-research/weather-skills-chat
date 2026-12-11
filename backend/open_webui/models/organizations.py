@@ -7,7 +7,7 @@ from open_webui.env import SRC_LOG_LEVELS
 from open_webui.internal.db import Base, get_db
 from open_webui.models.usage import UsageTotalsModel
 from pydantic import BaseModel, ConfigDict, field_validator
-from sqlalchemy import BigInteger, Boolean, Column, Float, Text, and_
+from sqlalchemy import BigInteger, Boolean, Column, Float, Text, and_, or_
 
 log = logging.getLogger(__name__)
 log.setLevel(SRC_LOG_LEVELS["MODELS"])
@@ -544,6 +544,7 @@ class OrganizationTable:
         if member.role == "owner" and self.count_role(organization_id, "owner") <= 1:
             raise ValueError("Cannot remove the last owner")
         from open_webui.models.chats import Chat, ChatShare
+        from open_webui.models.workspaces import Workspace, WorkspaceShare
 
         with get_db() as db:
             db.query(OrganizationMember).filter_by(
@@ -554,6 +555,13 @@ class OrganizationTable:
                 ChatShare.user_id == user_id,
                 ChatShare.chat_id.in_(
                     db.query(Chat.id).filter_by(organization_id=organization_id)
+                ),
+            ).delete(synchronize_session=False)
+            # So do workspaces shared with them by name.
+            db.query(WorkspaceShare).filter(
+                WorkspaceShare.user_id == user_id,
+                WorkspaceShare.workspace_id.in_(
+                    db.query(Workspace.id).filter_by(organization_id=organization_id)
                 ),
             ).delete(synchronize_session=False)
             db.query(Organization).filter_by(id=organization_id).update(
@@ -596,6 +604,7 @@ class OrganizationTable:
         from open_webui.models.secrets import Secret
         from open_webui.models.skill_packs import SkillPack
         from open_webui.models.usage import Usage
+        from open_webui.models.workspaces import Workspace, WorkspaceShare
 
         with get_db() as db:
             chat_ids = [
@@ -630,6 +639,12 @@ class OrganizationTable:
             db.query(SkillPack).filter_by(organization_id=organization_id).delete()
             db.query(Knowledge).filter_by(organization_id=organization_id).delete()
             db.query(Automation).filter_by(organization_id=organization_id).delete()
+            db.query(WorkspaceShare).filter(
+                WorkspaceShare.workspace_id.in_(
+                    db.query(Workspace.id).filter_by(organization_id=organization_id)
+                )
+            ).delete(synchronize_session=False)
+            db.query(Workspace).filter_by(organization_id=organization_id).delete()
             db.query(Model).filter_by(organization_id=organization_id).delete()
             db.query(OrgCatalogOverride).filter_by(organization_id=organization_id).delete()
             db.commit()
@@ -657,6 +672,7 @@ class OrganizationTable:
         from open_webui.models.preferences import Preference
         from open_webui.models.secrets import Secret
         from open_webui.models.skill_packs import SkillPack
+        from open_webui.models.workspaces import Workspace, WorkspaceShare
 
         Chats.delete_shared_chats_by_user_id(user_id)
         with get_db() as db:
@@ -687,6 +703,19 @@ class OrganizationTable:
             db.query(Automation).filter_by(
                 user_id=user_id, visibility="private"
             ).delete()
+            # Like the rest, a workspace shared with everyone is kept.
+            owned = [
+                row[0]
+                for row in db.query(Workspace.id)
+                .filter_by(user_id=user_id, organization_access=None)
+                .all()
+            ]
+            db.query(WorkspaceShare).filter(
+                or_(WorkspaceShare.user_id == user_id, WorkspaceShare.workspace_id.in_(owned))
+            ).delete(synchronize_session=False)
+            db.query(Workspace).filter(Workspace.id.in_(owned)).delete(
+                synchronize_session=False
+            )
             db.commit()
 
     def remove_user_from_all_organizations(self, user_id: str) -> bool:
