@@ -29,18 +29,18 @@ const chain = (...skills: string[]) =>
 describe('buildGraph', () => {
 	it('turns a chain into a path ending in the file', () => {
 		const { graph } = buildGraph(
-			[{ steps: chain('chirps-fetch', 'clip-region', 'plot') }],
+			[{ steps: chain('rfe-fetch', 'clip-region', 'plot') }],
 			'a.png'
 		);
 		const N = graph!.nodes;
 		expect(N.f).toMatchObject({ label: 'a.png', file: true });
 		const labels = (id: string): string[] => [N[id].label, ...N[id].in.flatMap(labels)];
-		expect(labels('f')).toEqual(['a.png', 'plot', 'clip-region', 'chirps-fetch']);
+		expect(labels('f')).toEqual(['a.png', 'plot', 'clip-region', 'rfe-fetch']);
 		expect(nodeKind(N[N[N.f.in[0]].in[0]])).toBe('step');
 	});
 
 	it('joins input histories and merges a shared upstream into one node', () => {
-		const clim = chain('chirps-fetch', 'reduce');
+		const clim = chain('rfe-fetch', 'reduce');
 		const fc = chain('ecmwf-fetch', 'deaccumulate');
 		const obs = chain('imerg-fetch', 'clip-region');
 		const steps = [
@@ -125,7 +125,7 @@ describe('viewGraph and layout', () => {
 	const g = buildGraph(
 		[
 			{
-				steps: chain('chirps-fetch', 'clip-region', 'aggregate-temporal', 'coarsen', 'plot')
+				steps: chain('rfe-fetch', 'clip-region', 'aggregate-temporal', 'coarsen', 'plot')
 			}
 		],
 		'p.png'
@@ -149,7 +149,7 @@ describe('viewGraph and layout', () => {
 					steps: [
 						step('difference', {}, [
 							ref('a', chain('ecmwf-fetch', 'deaccumulate', 'reduce')),
-							ref('b', chain('chirps-fetch'))
+							ref('b', chain('rfe-fetch'))
 						])
 					]
 				}
