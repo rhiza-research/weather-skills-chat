@@ -296,6 +296,166 @@ class ArtifactRoutesTest(unittest.TestCase):
         self.assertEqual(len(threads), 1)
         self.assertNotEqual(threads[0].name, "MainThread")
 
+    def upload(self, name: str, data: bytes):
+        # Stubbed whole: chat_realtime imports in a cycle when a test imports it first.
+        with patch.dict("sys.modules", {"open_webui.utils.chat_realtime": MagicMock()}):
+            return self.client.post(
+                self.url(""), data={"path": name}, files={"file": (name, data)}
+            )
+
+    @staticmethod
+    def zipped(members: dict) -> bytes:
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as zf:
+            for name, data in members.items():
+                if isinstance(data, zipfile.ZipInfo):
+                    zf.writestr(data, name)
+                else:
+                    zf.writestr(name, data)
+        return buf.getvalue()
+
+    def chat_root_names(self):
+        from open_webui.utils.artifacts import chat_sandbox
+
+        return sorted(p.name for p in chat_sandbox(CHAT).iterdir())
+
+    def test_a_plain_upload_is_copied_not_read_whole(self):
+        from starlette.datastructures import UploadFile
+
+        # Past Starlette's 1 MB, so the upload sits in a temp file on disk.
+        data = os.urandom(3 * 1024 * 1024 + 7)
+        with patch.object(UploadFile, "read", side_effect=AssertionError("read whole")):
+            res = self.upload("rain.bin", data)
+        self.assertEqual(res.json(), {"path": "rain.bin"})
+        self.assertEqual((self.artifacts / CHAT / "rain.bin").read_bytes(), data)
+
+    def test_a_zarr_zip_with_one_top_folder_unpacks_as_that_folder(self):
+        before = self.chat_root_names()
+        data = self.zipped(
+            {
+                "wn2.zarr/zarr.json": "{}",
+                "wn2.zarr/tp/c/0/0": b"\x00\x01",
+                "__MACOSX/wn2.zarr/._zarr.json": "junk",
+                "wn2.zarr/.DS_Store": "junk",
+            }
+        )
+        res = self.upload("wn2.zarr.zip", data)
+        self.assertEqual(res.json(), {"path": "wn2.zarr"})
+        store = self.artifacts / CHAT / "wn2.zarr"
+        self.assertEqual((store / "tp" / "c" / "0" / "0").read_bytes(), b"\x00\x01")
+        self.assertFalse((store / ".DS_Store").exists())
+        self.assertEqual(self.chat_root_names(), sorted([*before, "wn2.zarr"]))
+
+    def test_loose_contents_go_in_a_folder_named_after_the_zip(self):
+        data = self.zipped({"zarr.json": "{}", ".zattrs": "{}", "tp/c/0": b"\x02"})
+        res = self.upload("Rain.ZARR.zip", data)
+        self.assertEqual(res.json(), {"path": "Rain.ZARR"})
+        store = self.artifacts / CHAT / "Rain.ZARR"
+        self.assertEqual(
+            sorted(p.name for p in store.iterdir()), [".zattrs", "tp", "zarr.json"]
+        )
+
+    def test_any_zip_is_unpacked_and_a_file_only_named_zip_is_refused(self):
+        res = self.upload("stations.zip", self.zipped({"a.csv": "1", "sub/b.csv": "2"}))
+        self.assertEqual(res.json(), {"path": "stations"})
+        self.assertEqual((self.artifacts / CHAT / "stations" / "sub" / "b.csv").read_text(), "2")
+        res = self.upload("Bundle.ZIP", self.zipped({"maps/m.csv": "3"}))
+        self.assertEqual(res.json(), {"path": "maps"})
+        before = self.chat_root_names()
+        res = self.upload("report.zip", b"%PDF-1.7 a PDF renamed to .zip")
+        self.assertEqual(res.status_code, 400)
+        self.assertIn("could not be unpacked", res.text)
+        self.assertEqual(self.chat_root_names(), before)
+
+    def test_a_refused_zip_leaves_nothing_behind(self):
+        before = self.chat_root_names()
+        link = zipfile.ZipInfo("k.zarr/link")
+        link.external_attr = (0o120777) << 16
+        cases = {
+            "escape": self.zipped({"k.zarr/zarr.json": "{}", "../../evil": "x"}),
+            "corrupt": b"PK\x03\x04 not really a zip",
+            "empty": self.zipped({}),
+        }
+        for label, data in cases.items():
+            with self.subTest(label):
+                self.assertEqual(self.upload("k.zarr.zip", data).status_code, 400)
+                self.assertEqual(self.chat_root_names(), before)
+                self.assertEqual(os.listdir(self.artifacts / ".unpack"), [])
+        self.assertFalse((Path(self.tmp.name) / "evil").exists())
+        # A link is skipped, not followed or written.
+        res = self.upload(
+            "k.zarr.zip", self.zipped({"k.zarr/zarr.json": "{}", "/etc/passwd": link})
+        )
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(os.listdir(self.artifacts / CHAT / "k.zarr"), ["zarr.json"])
+
+    def test_limits_are_counted_while_unpacking(self):
+        from open_webui.utils import archives
+
+        data = self.zipped({"k.zarr/a": b"x" * 10, "k.zarr/b": b"y" * 10})
+        with patch.object(archives, "UNPACK_MAX_BYTES", 15):
+            self.assertEqual(self.upload("k.zarr.zip", data).status_code, 400)
+        with patch.object(archives, "UNPACK_MAX_FILES", 1):
+            self.assertEqual(self.upload("k.zarr.zip", data).status_code, 400)
+        # Folders count too, whether listed or only named in a file's path.
+        deep = self.zipped({"k.zarr/a/b/c/d/f": "x"})
+        listed = self.zipped({"k.zarr/a/": "", "k.zarr/b/": "", "k.zarr/c/": "", "k.zarr/f": "x"})
+        with patch.object(archives, "UNPACK_MAX_FILES", 4):
+            self.assertEqual(self.upload("k.zarr.zip", deep).status_code, 400)
+            self.assertEqual(self.upload("k.zarr.zip", listed).status_code, 400)
+        self.assertFalse((self.artifacts / CHAT / "k.zarr").exists())
+
+    def test_nothing_is_unpacked_inside_the_chat(self):
+        """Code running in the chat can change the chat's folder, so a
+        half-unpacked archive is never there."""
+        from open_webui.utils import archives
+
+        before = self.chat_root_names()
+        seen = []
+
+        def members(fileobj):
+            for member in archives._zip_members(fileobj):
+                seen.append(self.chat_root_names())
+                yield member
+
+        kind = archives.ArchiveKind(".zarr.zip", ".zip", members)
+        with patch.object(archives, "UNPACKED_ARCHIVES", (kind,)):
+            res = self.upload("k.zarr.zip", self.zipped({"k.zarr/a": "x", "k.zarr/b": "y"}))
+        self.assertEqual(res.json(), {"path": "k.zarr"})
+        self.assertEqual(seen, [before, before])
+
+    def test_a_failed_unpack_does_not_name_server_paths(self):
+        # A file and a folder of one name: the second cannot be written.
+        res = self.upload("k.zarr.zip", self.zipped({"k.zarr/a": "x", "k.zarr/a/b": "y"}))
+        self.assertEqual(res.status_code, 400)
+        self.assertNotIn(self.tmp.name, res.text)
+        self.assertNotIn(".unpack", res.text)
+
+    def test_unpacking_is_limited_to_a_few_at_once_and_one_per_user(self):
+        data = self.zipped({"k.zarr/zarr.json": "{}"})
+        running = artifacts_router._unpacking
+        self.addCleanup(running.clear)
+        running.add("u1")
+        self.assertEqual(self.upload("k.zarr.zip", data).status_code, 429)
+        running.clear()
+        running.update({"u2", "u3"})
+        self.assertEqual(self.upload("k.zarr.zip", data).status_code, 503)
+        self.assertFalse((self.artifacts / CHAT / "k.zarr").exists())
+        # A plain upload is not held up, and a finished unpack frees its slot,
+        # whether it was accepted or refused.
+        self.assertEqual(self.upload("rain.bin", b"x").status_code, 200)
+        running.clear()
+        self.assertEqual(self.upload("k.zarr.zip", b"not a zip").status_code, 400)
+        self.assertEqual(self.upload("k.zarr.zip", data).status_code, 200)
+        self.assertEqual(running, set())
+
+    def test_an_existing_folder_is_never_replaced(self):
+        (self.artifacts / CHAT / "k.zarr").mkdir()
+        (self.artifacts / CHAT / "k.zarr" / "mine").write_text("keep")
+        res = self.upload("k.zarr.zip", self.zipped({"k.zarr/zarr.json": "{}"}))
+        self.assertEqual(res.status_code, 409)
+        self.assertEqual(os.listdir(self.artifacts / CHAT / "k.zarr"), ["mine"])
+
     def test_zarr_view_routes_are_gone(self):
         self.assertEqual(self.client.get(self.url("/zarr/render?view=v.json")).status_code, 404)
         self.assertIn(self.client.post(self.url("/zarr/views"), json={}).status_code, (404, 405))

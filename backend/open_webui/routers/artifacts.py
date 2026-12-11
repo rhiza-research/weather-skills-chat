@@ -54,9 +54,10 @@ from open_webui.utils.artifacts import (
     resolve_in_sandbox,
     sandbox_tree_size,
     TooManyFilesToSize,
-    write_bytes,
+    write_file,
     zip_entry_names,
 )
+from open_webui.utils.archives import unpack_upload, unpacked_kind
 from open_webui.utils.auth import (
     bearer_security,
     get_current_user,
@@ -441,6 +442,20 @@ async def upload_artifact_archive(
     return {"ok": True, "written": written}
 
 
+# An unpack can hold a worker thread for minutes, and every request shares those
+# threads. So each server process unpacks this many at once, one per user.
+UNPACK_SLOTS = 2
+_unpacking: set[str] = set()  # ids of the users with an unpack running
+
+
+def _unpack_in_slot(user_id: str, *args) -> str:
+    # Freed here, not in the route: the thread outlives a dropped request.
+    try:
+        return unpack_upload(*args)
+    finally:
+        _unpacking.discard(user_id)
+
+
 @router.post("/{chat_id}/artifacts")
 async def upload_artifact(
     chat_id: str,
@@ -455,15 +470,36 @@ async def upload_artifact(
             status_code=status.HTTP_409_CONFLICT,
             detail="Wait for the artifact copy to finish before uploading.",
         )
-    data = await file.read()
+    kind = unpacked_kind(path)
+    if kind:
+        if user.id in _unpacking:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="Another upload of yours is still being unpacked. Wait for it to finish, then upload this one again.",
+            )
+        if len(_unpacking) >= UNPACK_SLOTS:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="The server is busy unpacking other uploads. Try again in a minute.",
+            )
+        _unpacking.add(user.id)
     try:
-        await asyncio.to_thread(write_bytes, chat_id, path, data)
+        if kind:
+            rel = await asyncio.to_thread(
+                _unpack_in_slot, user.id, chat_id, path, file.file, kind
+            )
+        else:
+            rel = normalize_sandbox_relpath(path)
+            await asyncio.to_thread(write_file, chat_id, rel, file.file)
+    except FileExistsError as e:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     from open_webui.utils.chat_realtime import schedule_artifacts
 
     schedule_artifacts(chat_id)
-    return await list_artifacts_async(chat_id)
+    # The path the model is told, which for an unpacked archive is its folder.
+    return {"path": rel}
 
 
 # Serves the chat's artifact folder like a plain file server, so tools that read
