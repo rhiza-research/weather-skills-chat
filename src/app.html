@@ -550,6 +550,12 @@
 				const routes = JSON.parse(document.getElementById('wsc-boot-routes')?.textContent || 'null');
 				if (!routes) return;
 
+				// A page from the service worker's cache may be the previous release. The worker
+				// fetches a new one in the background and takes over once it is ready; reload into it.
+				if (navigator.serviceWorker?.controller) {
+					navigator.serviceWorker.addEventListener('controllerchange', () => location.reload());
+				}
+
 				const path = location.pathname;
 				const segment = path.split('/')[1] ?? '';
 				const inApp = !!token && (path === '/' || routes.appSegments.includes(segment));

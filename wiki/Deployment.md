@@ -25,6 +25,7 @@ The build arguments `USE_EMBEDDING_MODEL`, `WHISPER_MODEL`, and `USE_TIKTOKEN_EN
 - Every push to `dev` builds an image and resets the `staging` branch to that commit, with the chart pinned to the new image. Argo CD deploys staging from the `staging` branch.
 - A push to `main` builds an image and deploys nothing.
 - A release is a semver tag such as `v1.2.3` or `v1.2.3-rc.1` on a commit that is on `main`. It builds an image and resets the `prod` branch to the tagged commit, with the chart pinned to the release image. Argo CD deploys production from the `prod` branch, so production gets that commit's chart as well as its image. A tag on a commit that is not on `main` is not deployed.
+- A browser that has opened the app before opens it from its cache: after a deploy, the previous version appears first and the page reloads into the new one once it has downloaded.
 - The workflow owns the `staging` and `prod` branches. Anything committed to them directly is overwritten.
 - This wiki is published from `dev`, so it describes what is on staging.
 

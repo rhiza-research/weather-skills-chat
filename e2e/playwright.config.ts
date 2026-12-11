@@ -22,6 +22,8 @@ export default defineConfig({
 		: [['list'], ['html', { outputFolder: './playwright-report', open: 'never' }]],
 	use: {
 		baseURL,
+		// page.route() does not see requests the app's service worker answers.
+		serviceWorkers: 'block',
 		trace: 'on-first-retry',
 		screenshot: 'only-on-failure'
 	},
