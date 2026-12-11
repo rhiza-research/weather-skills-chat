@@ -834,7 +834,7 @@
 						}
 						box.setAttribute('class', `shell-i shell-k${kind}`);
 						// Lines and icons the loading chin will slide over.
-						if (kind <= 1 && y + h > chinTop && y < chinTop + 40 && x >= cx && x < cx + cw) {
+						if (kind <= 1 && y >= chinTop && y < chinTop + 40 && x >= cx && x < cx + cw) {
 							box.classList.add('shell-under-chin');
 						}
 						// Text lines: 55% of the line height, centered, round ends.
