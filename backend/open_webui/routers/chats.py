@@ -18,6 +18,7 @@ from open_webui.models.chats import (
 )
 from open_webui.models.tags import TagModel, Tags
 from open_webui.models.folders import Folders
+from open_webui.models.organizations import Organizations
 from open_webui.models.users import Users
 
 from open_webui.config import ENABLE_ADMIN_CHAT_ACCESS, ENABLE_ADMIN_EXPORT
@@ -36,6 +37,7 @@ from open_webui.utils.organizations import (
     get_active_organization_id,
     is_member,
     is_personal_org,
+    require_chat_read,
     require_chat_write,
     resolve_visibility,
     user_organization_ids,
@@ -358,6 +360,7 @@ def get_recent_chats(
     rows = []
     for ref in refs:
         probe = SimpleNamespace(
+            id=ref["id"],
             user_id=ref["user_id"],
             organization_id=ref["organization_id"],
             visibility=ref["visibility"],
@@ -388,13 +391,8 @@ class HistoryPatchForm(BaseModel):
 @router.get("/folder/{folder_id}", response_model=list[ChatResponse])
 async def get_chats_by_folder_id(folder_id: str, user=Depends(get_verified_user)):
     folder = Folders.get_folder_by_id(folder_id)
-    if folder is None or (
-        folder.user_id != user.id
-        and not (
-            folder.visibility == "organization"
-            and is_member(folder.organization_id, user.id)
-        )
-    ):
+    # Folders are personal.
+    if folder is None or folder.user_id != user.id:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=ERROR_MESSAGES.NOT_FOUND
         )
@@ -575,9 +573,13 @@ async def get_user_chat_list_by_tag_name(
 @router.get("/{id}", response_model=Optional[ChatResponse])
 def get_chat_by_id(id: str, user=Depends(get_verified_user)):
     chat = _require_readable_chat(id, user)
-    return ChatResponse(
+    response = ChatResponse(
         **chat.model_dump(), pinned=Chats.is_chat_pinned(id, user.id)
     )
+    if chat.user_id != user.id:
+        # The owner's folders are theirs; a reader sees their own filing.
+        response.folder_id = Chats.get_folder_placements(id).get(user.id)
+    return response
 
 
 ############################
@@ -1093,10 +1095,88 @@ class ShareLinkResponse(BaseModel):
     expires_at: Optional[int] = None
 
 
-@router.get("/{id}/shares", response_model=list[ShareLinkResponse])
-async def get_share_links_by_chat_id(id: str, user=Depends(get_verified_user)):
+class ChatSharingForm(BaseModel):
+    visibility: Optional[str] = None
+    user_ids: Optional[list[str]] = None
+
+
+class ChatSharingMember(BaseModel):
+    user_id: str
+    name: Optional[str] = None
+    email: Optional[str] = None
+
+
+class ChatSharingResponse(BaseModel):
+    organization_name: str
+    # A personal organization has nobody to share with; only links work there.
+    personal: bool
+    visibility: str
+    user_ids: list[str]
+    # The people it can be shared with: the organization's other members.
+    members: list[ChatSharingMember]
+    links: list[ShareLinkResponse]
+
+
+def _chat_sharing(id: str) -> dict:
+    chat = Chats.get_chat_access_row(id)
+    org = Organizations.get_organization_by_id(chat.organization_id)
+    return {
+        "organization_name": org.name if org else "",
+        "personal": is_personal_org(chat.organization_id),
+        "visibility": chat.visibility,
+        "user_ids": Chats.get_shared_user_ids(id),
+        "members": [
+            m.model_dump()
+            for m in Organizations.get_members(chat.organization_id)
+            if m.user_id != chat.user_id
+        ],
+        "links": Chats.get_live_shares_by_chat_id(id),
+    }
+
+
+@router.get("/{id}/sharing", response_model=ChatSharingResponse)
+async def get_chat_sharing_by_id(id: str, user=Depends(get_verified_user)):
     await asyncio.to_thread(require_chat_write, id, user)
-    return await asyncio.to_thread(Chats.get_live_shares_by_chat_id, id)
+    return await asyncio.to_thread(_chat_sharing, id)
+
+
+def _share_with_users(chat, user_ids: list[str]) -> list[str]:
+    """Share the chat with these members of its organization. Returns the
+    people it is no longer shared with."""
+    members = {m.user_id for m in Organizations.get_members(chat.organization_id)}
+    user_ids = [uid for uid in dict.fromkeys(user_ids) if uid != chat.user_id]
+    if not members.issuperset(user_ids):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="A chat can only be shared with members of its organization",
+        )
+    return Chats.set_shared_user_ids(chat.id, user_ids)
+
+
+@router.post("/{id}/sharing", response_model=ChatSharingResponse)
+async def update_chat_sharing_by_id(
+    id: str, form_data: ChatSharingForm, user=Depends(get_verified_user)
+):
+    """Who in the chat's organization can read it: named people, everyone, or
+    both. Share links are made and deleted one at a time, by their own routes."""
+    chat = await asyncio.to_thread(require_chat_write, id, user)
+    if is_personal_org(chat.organization_id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Cannot share chats in the personal organization",
+        )
+    if form_data.user_ids is not None:
+        from open_webui.utils.chat_realtime import publish_chat_shared
+
+        unshared = await asyncio.to_thread(_share_with_users, chat, form_data.user_ids)
+        await publish_chat_shared(id, unshared)
+    if form_data.visibility is not None:
+        visibility = resolve_visibility(chat.organization_id, form_data.visibility)
+        if not await asyncio.to_thread(Chats.update_chat_visibility, id, visibility):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail=ERROR_MESSAGES.DEFAULT()
+            )
+    return await asyncio.to_thread(_chat_sharing, id)
 
 
 @router.delete("/{id}/shares/{share_id}", response_model=bool)
@@ -1139,54 +1219,24 @@ class ChatFolderIdForm(BaseModel):
     folder_id: Optional[str] = None
 
 
-class ChatVisibilityForm(BaseModel):
-    visibility: str
-
-
-@router.post("/{id}/visibility", response_model=Optional[ChatResponse])
-async def update_chat_visibility_by_id(
-    id: str, form_data: ChatVisibilityForm, user=Depends(get_verified_user)
-):
-    chat = await asyncio.to_thread(require_chat_write, id, user)
-    if is_personal_org(chat.organization_id):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Cannot share chats in the personal organization",
-        )
-    visibility = resolve_visibility(chat.organization_id, form_data.visibility)
-    chat = await asyncio.to_thread(Chats.update_chat_visibility, id, visibility)
-    if not chat:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail=ERROR_MESSAGES.DEFAULT()
-        )
-    return ChatResponse(**chat.model_dump())
-
-
 @router.post("/{id}/folder", response_model=Optional[ChatResponse])
 async def update_chat_folder_id_by_id(
     id: str, form_data: ChatFolderIdForm, user=Depends(get_verified_user)
 ):
-    chat = await asyncio.to_thread(require_chat_write, id, user)
-    if chat:
-        if form_data.folder_id:
-            folder = Folders.get_folder_by_id(form_data.folder_id)
-            if folder is None or (
-                folder.user_id != user.id
-                and not (
-                    folder.visibility == "organization"
-                    and is_member(folder.organization_id, user.id)
-                )
-            ):
-                raise HTTPException(
-                    status_code=status.HTTP_404_NOT_FOUND,
-                    detail=ERROR_MESSAGES.NOT_FOUND,
-                )
-            error = folder_chat_error(folder, chat)
-            if error:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail=error,
-                )
+    """File the chat in one of the user's folders, or unfile it. Anyone who can
+    read a chat can file it; only the owner's filing changes the chat."""
+    chat = await asyncio.to_thread(require_chat_read, id, user)
+    if form_data.folder_id:
+        folder = await asyncio.to_thread(Folders.get_folder_by_id, form_data.folder_id)
+        if folder is None or folder.user_id != user.id:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=ERROR_MESSAGES.NOT_FOUND,
+            )
+        error = folder_chat_error(folder, chat, user.id)
+        if error:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=error)
+    if chat.user_id == user.id:
         chat = await asyncio.to_thread(
             Chats.update_chat_folder_id_by_id_and_user_id,
             id,
@@ -1194,10 +1244,16 @@ async def update_chat_folder_id_by_id(
             form_data.folder_id,
         )
         return ChatResponse(**chat.model_dump())
-    else:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail=ERROR_MESSAGES.DEFAULT()
-        )
+
+    from open_webui.utils.chat_realtime import emit_chat_list_to_user
+
+    await asyncio.to_thread(
+        Chats.set_folder_placement, id, user.id, form_data.folder_id
+    )
+    item = await asyncio.to_thread(Chats.get_chat_list_item, id)
+    await emit_chat_list_to_user(user.id, item)
+    # The reader's filing; the transcript is left out.
+    return ChatResponse(**item.model_copy(update={"folder_id": form_data.folder_id}).model_dump())
 
 
 ############################

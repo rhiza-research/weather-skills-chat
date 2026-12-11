@@ -14,6 +14,7 @@
 		showSidebar,
 		mobile,
 		showArchivedChats,
+		shareChat,
 		pinnedChats,
 		scrollPaginationEnabled,
 		currentChatPage,
@@ -26,6 +27,7 @@
 	} from '$lib/stores';
 	import { onMount, getContext, tick, onDestroy, type ComponentType } from 'svelte';
 	import { setSidebarRefresh } from '$lib/chat/reconnect';
+	import ShareChatModal from '$lib/components/chat/ShareChatModal.svelte';
 
 	const i18n = getContext('i18n');
 
@@ -226,18 +228,13 @@
 
 	$: isPersonalOrg =
 		currentOrg?.kind === 'personal' || currentOrg?.id === $user?.id;
-	$: privateChats = ($chats ?? []).filter(
-		(c) => isPersonalOrg || c.visibility !== 'organization'
-	);
-	$: teamChats = isPersonalOrg
-		? []
-		: ($chats ?? []).filter((c) => c.visibility === 'organization');
-	$: privatePinned = ($pinnedChats ?? []).filter(
-		(c) => isPersonalOrg || c.visibility !== 'organization'
-	);
-	$: teamPinned = isPersonalOrg
-		? []
-		: ($pinnedChats ?? []).filter((c) => c.visibility === 'organization');
+	// My chats are the ones this user owns, whoever they are shared with.
+	// Shared with me holds everyone else's that this user can read.
+	$: isSharedWithMe = (c) => !isPersonalOrg && c.user_id != null && c.user_id !== $user?.id;
+	$: myChats = ($chats ?? []).filter((c) => !isSharedWithMe(c));
+	$: sharedChats = ($chats ?? []).filter(isSharedWithMe);
+	$: myPinned = ($pinnedChats ?? []).filter((c) => !isSharedWithMe(c));
+	$: sharedPinned = ($pinnedChats ?? []).filter(isSharedWithMe);
 
 	const foldersWithVisibility = (source, visibility) => {
 		const selected = {};
@@ -258,8 +255,8 @@
 		}
 		return selected;
 	};
-	$: privateFolders = foldersWithVisibility(folders, 'private');
-	$: teamFolders = foldersWithVisibility(folders, 'organization');
+	$: myFolders = foldersWithVisibility(folders, 'private');
+	$: sharedFolders = foldersWithVisibility(folders, 'shared');
 
 	const onSwitchOrganization = async (orgId) => {
 		try {
@@ -587,6 +584,15 @@
 	/>
 {/if}
 
+<!-- One dialog for all rows: sharing can move a chat's row to another section, which would close a dialog the row owned. -->
+<ShareChatModal
+	bind:show={$shareChat.show}
+	chatId={$shareChat.id}
+	on:change={async () => {
+		await initChatList();
+	}}
+/>
+
 <!-- svelte-ignore a11y-no-static-element-interactions -->
 
 {#if $showSidebar}
@@ -810,7 +816,7 @@
 			<Folder
 				collapsible={!search}
 				className="px-2 mt-0.5"
-				name={$i18n.t('Private chats')}
+				name={$i18n.t('My chats')}
 				emphasis="strong"
 				onAdd={() => {
 					createFolder();
@@ -832,8 +838,8 @@
 
 						if (chat) {
 							console.log(chat);
-							// Only the owner can move a chat: ignore a member's drop of a shared chat.
-							if ((chat.visibility || 'private') === 'organization' || chat.user_id !== $user?.id) {
+							// Someone else's chat belongs under Shared with me.
+							if (chat.user_id !== $user?.id) {
 								return;
 							}
 							if (chat.folder_id) {
@@ -878,7 +884,7 @@
 				<div
 					class="ml-3 pl-1 mt-px flex flex-col flex-1 min-h-0 border-s border-line"
 				>
-				{#if !search && privatePinned.length > 0}
+				{#if !search && myPinned.length > 0}
 					<div class="flex flex-col space-y-1 rounded-xl">
 						<Folder
 							className=""
@@ -903,7 +909,7 @@
 
 									if (chat) {
 										console.log(chat);
-										if ((chat.visibility || 'private') === 'organization') {
+										if (chat.user_id !== $user?.id) {
 											return;
 										}
 										if (!chat.pinned) {
@@ -918,7 +924,7 @@
 							icon={Pin}
 						>
 							<div class="flex flex-col overflow-y-auto scrollbar-hidden">
-								{#each privatePinned as chat, idx}
+								{#each myPinned as chat, idx}
 									<ChatItem
 										pinned
 										className=""
@@ -945,9 +951,9 @@
 					</div>
 				{/if}
 
-				{#if !search && privateFolders}
+				{#if !search && myFolders}
 					<Folders
-						folders={privateFolders}
+						folders={myFolders}
 						isPersonal={isPersonalOrg}
 						on:import={(e) => {
 							const { folderId, items } = e.detail;
@@ -966,7 +972,7 @@
 					<div class="pt-1.5">
 						{#if $chats}
 							<!-- A search shows every match as one list, in the order the server ranked them. -->
-							{#each search ? [{ time_range: '', chats: $chats }] : groupChatsByTimeRange(privateChats) as group, groupIdx (group.time_range)}
+							{#each search ? [{ time_range: '', chats: $chats }] : groupChatsByTimeRange(myChats) as group, groupIdx (group.time_range)}
 								<Folder
 									collapsible={!search}
 									className={groupIdx === 0 ? '' : 'pt-3'}
@@ -1033,10 +1039,10 @@
 				<Folder
 					collapsible={!search}
 					className="px-2 mt-0.5"
-					name={$i18n.t('Team chats')}
+					name={$i18n.t('Shared with me')}
 					emphasis="strong"
 					onAdd={() => {
-						createFolder('Untitled', 'organization');
+						createFolder('Untitled', 'shared');
 					}}
 					onAddLabel={$i18n.t('New Folder')}
 					on:drop={async (e) => {
@@ -1047,8 +1053,8 @@
 							if (!chat && item) {
 								chat = await importChat(localStorage.token, item.chat, item?.meta ?? {});
 							}
-							// Only the owner can move a chat: ignore a member's drop of a shared chat.
-							if (!chat || chat.visibility !== 'organization' || chat.user_id !== $user?.id) {
+							// The user's own chats belong under My chats.
+							if (!chat || chat.user_id === $user?.id) {
 								return;
 							}
 							if (chat.folder_id) {
@@ -1062,7 +1068,7 @@
 							}
 							initChatList();
 						} else if (type === 'folder') {
-							if ((folders[id]?.visibility || 'private') !== 'organization') {
+							if ((folders[id]?.visibility || 'private') !== 'shared') {
 								return;
 							}
 							if (folders[id].parent_id === null) {
@@ -1083,7 +1089,7 @@
 					<div
 						class="ml-3 pl-1 mt-px flex flex-col flex-1 min-h-0 border-s border-line"
 					>
-						{#if !search && teamPinned.length > 0}
+						{#if !search && sharedPinned.length > 0}
 							<div class="flex flex-col space-y-1 rounded-xl">
 								<Folder
 									className=""
@@ -1098,7 +1104,7 @@
 										if (!chat && item) {
 											chat = await importChat(localStorage.token, item.chat, item?.meta ?? {});
 										}
-										if (!chat || chat.visibility !== 'organization') {
+										if (!chat || chat.user_id === $user?.id) {
 											return;
 										}
 										if (!chat.pinned) {
@@ -1108,7 +1114,7 @@
 									}}
 								>
 									<div class="flex flex-col overflow-y-auto scrollbar-hidden">
-										{#each teamPinned as chat (chat.id)}
+										{#each sharedPinned as chat (chat.id)}
 											<ChatItem
 												pinned
 												className=""
@@ -1135,9 +1141,9 @@
 							</div>
 						{/if}
 
-						{#if !search && teamFolders}
+						{#if !search && sharedFolders}
 							<Folders
-								folders={teamFolders}
+								folders={sharedFolders}
 								isPersonal={isPersonalOrg}
 								on:update={async () => {
 									initChatList();
@@ -1151,7 +1157,7 @@
 						<div class="flex-1 flex flex-col overflow-y-auto scrollbar-hidden">
 							<div class="pt-1.5">
 								{#if $chats}
-									{#each search ? [] : groupChatsByTimeRange(teamChats) as group, groupIdx (group.time_range)}
+									{#each search ? [] : groupChatsByTimeRange(sharedChats) as group, groupIdx (group.time_range)}
 										<Folder
 											className={groupIdx === 0 ? '' : 'pt-3'}
 											name={$i18n.t(group.time_range)}

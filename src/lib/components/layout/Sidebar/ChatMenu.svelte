@@ -20,13 +20,11 @@
 	import PinSlash from '$lib/components/icons/PinSlash.svelte';
 	import {
 		getChatById,
-		toggleChatPinnedStatusById,
-		updateChatVisibilityById
+		toggleChatPinnedStatusById
 	} from '$lib/apis/chats';
 	import { goto } from '$app/navigation';
 	import { activeOrganizationId, organizations, pinnedChats, theme } from '$lib/stores';
 	import { putChatListRow } from '$lib/chat/listRow';
-	import { toast } from 'svelte-sonner';
 	import { createMessagesList } from '$lib/utils';
 	import { downloadChatAsPDF } from '$lib/apis/utils';
 	import Download from '$lib/components/icons/Download.svelte';
@@ -43,8 +41,6 @@
 
 	export let chatId = '';
 	export let isMine = true;
-	export let visibility = 'private';
-	export let isPersonal = false;
 	// A scheduled-task run's chat is not scheduled again.
 	export let schedulable = true;
 
@@ -240,7 +236,7 @@
 			</DropdownMenu.Item>
 			{/if}
 
-			{#if isMine && !isPersonal}
+			{#if isMine}
 			<DropdownMenu.Item
 				class="menu-item"
 				on:click={() => {
@@ -248,47 +244,8 @@
 				}}
 			>
 				<Share />
-				<div class="flex items-center">{$i18n.t('Share via link')}</div>
+				<div class="flex items-center">{$i18n.t('Share chat')}</div>
 			</DropdownMenu.Item>
-
-			{#if visibility === 'organization'}
-				<DropdownMenu.Item
-					class="menu-item"
-					on:click={async () => {
-						try {
-							putChatListRow(
-								await updateChatVisibilityById(localStorage.token, chatId, 'private')
-							);
-							toast.success($i18n.t('Moved to private'));
-							dispatch('change');
-						} catch (error) {
-							toast.error(`${error}`);
-						}
-					}}
-				>
-					<Share />
-					<div class="flex items-center">{$i18n.t('Make private')}</div>
-				</DropdownMenu.Item>
-			{:else}
-				<DropdownMenu.Item
-					class="menu-item"
-					on:click={async () => {
-						try {
-							putChatListRow(
-								await updateChatVisibilityById(localStorage.token, chatId, 'organization')
-							);
-							toast.success($i18n.t('Shared with organization'));
-							dispatch('change');
-						} catch (error) {
-							toast.error(`${error}`);
-						}
-					}}
-				>
-					<Share />
-					<div class="flex items-center">{$i18n.t('Share chat with this organization')}</div>
-				</DropdownMenu.Item>
-			{/if}
-
 			{/if}
 
 			{#if isMine && ($organizations ?? []).some((org) => org.id !== $activeOrganizationId)}

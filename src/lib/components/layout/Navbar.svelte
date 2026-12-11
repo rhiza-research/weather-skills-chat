@@ -4,7 +4,6 @@
 
 	import {
 		WEBUI_NAME,
-		chatId,
 		settings,
 		showArchivedChats,
 		showArtifacts,
@@ -18,7 +17,6 @@
 
 	import { slide } from 'svelte/transition';
 	import ModelSelector from '../chat/ModelSelector.svelte';
-	import ShareChatModal from '$lib/components/chat/ShareChatModal.svelte';
 	import Tooltip from '../common/Tooltip.svelte';
 	import Menu from './Navbar/Menu.svelte';
 	import { page } from '$app/stores';
@@ -41,7 +39,6 @@
 	export let showModelSelector = true;
 
 	let showDownloadChatModal = false;
-	let showShareChatModal = false;
 
 	$: artifactsPanelOpen = $showControls && $showArtifacts;
 
@@ -63,8 +60,6 @@
 		await showControls.set(true);
 	};
 </script>
-
-<ShareChatModal bind:show={showShareChatModal} chatId={$chatId} />
 
 <div class="sticky top-0 z-30 w-full px-1.5 py-1.5 -mb-8 flex items-center">
 	<div
@@ -108,9 +103,6 @@
 					<Menu
 						{chat}
 						{shareEnabled}
-						shareHandler={() => {
-							showShareChatModal = true;
-						}}
 						downloadHandler={() => {
 							showDownloadChatModal = !showDownloadChatModal;
 						}}

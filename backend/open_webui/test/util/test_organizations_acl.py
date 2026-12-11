@@ -61,6 +61,7 @@ class ChatAclTest(unittest.TestCase):
     def test_workspace_admin_cannot_read_private(self):
         user = SimpleNamespace(id="admin")
         chat = SimpleNamespace(
+            id="chat-1",
             user_id="alice",
             organization_id="org",
             visibility=VISIBILITY_PRIVATE,

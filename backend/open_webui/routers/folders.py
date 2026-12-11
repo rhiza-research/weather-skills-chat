@@ -9,12 +9,13 @@ import mimetypes
 
 
 from open_webui.models.folders import (
+    FOLDER_PRIVATE,
+    FOLDER_SHARED,
     FolderForm,
     FolderModel,
     Folders,
 )
 from open_webui.models.chats import Chats
-from open_webui.models.organizations import VISIBILITY_ORGANIZATION
 from open_webui.models.users import Users
 
 from open_webui.config import UPLOAD_DIR
@@ -30,8 +31,7 @@ from open_webui.utils.auth import get_admin_user, get_verified_user
 from open_webui.utils.access_control import has_permission
 from open_webui.utils.organizations import (
     get_active_organization_id,
-    is_member,
-    resolve_visibility,
+    is_personal_org,
 )
 
 
@@ -43,13 +43,8 @@ router = APIRouter()
 
 
 def _can_read_folder(folder: Optional[FolderModel], user) -> bool:
-    if folder is None:
-        return False
-    if folder.user_id == user.id:
-        return True
-    return folder.visibility == "organization" and is_member(
-        folder.organization_id, user.id
-    )
+    # Folders are personal.
+    return folder is not None and folder.user_id == user.id
 
 
 def _require_folder(folder_id: str, user) -> FolderModel:
@@ -81,23 +76,19 @@ def _chat_item(chat, names: dict[str, str]) -> dict:
 
 
 def _folder_chat_items_by_folder(folders, user) -> dict[str, list[dict]]:
-    """Chats for every folder: one query per visibility, then one owner lookup."""
+    """Chats for every folder: one query per kind of folder, then one owner lookup."""
     private_ids = []
-    organization_ids = []
+    shared_ids = []
     for folder in folders:
-        if folder.visibility == VISIBILITY_ORGANIZATION:
-            organization_ids.append(folder.id)
+        if folder.visibility == FOLDER_SHARED:
+            shared_ids.append(folder.id)
         else:
             private_ids.append(folder.id)
     chats = []
     if private_ids:
-        chats.extend(Chats.get_chats_in_folders(private_ids, user.id, "private"))
-    if organization_ids:
-        chats.extend(
-            Chats.get_chats_in_folders(
-                organization_ids, user.id, VISIBILITY_ORGANIZATION
-            )
-        )
+        chats.extend(Chats.get_chats_in_folders(private_ids, user.id, FOLDER_PRIVATE))
+    if shared_ids:
+        chats.extend(Chats.get_chats_in_folders(shared_ids, user.id, FOLDER_SHARED))
     names = _owner_names([chat.user_id for chat in chats])
     by_folder: dict[str, list[dict]] = {}
     for chat in chats:
@@ -149,8 +140,11 @@ def create_folder(
     user=Depends(get_verified_user),
     organization_id: str = Depends(get_active_organization_id),
 ):
-    visibility = resolve_visibility(
-        organization_id, getattr(form_data, "visibility", None)
+    # Shared with me folders; a personal organization has only My chats.
+    visibility = (
+        FOLDER_SHARED
+        if form_data.visibility == FOLDER_SHARED and not is_personal_org(organization_id)
+        else FOLDER_PRIVATE
     )
     folder = Folders.get_folder_by_parent_visibility_and_name(
         None, form_data.name, visibility, user.id, organization_id
@@ -243,10 +237,7 @@ async def update_folder_parent_id_by_id(
     if folder:
         if form_data.parent_id:
             parent = _require_folder(form_data.parent_id, user)
-            if parent.visibility != folder.visibility or (
-                parent.visibility == "organization"
-                and parent.organization_id != folder.organization_id
-            ):
+            if parent.visibility != folder.visibility:
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail=ERROR_MESSAGES.DEFAULT(
@@ -331,9 +322,9 @@ async def delete_folder_by_id(
 ):
     folder = _require_folder(id, user)
 
-    # Private folders delete the owner's chats. Team folders only remove the
+    # Private folders delete the owner's chats. Shared folders only remove the
     # grouping, so they do not require permission to delete chats.
-    if folder.visibility != "organization":
+    if folder.visibility != FOLDER_SHARED:
         chat_delete_permission = has_permission(
             user.id, "chat.delete", request.app.state.config.USER_PERMISSIONS
         )
