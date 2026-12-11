@@ -1,6 +1,6 @@
 <script lang="ts">
+	import type { ComponentType } from 'svelte';
 	import { WEBUI_BASE_URL } from '$lib/constants';
-	import ImagePreview from './ImagePreview.svelte';
 
 	export let src = '';
 	export let alt = '';
@@ -12,6 +12,11 @@
 	$: _src = src.startsWith('/') ? `${WEBUI_BASE_URL}${src}` : src;
 
 	let showImagePreview = false;
+	// The viewer (with panzoom) loads on first open and stays mounted, so it can animate closed.
+	let ImagePreview: ComponentType | null = null;
+	$: if (showImagePreview && !ImagePreview) {
+		import('./ImagePreview.svelte').then((m) => (ImagePreview = m.default));
+	}
 </script>
 
 <button
@@ -26,4 +31,6 @@
 	<img src={_src} {alt} class={imageClassName} draggable="false" data-cy="image" />
 </button>
 
-<ImagePreview bind:show={showImagePreview} src={_src} {alt} />
+{#if ImagePreview}
+	<svelte:component this={ImagePreview} bind:show={showImagePreview} src={_src} {alt} />
+{/if}

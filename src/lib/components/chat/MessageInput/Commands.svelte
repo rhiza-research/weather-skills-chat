@@ -10,14 +10,26 @@
 	import { getPrompts } from '$lib/apis/prompts';
 	import { getKnowledgeBases } from '$lib/apis/knowledge';
 
-	import Prompts from './Commands/Prompts.svelte';
-	import Knowledge from './Commands/Knowledge.svelte';
-	import Models from './Commands/Models.svelte';
-	import Secrets from './Commands/Secrets.svelte';
+	import { whenAppIdle } from '$lib/utils/idle';
 	import Spinner from '$lib/components/common/Spinner.svelte';
 
 	export let prompt = '';
 	export let files = [];
+
+	// The menus open only on / # @ or {{secret, so they load then (or once the page is idle).
+	let Prompts = null;
+	let Knowledge = null;
+	let Models = null;
+	let Secrets = null;
+	const loadSecrets = () => import('./Commands/Secrets.svelte').then((m) => (Secrets = m.default));
+	const loadMenus = () =>
+		Promise.all([
+			import('./Commands/Prompts.svelte').then((m) => (Prompts = m.default)),
+			import('./Commands/Knowledge.svelte').then((m) => (Knowledge = m.default)),
+			import('./Commands/Models.svelte').then((m) => (Models = m.default)),
+			loadSecrets()
+		]);
+	whenAppIdle(loadMenus);
 
 	let loading = false;
 	let commandElement = null;
@@ -46,11 +58,14 @@
 
 	const init = async () => {
 		if (secretMatch) {
+			loading = !Secrets;
+			await loadSecrets();
 			loading = false;
 			return;
 		}
 		loading = true;
 		await Promise.all([
+			loadMenus(),
 			(async () => {
 				prompts.set(await getPrompts(localStorage.token));
 			})(),
@@ -65,11 +80,12 @@
 {#if show}
 	{#if !loading}
 		{#if secretMatch}
-			<Secrets bind:this={commandElement} bind:prompt query={secretMatch[1] ?? ''} />
+			<svelte:component this={Secrets} bind:this={commandElement} bind:prompt query={secretMatch[1] ?? ''} />
 		{:else if command?.charAt(0) === '/'}
-			<Prompts bind:this={commandElement} bind:prompt bind:files {command} />
+			<svelte:component this={Prompts} bind:this={commandElement} bind:prompt bind:files {command} />
 		{:else if (command?.charAt(0) === '#' && command.startsWith('#') && !command.includes('# ')) || ('\\#' === command.slice(0, 2) && command.startsWith('#') && !command.includes('# '))}
-			<Knowledge
+			<svelte:component
+				this={Knowledge}
 				bind:this={commandElement}
 				bind:prompt
 				command={command.includes('\\#') ? command.slice(2) : command}
@@ -91,7 +107,8 @@
 				}}
 			/>
 		{:else if command?.charAt(0) === '@'}
-			<Models
+			<svelte:component
+				this={Models}
 				bind:this={commandElement}
 				{command}
 				on:select={(e) => {
