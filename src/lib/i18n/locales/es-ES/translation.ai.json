@@ -5901,11 +5901,6 @@
 			"model": "claude-fable-5-2",
 			"translated_at": "2026-12-09T22:04:31Z"
 		},
-		"Chat workspaces": {
-			"ai_generated": true,
-			"model": "claude-fable-5-2",
-			"translated_at": "2026-12-09T22:04:31Z"
-		},
 		"Delete this workspace?": {
 			"ai_generated": true,
 			"model": "claude-fable-5-2",
@@ -6036,22 +6031,12 @@
 			"model": "claude-fable-5-2",
 			"translated_at": "2026-12-11T18:00:00Z"
 		},
-		"A workspace is its owner's alone until they share it, with named people or with everyone in the organization. People with read access can open its files; people with write access can also start chats and scheduled tasks in it.": {
-			"ai_generated": true,
-			"model": "claude-fable-5-2",
-			"translated_at": "2026-12-11T18:00:00Z"
-		},
 		"Configuration": {
 			"ai_generated": true,
 			"model": "claude-fable-5-2",
 			"translated_at": "2026-12-11T18:00:00Z"
 		},
 		"General access": {
-			"ai_generated": true,
-			"model": "claude-fable-5-2",
-			"translated_at": "2026-12-11T18:00:00Z"
-		},
-		"Models, skills, secrets, preferences and chat workspaces": {
 			"ai_generated": true,
 			"model": "claude-fable-5-2",
 			"translated_at": "2026-12-11T18:00:00Z"
@@ -6071,11 +6056,6 @@
 			"model": "claude-fable-5-2",
 			"translated_at": "2026-12-11T18:00:00Z"
 		},
-		"Read: open the workspace's files. Write: also start chats and scheduled tasks in it and upload files. Only you can rename, delete or share it.": {
-			"ai_generated": true,
-			"model": "claude-fable-5-2",
-			"translated_at": "2026-12-11T18:00:00Z"
-		},
 		"Share workspace": {
 			"ai_generated": true,
 			"model": "claude-fable-5-2",
@@ -6090,6 +6070,26 @@
 			"ai_generated": true,
 			"model": "claude-fable-5-2",
 			"translated_at": "2026-12-11T18:00:00Z"
+		},
+		"A workspace is its owner's alone until they share it, with named people or with everyone in the organization. People with read access can open its files; people with write access can also start chats and scheduled tasks in it; people with manage access can also change who it is shared with.": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-11T21:00:00Z"
+		},
+		"Read: open the workspace's files. Write: also start chats and scheduled tasks in it and upload files. Manage: also change who it is shared with. Only its owner can rename or delete it.": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-11T21:00:00Z"
+		},
+		"Models, skills, secrets, preferences and workspaces": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-11T21:00:00Z"
+		},
+		"Workspaces": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-11T21:00:00Z"
 		}
 	}
 }

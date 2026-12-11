@@ -171,6 +171,7 @@
 						>
 							<option value="read">{$i18n.t('Read')}</option>
 							<option value="write">{$i18n.t('Write')}</option>
+							<option value="manage">{$i18n.t('Manage')}</option>
 						</select>
 						<button
 							type="submit"
@@ -204,6 +205,7 @@
 										>
 											<option value="read">{$i18n.t('Read')}</option>
 											<option value="write">{$i18n.t('Write')}</option>
+											<option value="manage">{$i18n.t('Manage')}</option>
 										</select>
 										<button
 											type="button"
@@ -243,13 +245,14 @@
 							<option value="none">{$i18n.t('No access')}</option>
 							<option value="read">{$i18n.t('Read')}</option>
 							<option value="write">{$i18n.t('Write')}</option>
+							<option value="manage">{$i18n.t('Manage')}</option>
 						</select>
 					</div>
 				</section>
 
 				<div class="text-xs text-muted">
 					{$i18n.t(
-						"Read: open the workspace's files. Write: also start chats and scheduled tasks in it and upload files. Only you can rename, delete or share it."
+						"Read: open the workspace's files. Write: also start chats and scheduled tasks in it and upload files. Manage: also change who it is shared with. Only its owner can rename or delete it."
 					)}
 				</div>
 			</div>

@@ -54,7 +54,7 @@ A [[Scheduled Tasks]] run that calls a skill uses the same runner for that chat.
 
 ## Disk space
 
-Each chat's files have a two-hundred-gigabyte ceiling so one chat cannot fill the shared store. The files of a workspace on [[Chat Workspaces]] have the same ceiling, shared by all its chats. A skill can write files and folders anywhere under that chat's space, including nested folders created in the chat (for example with `create_folder`). See [[Chat Artifacts]]. A skill that hits the ceiling fails with a write error. Deleting a chat drops the runner. The chat's files are removed as on [[Chat Artifacts]].
+Each chat's files have a two-hundred-gigabyte ceiling so one chat cannot fill the shared store. The files of a workspace on [[Workspaces]] have the same ceiling, shared by all its chats. A skill can write files and folders anywhere under that chat's space, including nested folders created in the chat (for example with `create_folder`). See [[Chat Artifacts]]. A skill that hits the ceiling fails with a write error. Deleting a chat drops the runner. The chat's files are removed as on [[Chat Artifacts]].
 
 ## Settings
 

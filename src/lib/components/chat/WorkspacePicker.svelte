@@ -42,7 +42,7 @@
 		naming = false;
 	};
 
-	// A workspace made here is its maker's alone until they share it on the Chat workspaces tab.
+	// A workspace made here is its maker's alone until they share it on the Workspaces tab.
 	const create = async () => {
 		if (!name.trim() || creating) return;
 		creating = true;

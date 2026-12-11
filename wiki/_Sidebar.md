@@ -2,7 +2,7 @@
 - [[Skill Packs]]
 - [[Tool Runner]]
 - [[Chat Artifacts]]
-- [[Chat Workspaces]]
+- [[Workspaces]]
 - [[Share Links]]
 - [[Built-in Tools]]
 - [[Organizations]]

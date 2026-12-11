@@ -717,7 +717,7 @@
 			<Tooltip
 				className="flex grow"
 				placement="right"
-				content={$i18n.t('Models, skills, secrets, preferences and chat workspaces')}
+				content={$i18n.t('Models, skills, secrets, preferences and workspaces')}
 			>
 				<a
 					class="nav-row grow"

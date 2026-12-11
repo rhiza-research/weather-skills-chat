@@ -95,12 +95,12 @@
 						</a>
 
 						<a
-							class="tab {$page.url.pathname.includes('/workspace/chat-workspaces')
+							class="tab {$page.url.pathname.includes('/workspace/workspaces')
 								? ''
 								: 'text-muted hover:text-strong'}"
-							href="/workspace/chat-workspaces"
+							href="/workspace/workspaces"
 						>
-							{$i18n.t('Chat workspaces')}
+							{$i18n.t('Workspaces')}
 						</a>
 					</div>
 				</div>

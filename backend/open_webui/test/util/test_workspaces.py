@@ -133,6 +133,31 @@ class WorkspaceTest(unittest.TestCase):
         self._refused(403, router.delete_workspace, self.workspace.id, user=user(self.member))
         self.assertEqual(self._rename(self.owner).name, "Rain")
 
+    def test_someone_who_manages_a_workspace_shares_it_and_works_in_it(self):
+        self._share(people={self.member: "manage"})
+        self.assertEqual(self._access(self.member), "manage")
+        self.assertEqual(self._new_chat(self.member).workspace_id, self.workspace.id)
+
+        # They share it with others and keep their own access; the owner is never listed.
+        sharing = self._share(
+            people={self.member: "manage", self.other: "write", self.owner: "read"},
+            as_user=self.member,
+        )
+        self.assertEqual(
+            sharing["user_access"], {self.member: "manage", self.other: "write"}
+        )
+        self.assertEqual(self._access(self.owner), "owner")
+        self.assertEqual(self._share(everyone="read", as_user=self.member)["organization_access"], "read")
+        self._refused(403, self._share, everyone="none", as_user=self.other)
+
+        # Renaming and deleting stay with the owner.
+        self._refused(403, self._rename, self.member)
+        self._refused(403, router.delete_workspace, self.workspace.id, user=user(self.member))
+
+        # Everyone managing it outranks a named person's lower level.
+        self._share(everyone="manage", people={self.other: "read"})
+        self.assertEqual(self._access(self.other), "manage")
+
     def test_a_chat_starts_only_in_a_workspace_its_owner_can_write_to(self):
         self._refused(403, self._new_chat, self.member)
         self._refused(404, router.get_workspace, self.workspace.id, user=user(self.member))

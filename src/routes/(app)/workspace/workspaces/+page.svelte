@@ -18,7 +18,7 @@
 	const i18n = getContext('i18n');
 
 	// The workspaces the user owns, which they rename, delete and share here,
-	// and the ones other people shared with them.
+	// and the ones shared with them, which they share too if they manage one.
 	let workspaces: any[] | null = null;
 	let showAdd = false;
 	let name = '';
@@ -92,7 +92,7 @@
 </script>
 
 <svelte:head>
-	<title>{$i18n.t('Chat workspaces')} | {$WEBUI_NAME}</title>
+	<title>{$i18n.t('Workspaces')} | {$WEBUI_NAME}</title>
 </svelte:head>
 
 <ConfirmDialog
@@ -115,7 +115,7 @@
 	<div class="flex flex-col gap-1 mb-1.5">
 		<div class="flex justify-between items-center">
 			<div class="flex md:self-center text-xl font-medium items-center">
-				{$i18n.t('Chat workspaces')}
+				{$i18n.t('Workspaces')}
 				<div class="flex self-center w-[1px] h-6 mx-2.5 bg-surface" />
 				<span class="text-lg font-medium text-body">{workspaces.length}</span>
 			</div>
@@ -153,7 +153,9 @@
 						<div class="w-full">
 							<div class="flex items-center justify-between -mt-1">
 								<!-- Mine: who it is shared with. Someone else's: what I may do with it. -->
-								{#if workspace.access === 'write'}
+								{#if workspace.access === 'manage'}
+									<Badge type="warning" content={$i18n.t('Manage')} />
+								{:else if workspace.access === 'write'}
 									<Badge type="success" content={$i18n.t('Write')} />
 								{:else if workspace.access === 'read'}
 									<Badge type="info" content={$i18n.t('Read')} />
@@ -165,7 +167,7 @@
 									<Badge type="muted" content={$i18n.t('Private')} />
 								{/if}
 
-								{#if workspace.access === 'owner'}
+								{#if workspace.access === 'owner' || workspace.access === 'manage'}
 									<div class="flex self-center gap-0.5 -mr-1 translate-y-1">
 										{#if !isPersonal}
 											<button
@@ -178,24 +180,26 @@
 												{$i18n.t('Share')}
 											</button>
 										{/if}
-										<button
-											class="text-xs px-2 py-1.5 rounded-xl hover:bg-tint"
-											on:click={() => {
-												renaming = renaming === workspace.id ? null : workspace.id;
-												renameValue = workspace.name;
-											}}
-										>
-											{$i18n.t('Rename')}
-										</button>
-										<button
-											class="text-xs px-2 py-1.5 rounded-xl text-red-600 hover:bg-red-50 dark:hover:bg-red-950"
-											on:click={() => {
-												deleting = workspace;
-												showDelete = true;
-											}}
-										>
-											{$i18n.t('Delete')}
-										</button>
+										{#if workspace.access === 'owner'}
+											<button
+												class="text-xs px-2 py-1.5 rounded-xl hover:bg-tint"
+												on:click={() => {
+													renaming = renaming === workspace.id ? null : workspace.id;
+													renameValue = workspace.name;
+												}}
+											>
+												{$i18n.t('Rename')}
+											</button>
+											<button
+												class="text-xs px-2 py-1.5 rounded-xl text-red-600 hover:bg-red-50 dark:hover:bg-red-950"
+												on:click={() => {
+													deleting = workspace;
+													showDelete = true;
+												}}
+											>
+												{$i18n.t('Delete')}
+											</button>
+										{/if}
 									</div>
 								{/if}
 							</div>
@@ -247,7 +251,7 @@
 		)}
 		{#if !isPersonal}
 			{$i18n.t(
-				"A workspace is its owner's alone until they share it, with named people or with everyone in the organization. People with read access can open its files; people with write access can also start chats and scheduled tasks in it."
+				"A workspace is its owner's alone until they share it, with named people or with everyone in the organization. People with read access can open its files; people with write access can also start chats and scheduled tasks in it; people with manage access can also change who it is shared with."
 			)}
 		{/if}
 	</div>
