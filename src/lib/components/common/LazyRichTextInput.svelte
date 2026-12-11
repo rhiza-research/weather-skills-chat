@@ -6,7 +6,7 @@
 </script>
 
 <script lang="ts">
-	import { afterUpdate, createEventDispatcher, onMount, tick } from 'svelte';
+	import { afterUpdate, createEventDispatcher, onDestroy, onMount, tick } from 'svelte';
 	import { whenAppIdle } from '$lib/utils/idle';
 
 	const dispatch = createEventDispatcher();
@@ -63,6 +63,9 @@
 		textarea.style.height = `${textarea.scrollHeight}px`;
 	});
 
+	// Text typed into the placeholder's field (src/app.html) is mirrored into `value`; on reveal
+	// the composer takes the caret and focus.
+	let stopEarlyInput = () => {};
 	// Through Tiptap's API: after a plain DOM focus it moves the caret back to the start.
 	const focusAtEnd = (field: HTMLElement | null) => {
 		const editor = (field as (HTMLElement & { editor?: { commands: { focus: (at: 'end') => void } } }) | null)?.editor;
@@ -70,11 +73,41 @@
 			// Tiptap focuses a frame later; no key may fall in between.
 			field!.focus({ preventScroll: true });
 			editor.commands.focus('end');
+		} else if (field instanceof HTMLTextAreaElement) {
+			field.focus({ preventScroll: true });
+			field.setSelectionRange(field.value.length, field.value.length);
 		}
 	};
+	const adoptEarlyInput = () => {
+		const early = document.getElementById('shell-input') as HTMLTextAreaElement | null;
+		if (!early || !id) return;
+		const mirror = () => {
+			if (early.value !== (early.dataset.initial ?? '')) value = early.value;
+		};
+		// Synchronous, so no keystroke falls between the two fields.
+		const takeOver = () => {
+			stopEarlyInput();
+			mirror();
+			const focused = document.activeElement === early;
+			// Left in place for the fade, released so it stops holding the focus.
+			early.dataset.released = '1';
+			early.tabIndex = -1;
+			if (focused) focusAtEnd(document.getElementById(id));
+		};
+		mirror();
+		early.addEventListener('input', mirror);
+		window.addEventListener('wsc:reveal', takeOver, { once: true });
+		stopEarlyInput = () => {
+			early.removeEventListener('input', mirror);
+			window.removeEventListener('wsc:reveal', takeOver);
+		};
+	};
+	onDestroy(() => stopEarlyInput());
 
-	// Load on first use, or once the page has settled.
-	onMount(() => whenAppIdle(load));
+	onMount(() => {
+		adoptEarlyInput();
+		whenAppIdle(load);
+	});
 </script>
 
 {#if !editorShown}
