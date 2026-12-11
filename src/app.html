@@ -575,10 +575,22 @@
 				if (!routes) return;
 
 				// A page from the service worker's cache may be the previous release. The worker
-				// fetches a new one in the background and takes over once it is ready; reload into it.
+				// fetches a new one in the background and takes over once it is ready: reload into it,
+				// or, once the page has been used, on its next navigation (src/routes/+layout.svelte).
 				if (navigator.serviceWorker?.controller) {
-					navigator.serviceWorker.addEventListener('controllerchange', () => location.reload());
+					navigator.serviceWorker.addEventListener('controllerchange', () => {
+						if (navigator.userActivation?.hasBeenActive) boot.stale = true;
+						else location.reload();
+					});
 				}
+				// A file loaded on demand that a deploy removed: open the current release, at most
+				// once in 10 seconds.
+				addEventListener('vite:preloadError', (event) => {
+					if (Number(sessionStorage.wscReloadedAt) > Date.now() - 10000) return;
+					sessionStorage.wscReloadedAt = Date.now();
+					event.preventDefault();
+					location.reload();
+				});
 
 				const path = location.pathname;
 				const segment = path.split('/')[1] ?? '';
