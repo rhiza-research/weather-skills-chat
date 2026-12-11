@@ -301,7 +301,7 @@ class ReadArtifactToolTest(unittest.IsolatedAsyncioTestCase):
                 )
                 out = await read()
                 with patch(
-                    "open_webui.utils.builtin_tools._pdf_page_images",
+                    "open_webui.utils.builtin_tools.pdf_page_images",
                     side_effect=RuntimeError("damaged"),
                 ):
                     unrendered = await read()

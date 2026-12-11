@@ -7,7 +7,6 @@ import logging
 import mimetypes
 import os
 import re
-import threading
 import time
 from datetime import datetime, timezone
 from uuid import uuid4
@@ -30,6 +29,7 @@ from open_webui.utils.automation_scheduler import (
     remove_automation_job,
     sync_automation_job,
 )
+from open_webui.utils.pdf_pages import PDF_PAGE_IMAGES, pdf_page_images
 from open_webui.utils.schedule import parse_schedule, prompt_from_messages
 from open_webui.utils.organizations import (
     can_manage_automation,
@@ -2233,36 +2233,6 @@ async def _rag_from_artifact_file(
 
 # Files with less text than this are sent whole; longer ones are searched.
 ARTIFACT_FULL_TEXT_MAX_CHARS = 100_000
-# A PDF's first pages go to the model as images, long edge in pixels: at about
-# 1,600 image tokens a page, map legends stay readable.
-PDF_PAGE_IMAGES = 8
-PDF_PAGE_PX = 1290
-# PDFium crashes the process when two threads call it at once.
-PDFIUM_LOCK = threading.Lock()
-
-
-def _pdf_page_images(target: Path) -> tuple[list[str], int]:
-    """A PDF's first pages as JPEG data URLs, so the model sees its figures,
-    and its page count."""
-    import base64
-    import io
-
-    import pypdfium2
-    from PIL import ImageOps
-
-    with PDFIUM_LOCK, pypdfium2.PdfDocument(target) as pdf:
-        urls = []
-        for i in range(min(len(pdf), PDF_PAGE_IMAGES)):
-            page = pdf[i]
-            image = page.render(scale=PDF_PAGE_PX / max(page.get_size())).to_pil()
-            image = image.convert("RGB")
-            # Blank margins cost image tokens and show nothing.
-            image = image.crop(ImageOps.invert(image.convert("L")).getbbox())
-            buf = io.BytesIO()
-            image.save(buf, "JPEG", quality=85)
-            encoded = base64.b64encode(buf.getvalue()).decode("ascii")
-            urls.append(f"data:image/jpeg;base64,{encoded}")
-        return urls, len(pdf)
 
 
 def _artifact_file_item(request, user, rel: str, target: Path):
@@ -2429,7 +2399,7 @@ async def read_artifact(
         text = f"{allowed_note}\n\n{context}"
         if target.suffix.lower() == ".pdf":
             try:
-                pages, total = await asyncio.to_thread(_pdf_page_images, target)
+                pages, total = await asyncio.to_thread(pdf_page_images, target)
             except Exception:
                 log.exception("rendering %s failed", rel)
                 return f"{text}\n\nIts pages could not be shown as images."
