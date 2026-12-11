@@ -7,6 +7,7 @@ import logging
 import mimetypes
 import os
 import re
+import threading
 import time
 from datetime import datetime, timezone
 from uuid import uuid4
@@ -2236,6 +2237,8 @@ ARTIFACT_FULL_TEXT_MAX_CHARS = 100_000
 # 1,600 image tokens a page, map legends stay readable.
 PDF_PAGE_IMAGES = 8
 PDF_PAGE_PX = 1290
+# PDFium crashes the process when two threads call it at once.
+PDFIUM_LOCK = threading.Lock()
 
 
 def _pdf_page_images(target: Path) -> tuple[list[str], int]:
@@ -2247,7 +2250,7 @@ def _pdf_page_images(target: Path) -> tuple[list[str], int]:
     import pypdfium2
     from PIL import ImageOps
 
-    with pypdfium2.PdfDocument(target) as pdf:
+    with PDFIUM_LOCK, pypdfium2.PdfDocument(target) as pdf:
         urls = []
         for i in range(min(len(pdf), PDF_PAGE_IMAGES)):
             page = pdf[i]
