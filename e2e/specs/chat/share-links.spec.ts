@@ -35,7 +35,7 @@ test('Share links stack up, with a greyed spinning row while one is made', async
 	const pendingRow = rows.and(page.locator('[aria-busy="true"]'));
 	await expect(pendingRow).toHaveCount(1);
 	await expect(pendingRow).toHaveClass(/opacity-50/);
-	await expect(pendingRow.locator('svg')).toBeVisible();
+	await expect(pendingRow.getByRole('status')).toBeVisible();
 	await expect(create).toBeDisabled();
 
 	releaseShare();

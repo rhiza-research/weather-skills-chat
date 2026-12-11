@@ -417,7 +417,9 @@
 											</button>
 										</div>
 									{:else}
-										<div class="p-1.5"><Spinner className="size-4" /></div>
+										<div class="p-1.5" role="status" aria-label={$i18n.t('Loading...')}>
+											<Spinner className="size-4" />
+										</div>
 									{/if}
 								</li>
 							{/each}
