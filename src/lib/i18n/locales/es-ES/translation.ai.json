@@ -5091,6 +5091,11 @@
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-11-24T21:15:26Z"
 		},
+		"Time zone": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-11T00:00:00Z"
+		},
 		"Tip: Update multiple variable slots consecutively by pressing the tab key in the chat input after each replacement.": {
 			"ai_generated": true,
 			"model": "claude-opus-5-5",

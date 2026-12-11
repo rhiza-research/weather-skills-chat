@@ -58,7 +58,7 @@ Opening a finished run clears its dot for that user, as does having the run's ch
 
 ## Schedules
 
-A schedule runs in the time zone of the browser that set it, on the task page or by asking in a chat, and changing anything else keeps that time zone. A task without one runs in UTC. Schedules are shown in English with their time zone, such as "At 06:00 AM, only on Monday and Thursday (Africa/Nairobi)". The task page has a **Show cron** button for the cron expression behind it. While a schedule is being typed, the page shows how it will be read, or says when it is not understood.
+A schedule runs in the time zone of the browser that set it, on the task page or by asking in a chat. The task page has a time zone menu beside **Schedule** to pick another. A task without one runs in UTC. Schedules are shown in English with their time zone, such as "At 06:00 AM, only on Monday and Thursday (Africa/Nairobi)". The task page has a **Show cron** button for the cron expression behind it. While a schedule is being typed, the page shows how it will be read, or says when it is not understood.
 
 A schedule is a five-field cron expression or a phrase. Days of the week in cron follow standard cron: 0 or 7 is Sunday, 1 is Monday, and 6 is Saturday. A phrase names days, then an optional time; with no time, it runs at midnight. Some examples:
 
