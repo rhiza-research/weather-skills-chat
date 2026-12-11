@@ -31,7 +31,8 @@
 		activeOrganizationId,
 		switchingOrganization,
 		preferencesReady,
-		mobile
+		mobile,
+		feedbackDraft
 	} from '$lib/stores';
 	import { dropOrganization, preloadRecent } from '$lib/chat/cache';
 	import { markAppReady, whenAppIdle } from '$lib/utils/idle';
@@ -39,12 +40,16 @@
 
 	import Sidebar from '$lib/components/layout/Sidebar.svelte';
 	import Spinner from '$lib/components/common/Spinner.svelte';
-	import FeedbackModal from '$lib/components/common/FeedbackModal.svelte';
 
 	const i18n = getContext('i18n');
 
 	let SettingsModal: ComponentType | null = null;
 	let AccountPending: ComponentType | null = null;
+	// It reads the draft when it mounts, so loading it on the first draft is enough.
+	let FeedbackModal: ComponentType | null = null;
+	$: if ($feedbackDraft !== null && !FeedbackModal) {
+		import('$lib/components/common/FeedbackModal.svelte').then((m) => (FeedbackModal = m.default));
+	}
 	const loadSettingsModal = () =>
 		import('$lib/components/chat/SettingsModal.svelte').then((m) => (SettingsModal = m.default));
 	$: if ($showSettings && !SettingsModal) loadSettingsModal();
@@ -272,7 +277,9 @@
 {#if SettingsModal}
 	<svelte:component this={SettingsModal} bind:show={$showSettings} />
 {/if}
-<FeedbackModal />
+{#if FeedbackModal}
+	<svelte:component this={FeedbackModal} />
+{/if}
 
 <div class="app relative">
 	{#if !$user}

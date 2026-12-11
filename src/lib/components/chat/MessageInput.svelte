@@ -44,11 +44,10 @@
 	import { isReplyRunning } from '$lib/utils/generationLiveness';
 
 	import InputMenu from './MessageInput/InputMenu.svelte';
-	import VoiceRecording from './MessageInput/VoiceRecording.svelte';
 	import FilesOverlay from './MessageInput/FilesOverlay.svelte';
 	import Commands from './MessageInput/Commands.svelte';
 
-	import RichTextInput from '../common/RichTextInput.svelte';
+	import RichTextInput from '../common/LazyRichTextInput.svelte';
 	import Tooltip from '../common/Tooltip.svelte';
 	import FileItem from '../common/FileItem.svelte';
 	import Image from '../common/Image.svelte';
@@ -122,6 +121,10 @@
 
 	let loaded = false;
 	let recording = false;
+	let VoiceRecording: ComponentType | null = null;
+	$: if (recording && !VoiceRecording) {
+		import('./MessageInput/VoiceRecording.svelte').then((m) => (VoiceRecording = m.default));
+	}
 
 	let isComposing = false;
 	// The chat's files are still being copied in from another chat; sending waits.
@@ -561,8 +564,9 @@
 						</div>
 					{/if}
 
-					{#if recording}
-						<VoiceRecording
+					{#if recording && VoiceRecording}
+						<svelte:component
+							this={VoiceRecording}
 							bind:recording
 							on:cancel={async () => {
 								recording = false;

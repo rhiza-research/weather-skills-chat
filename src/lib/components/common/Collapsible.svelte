@@ -1,10 +1,23 @@
+<script lang="ts" context="module">
+	import type { ComponentType } from 'svelte';
+
+	// Tool-call extras load when first shown; shared, so later tool calls render them inside
+	// their opening slide.
+	const loaded: Record<string, ComponentType> = {};
+	const parts = {
+		ToolCallDetails: () => import('./ToolCallDetails.svelte'),
+		HtmlArtifactInline: () => import('./HtmlArtifactInline.svelte'),
+		ProvenanceView: () => import('../chat/ProvenanceView.svelte')
+	};
+</script>
+
 <script lang="ts">
 	import { v4 as uuidv4 } from 'uuid';
 
 	import { getContext, createEventDispatcher, onDestroy } from 'svelte';
 	const i18n = getContext('i18n');
 
-	import dayjs, { loadDayjsLocale } from '$lib/dayjs';
+	import dayjs from '$lib/dayjs';
 	import duration from 'dayjs/plugin/duration';
 	import relativeTime from 'dayjs/plugin/relativeTime';
 	import { decodeEntities } from '$lib/utils/entities';
@@ -21,11 +34,6 @@
 		return rem ? `${minutes}m ${rem}s` : `${minutes}m`;
 	};
 
-	// i18next.languages is unset until init finishes. Iterating it early rejects.
-	$: loadDayjsLocale($i18n?.languages).catch((error) =>
-		console.error('Could not load dayjs locale:', error)
-	);
-
 	const dispatch = createEventDispatcher();
 
 	import { slide } from 'svelte/transition';
@@ -35,10 +43,8 @@
 	import ChevronDown from '../icons/ChevronDown.svelte';
 	import Spinner from './Spinner.svelte';
 	import Image from './Image.svelte';
-	import HtmlArtifactInline from './HtmlArtifactInline.svelte';
-	import ToolCallDetails from './ToolCallDetails.svelte';
 	import { toolArgRows, toolCallHead } from '$lib/chat/toolArgs';
-	import ProvenanceView from '../chat/ProvenanceView.svelte';
+	import { whenAppIdle } from '$lib/utils/idle';
 	import {
 		getArtifactContentUrl,
 		getArtifactProvenance,
@@ -445,6 +451,25 @@
 		return formatToolElapsed(Math.max(0, Math.floor(toolNowMs / 1000 - lockedToolStartedAt)));
 	})();
 
+	let ToolCallDetails: ComponentType | null = null;
+	let HtmlArtifactInline: ComponentType | null = null;
+	let ProvenanceView: ComponentType | null = null;
+	const part = (name: keyof typeof parts, set: (component: ComponentType) => void) => {
+		if (loaded[name]) set(loaded[name]);
+		else parts[name]().then((m) => set((loaded[name] = m.default)));
+	};
+	// Warmed once the page is idle, so the first open renders them inside its slide.
+	if (attributes?.type === 'tool_calls') {
+		whenAppIdle(() => parts.ToolCallDetails().then((m) => (loaded.ToolCallDetails ??= m.default)));
+	}
+	$: if (attributes?.type === 'tool_calls' && localOpen && !hide && !ToolCallDetails) {
+		part('ToolCallDetails', (c) => (ToolCallDetails = c));
+	}
+	$: if (displayHtmlPath && displayHtmlShown && onCardChat && !HtmlArtifactInline) {
+		part('HtmlArtifactInline', (c) => (HtmlArtifactInline = c));
+	}
+	$: if (displayProvenanceOpen && !ProvenanceView) part('ProvenanceView', (c) => (ProvenanceView = c));
+
 	onDestroy(() => {
 		clearDisplayImage();
 		if (toolElapsedTimer) {
@@ -579,7 +604,8 @@
 					transition:slide={{ duration: 300, easing: quintOut, axis: 'y' }}
 					on:pointerup={(e) => e.stopPropagation()}
 				>
-					<ToolCallDetails
+					<svelte:component
+						this={ToolCallDetails}
 						head={toolCallHeadLine}
 						args={toolCallArgs}
 						pythonCode={executeCodeSource ?? ''}
@@ -594,7 +620,8 @@
 
 			{#if showResultMedia && attributes?.done === 'true'}
 				{#if displayHtmlPath && displayHtmlShown && onCardChat}
-					<HtmlArtifactInline
+					<svelte:component
+						this={HtmlArtifactInline}
 						src={getArtifactViewUrl(cardChatId, displayHtmlPath)}
 						downloadUrl={getArtifactContentUrl(cardChatId, displayHtmlPath)}
 						title={displayHtmlPath}
@@ -654,14 +681,15 @@
 								class="mt-1.5 rounded-lg border border-line bg-gray-50 dark:bg-gray-900 px-3 py-2"
 								transition:slide={{ duration: 300, easing: quintOut, axis: 'y' }}
 							>
-								{#if displayProvenance.length}
-									<ProvenanceView
+								{#if displayProvenance.length && ProvenanceView}
+									<svelte:component
+										this={ProvenanceView}
 										branches={displayProvenance}
 										fileName={displayImagePath?.split('/').pop() ?? ''}
 										title={displayImagePath ?? ''}
 										maxHeight={220}
 									/>
-								{:else if displayProvenanceLoading}
+								{:else if displayProvenanceLoading || displayProvenance.length}
 									<Spinner className="size-4" />
 								{:else}
 									<span class="text-sm text-muted">{$i18n.t('Could not load provenance.')}</span>

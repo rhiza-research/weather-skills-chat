@@ -30,6 +30,7 @@
 
 	export let oncompositionstart = (e) => {};
 	export let oncompositionend = (e) => {};
+	export let oncreate = () => {};
 
 	export let className = 'input-prose';
 	export let placeholder = 'Type here...';
@@ -47,6 +48,10 @@
 
 	let element;
 	let editor;
+	// Applied again when they change: LazyRichTextInput gives a hidden editor no id. Tiptap adds
+	// the role only when it creates the editor.
+	$: attributes = { role: 'textbox', ...(id ? { id } : {}), 'aria-label': placeholder };
+	$: editor?.setOptions({ editorProps: { ...editor.options.editorProps, attributes } });
 
 	const options = {
 		throwOnError: false
@@ -192,6 +197,7 @@
 			],
 			content: content,
 			autofocus: messageInput ? true : false,
+			onCreate: () => oncreate(),
 			onTransaction: () => {
 				// force re-render so `editor.isActive` works as expected
 				editor = editor;
@@ -225,7 +231,7 @@
 				}
 			},
 			editorProps: {
-				attributes: { id, 'aria-label': placeholder },
+				attributes,
 				handleDOMEvents: {
 					compositionstart: (view, event) => {
 						oncompositionstart(event);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { DOT_MAX_AGE_S, describeSchedule, runDot, sortTasks, taskDot } from './scheduledTasks';
+import { DOT_MAX_AGE_S, runDot, sortTasks, taskDot } from './scheduledTasks';
+import { describeSchedule } from './describeSchedule';
 
 const NOW = 1_800_000_000;
 

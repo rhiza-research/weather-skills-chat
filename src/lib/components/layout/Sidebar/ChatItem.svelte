@@ -2,7 +2,14 @@
 	import EllipsisHorizontalSolid from '$lib/components/icons/EllipsisHorizontalSolid.svelte';
 	import { toast } from 'svelte-sonner';
 	import { goto } from '$app/navigation';
-	import { onMount, getContext, createEventDispatcher, tick, onDestroy } from 'svelte';
+	import {
+		onMount,
+		getContext,
+		createEventDispatcher,
+		tick,
+		onDestroy,
+		type ComponentType
+	} from 'svelte';
 	const i18n = getContext('i18n');
 
 	const dispatch = createEventDispatcher();
@@ -15,8 +22,6 @@
 		updateChatById
 	} from '$lib/apis/chats';
 	import { putChatListRow } from '$lib/chat/listRow';
-	import ShareChatModal from '$lib/components/chat/ShareChatModal.svelte';
-	import CloneToOrganizationModal from '$lib/components/chat/CloneToOrganizationModal.svelte';
 	import { chatId, chatTitle as _chatTitle, dropTarget, mobile, showSidebar, tags } from '$lib/stores';
 
 	import ChatMenu from './ChatMenu.svelte';
@@ -180,6 +185,17 @@
 	let showDeleteConfirm = false;
 	let showShareChatModal = false;
 	let showCloneToOrgModal = false;
+	// Each modal loads when first opened and stays mounted, so it can animate closed.
+	let ShareChatModal: ComponentType | null = null;
+	let CloneToOrganizationModal: ComponentType | null = null;
+	$: if (showShareChatModal && !ShareChatModal) {
+		import('$lib/components/chat/ShareChatModal.svelte').then((m) => (ShareChatModal = m.default));
+	}
+	$: if (showCloneToOrgModal && !CloneToOrganizationModal) {
+		import('$lib/components/chat/CloneToOrganizationModal.svelte').then(
+			(m) => (CloneToOrganizationModal = m.default)
+		);
+	}
 
 	const chatTitleInputKeydownHandler = (e) => {
 		if (e.key === 'Enter') {
@@ -195,8 +211,17 @@
 	};
 </script>
 
-<ShareChatModal bind:show={showShareChatModal} chatId={id} />
-<CloneToOrganizationModal bind:show={showCloneToOrgModal} chatId={id} {title} />
+{#if ShareChatModal}
+	<svelte:component this={ShareChatModal} bind:show={showShareChatModal} chatId={id} />
+{/if}
+{#if CloneToOrganizationModal}
+	<svelte:component
+		this={CloneToOrganizationModal}
+		bind:show={showCloneToOrgModal}
+		chatId={id}
+		{title}
+	/>
+{/if}
 
 <DeleteConfirmDialog
 	bind:show={showDeleteConfirm}

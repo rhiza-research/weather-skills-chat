@@ -1,6 +1,6 @@
 <script lang="ts">
 	import EllipsisHorizontal from '$lib/components/icons/EllipsisHorizontal.svelte';
-	import { getContext } from 'svelte';
+	import { getContext, type ComponentType } from 'svelte';
 	import { toast } from 'svelte-sonner';
 
 	import {
@@ -24,8 +24,6 @@
 	import { page } from '$app/stores';
 
 	import ModelSelector from '../chat/ModelSelector.svelte';
-	import ShareChatModal from '$lib/components/chat/ShareChatModal.svelte';
-	import CloneToOrganizationModal from '$lib/components/chat/CloneToOrganizationModal.svelte';
 	import Tooltip from '../common/Tooltip.svelte';
 	import Menu from '$lib/components/layout/Navbar/Menu.svelte';
 	import UserMenu from '$lib/components/layout/Sidebar/UserMenu.svelte';
@@ -54,6 +52,17 @@
 	let showDownloadChatModal = false;
 	let showShareChatModal = false;
 	let showCloneToOrgModal = false;
+	// Each modal loads when first opened and stays mounted, so it can animate closed.
+	let ShareChatModal: ComponentType | null = null;
+	let CloneToOrganizationModal: ComponentType | null = null;
+	$: if (showShareChatModal && !ShareChatModal) {
+		import('$lib/components/chat/ShareChatModal.svelte').then((m) => (ShareChatModal = m.default));
+	}
+	$: if (showCloneToOrgModal && !CloneToOrganizationModal) {
+		import('$lib/components/chat/CloneToOrganizationModal.svelte').then(
+			(m) => (CloneToOrganizationModal = m.default)
+		);
+	}
 
 	$: artifactsPanelOpen = $showControls && $showArtifacts;
 
@@ -74,12 +83,17 @@
 	};
 </script>
 
-<ShareChatModal bind:show={showShareChatModal} chatId={$chatId} />
-<CloneToOrganizationModal
-	bind:show={showCloneToOrgModal}
-	chatId={$chatId}
-	title={chat?.chat?.title ?? ''}
-/>
+{#if ShareChatModal}
+	<svelte:component this={ShareChatModal} bind:show={showShareChatModal} chatId={$chatId} />
+{/if}
+{#if CloneToOrganizationModal}
+	<svelte:component
+		this={CloneToOrganizationModal}
+		bind:show={showCloneToOrgModal}
+		chatId={$chatId}
+		title={chat?.chat?.title ?? ''}
+	/>
+{/if}
 
 <nav class="sticky top-0 z-30 w-full py-1.5 -mb-8 flex flex-col items-center drag-region">
 	<div class="flex items-center w-full px-1.5">

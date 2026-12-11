@@ -1,5 +1,4 @@
 <script lang="ts">
-	import Fuse from 'fuse.js';
 	import Bolt from '$lib/components/icons/Bolt.svelte';
 	import { onMount, getContext, createEventDispatcher } from 'svelte';
 	import { WEBUI_NAME, config } from '$lib/stores';
@@ -19,15 +18,16 @@
 		threshold: 0.5
 	};
 
-	let fuse;
 	let filteredPrompts = [];
 
-	// Initialize Fuse
-	$: fuse = new Fuse(sortedPrompts, fuseOptions);
+	// Fuse loads once there is text to match.
+	let Fuse = null;
+	$: if (inputValue.trim() && !Fuse) import('fuse.js').then((m) => (Fuse = m.default));
+	$: fuse = Fuse && new Fuse(sortedPrompts, fuseOptions);
 
 	// Update the filteredPrompts if inputValue changes
 	// Only increase version if something wirklich geändert hat
-	$: getFilteredPrompts(inputValue);
+	$: getFilteredPrompts(inputValue, fuse);
 
 	// Helper function to check if arrays are the same
 	// (based on unique IDs oder content)

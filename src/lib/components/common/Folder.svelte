@@ -6,7 +6,7 @@
 
 	import ChevronDown from '../icons/ChevronDown.svelte';
 	import ChevronRight from '../icons/ChevronRight.svelte';
-	import Collapsible from './Collapsible.svelte';
+	import CollapsibleSection from './CollapsibleSection.svelte';
 	import Tooltip from './Tooltip.svelte';
 	import Plus from '../icons/Plus.svelte';
 	import { dropTarget } from '$lib/stores';
@@ -124,7 +124,7 @@
 	{/if}
 
 	{#if collapsible}
-		<Collapsible
+		<CollapsibleSection
 			bind:open
 			className="w-full "
 			buttonClassName="w-full"
@@ -207,7 +207,7 @@
 			<div slot="content" class="w-full">
 				<slot></slot>
 			</div>
-		</Collapsible>
+		</CollapsibleSection>
 	{:else}
 		<slot></slot>
 	{/if}

@@ -1,7 +1,5 @@
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
-	import { marked } from 'marked';
-	import DOMPurify from 'dompurify';
 
 	import { onMount, getContext, tick, createEventDispatcher } from 'svelte';
 	import { blur, fade } from 'svelte/transition';
@@ -16,6 +14,21 @@
 	import Tooltip from '$lib/components/common/Tooltip.svelte';
 	import EyeSlash from '$lib/components/icons/EyeSlash.svelte';
 	import MessageInput from './MessageInput.svelte';
+
+	// Markdown for the model description, loaded only when a model has one.
+	let renderDescription: ((text: string) => { tooltip: string; html: string }) | null = null;
+	const loadDescriptionRenderer = () =>
+		Promise.all([import('marked'), import('dompurify')]).then(
+			([{ marked }, { default: DOMPurify }]) => {
+				renderDescription = (text) => {
+					const parsed = marked.parse(text) as string;
+					return { tooltip: parsed, html: DOMPurify.sanitize(parsed) };
+				};
+			}
+		);
+	$: if (models[selectedModelIdx]?.info?.meta?.description && !renderDescription) {
+		loadDescriptionRenderer();
+	}
 
 	const i18n = getContext('i18n');
 
@@ -149,23 +162,18 @@
 			<div class="flex mt-1 mb-2">
 				<div in:fade={{ duration: 100, delay: 50 }}>
 					{#if models[selectedModelIdx]?.info?.meta?.description ?? null}
-						<Tooltip
-							className=" w-fit"
-							content={marked.parse(
+						{#if renderDescription}
+							{@const description = renderDescription(
 								sanitizeResponseContent(models[selectedModelIdx]?.info?.meta?.description ?? '')
 							)}
-							placement="top"
-						>
-							<div
-								class="mt-0.5 px-2 text-sm font-normal text-muted line-clamp-2 max-w-xl markdown"
-							>
-								{@html DOMPurify.sanitize(
-									marked.parse(
-										sanitizeResponseContent(models[selectedModelIdx]?.info?.meta?.description)
-									)
-								)}
-							</div>
-						</Tooltip>
+							<Tooltip className=" w-fit" content={description.tooltip} placement="top">
+								<div
+									class="mt-0.5 px-2 text-sm font-normal text-muted line-clamp-2 max-w-xl markdown"
+								>
+									{@html description.html}
+								</div>
+							</Tooltip>
+						{/if}
 
 						{#if models[selectedModelIdx]?.info?.meta?.user}
 							<div class="mt-0.5 text-sm font-normal text-muted">

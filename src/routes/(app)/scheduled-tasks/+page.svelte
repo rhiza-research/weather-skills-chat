@@ -12,13 +12,8 @@
 		scheduledTasks
 	} from '$lib/stores';
 	import { runAutomationById, updateAutomationById } from '$lib/apis/automations';
-	import {
-		canManageTask,
-		describeSchedule,
-		sortTasks,
-		taskDot,
-		type TaskSort
-	} from '$lib/utils/scheduledTasks';
+	import { canManageTask, sortTasks, taskDot, type TaskSort } from '$lib/utils/scheduledTasks';
+	import { describeSchedule } from '$lib/utils/describeSchedule';
 	import { loadScheduledTasks, setTaskPinned } from '$lib/utils/scheduledTaskStore';
 	import TaskDot from '$lib/components/scheduledTasks/TaskDot.svelte';
 	import TaskImage from '$lib/components/scheduledTasks/TaskImage.svelte';
