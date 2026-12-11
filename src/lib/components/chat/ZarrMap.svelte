@@ -75,7 +75,7 @@
 		dims = [];
 		for (const name of attrs.dimension_names.filter((d: string) => !SPATIAL.test(d))) {
 			const coord = meta[name]
-				? (await zarr.get(await zarr.open(root.resolve(name), { kind: 'array' }))).data
+				? (await zarr.get(await zarr.open.v3(root.resolve(name), { kind: 'array' }))).data
 				: Array.from({ length: attrs.shape[attrs.dimension_names.indexOf(name)] }, (_, i) => i);
 			dims.push({ name, labels: labelsFor(coord, meta[name]?.attributes) });
 			index[name] ??= 0;
@@ -177,7 +177,7 @@
 			const lat = meta[variable].dimension_names.find((d: string) => /^(lat|latitude|y)$/.test(d));
 			const lon = meta[variable].dimension_names.find((d: string) => /^(lon|longitude|x)$/.test(d));
 			const [la, lo] = await Promise.all(
-				[lat, lon].map(async (d) => Array.from((await zarr.get(await zarr.open(root.resolve(d), { kind: 'array' }))).data as ArrayLike<number>, Number))
+				[lat, lon].map(async (d) => Array.from((await zarr.get(await zarr.open.v3(root.resolve(d), { kind: 'array' }))).data as ArrayLike<number>, Number))
 			);
 			const west = Math.min(...lo), east = Math.max(...lo);
 			// 0–360 longitudes: centre on the data the way MapLibre wraps it.
