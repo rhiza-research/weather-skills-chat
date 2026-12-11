@@ -8,7 +8,7 @@
 	const i18n = getContext('i18n');
 
 	export let onClick: Function = () => {};
-	export let title: string = 'HI';
+	export let title: string = '';
 	export let content: string;
 	export let focusedOnThisChat = false;
 	export let sound: 'reply' | 'approval' = 'reply';

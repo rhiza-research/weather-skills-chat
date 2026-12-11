@@ -425,12 +425,14 @@
 
 		if ((event.chat_id !== $chatId && !$temporaryChatEnabled) || isFocused) {
 			if (type === 'chat:completion') {
-				const { done, content, title } = data;
+				const { done, title } = data;
+				// A failed reply says what went wrong in error; show that over the partial reply.
+				const content = data.error?.content || data.content || '';
 
 				if (done) {
 					if ($isLastActiveTab) {
 						if ($settings?.notificationEnabled ?? false) {
-							new Notification(`${title} | Weather Skills`, {
+							new Notification(title ? `${title} | Weather Skills` : 'Weather Skills', {
 								body: content,
 								icon: `${WEBUI_BASE_URL}/static/favicon.png`
 							});

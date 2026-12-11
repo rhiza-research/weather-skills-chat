@@ -1539,7 +1539,12 @@ async def chat_completion(
                     await event_emitter(
                         {
                             "type": "chat:completion",
-                            "data": {"done": True},
+                            "data": {
+                                "done": True,
+                                "title": await asyncio.to_thread(
+                                    Chats.get_chat_title_by_id, job_metadata.get("chat_id")
+                                ),
+                            },
                         }
                     )
                     await event_emitter({"type": "task-cancelled"})
@@ -1580,6 +1585,9 @@ async def chat_completion(
                             "type": "chat:completion",
                             "data": {
                                 "done": True,
+                                "title": await asyncio.to_thread(
+                                    Chats.get_chat_title_by_id, job_metadata.get("chat_id")
+                                ),
                                 "error": {"content": error_content},
                             },
                         }
