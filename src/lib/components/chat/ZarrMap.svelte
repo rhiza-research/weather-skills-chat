@@ -2,6 +2,8 @@
 	import { onDestroy, onMount, getContext } from 'svelte';
 	import { artifactFileUrl } from '$lib/apis/artifacts';
 	import Spinner from '../common/Spinner.svelte';
+	import Play from '../icons/Play.svelte';
+	import Pause from '../icons/Pause.svelte';
 
 	const i18n = getContext('i18n');
 
@@ -27,6 +29,7 @@
 	let error = '';
 	let loading = true;
 
+	const iconButton = 'p-0.5 rounded-md text-muted hover:text-gray-800 dark:hover:text-gray-200 hover:bg-tint';
 	const headers = () => ({ Authorization: `Bearer ${localStorage.token}` });
 
 	// CF times ("days since 2026-01-01") as dates, other coordinates as numbers with their units.
@@ -110,6 +113,21 @@
 		timer = setTimeout(() => layer?.setSelector(selector()), 30);
 	};
 
+	// Playback steps the first slider and loops at its end.
+	const SPEEDS = [0.5, 1, 2, 4];
+	let speed = 1;
+	let playing = false;
+	let player: ReturnType<typeof setInterval>;
+	const played = () => dims.find((d) => d.labels.length > 1);
+	const restart = () => {
+		clearInterval(player);
+		if (playing)
+			player = setInterval(() => {
+				const d = played();
+				if (d) setIndex(d.name, (index[d.name] + 1) % d.labels.length);
+			}, 600 / speed);
+	};
+
 	onMount(async () => {
 		try {
 			const [maplibre, zarrLayer, zarrita, worker] = await Promise.all([
@@ -127,7 +145,18 @@
 			root = zarr.root(new zarr.FetchStore(url, { overrides: { headers: headers() } }));
 			const res = await fetch(`${url}/zarr.json`, { headers: headers() });
 			if (!res.ok) throw new Error(`${res.status}`);
-			meta = (await res.json()).consolidated_metadata?.metadata ?? {};
+			const rootMeta = await res.json();
+			meta = rootMeta.consolidated_metadata?.metadata ?? {};
+			// A multiscale store: read names and coordinates from its finest level; the layer picks levels.
+			const level = rootMeta.attributes?.multiscales?.layout?.[0]?.asset;
+			if (level) {
+				root = root.resolve(level);
+				meta = Object.fromEntries(
+					Object.entries(meta)
+						.filter(([k]) => k.startsWith(`${level}/`))
+						.map(([k, v]) => [k.slice(level.length + 1), v])
+				);
+			}
 			variables = Object.keys(meta).filter((k) => {
 				const d = meta[k].dimension_names ?? [];
 				return meta[k].node_type === 'array' && d.filter((n: string) => SPATIAL.test(n)).length === 2;
@@ -161,6 +190,7 @@
 
 	onDestroy(() => {
 		clearTimeout(timer);
+		clearInterval(player);
 		map?.remove();
 	});
 </script>
@@ -185,7 +215,17 @@
 			</div>
 			{#each dims as d (d.name)}
 				{#if d.labels.length > 1}
-					<label class="flex items-center gap-1.5">
+					<div class="flex items-center gap-1.5">
+						{#if d === played()}
+							<button
+								type="button"
+								class="shrink-0 {iconButton}"
+								aria-label={playing ? $i18n.t('Pause') : $i18n.t('Play')}
+								on:click={() => ((playing = !playing), restart())}
+							>
+								<svelte:component this={playing ? Pause : Play} className="size-3.5" strokeWidth="2" />
+							</button>
+						{/if}
 						<span class="text-muted shrink-0">{d.name}</span>
 						<input
 							type="range"
@@ -196,7 +236,17 @@
 							on:input={(e) => setIndex(d.name, +e.currentTarget.value)}
 						/>
 						<span class="shrink-0 tabular-nums">{d.labels[index[d.name]]}</span>
-					</label>
+						{#if d === played()}
+							<button
+								type="button"
+								class="shrink-0 w-8 tabular-nums {iconButton}"
+								aria-label={$i18n.t('Playback speed')}
+								on:click={() => ((speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]), restart())}
+							>
+								{speed}×
+							</button>
+						{/if}
+					</div>
 				{/if}
 			{/each}
 			{#if hover}<div class="text-muted tabular-nums">{hover}</div>{/if}
