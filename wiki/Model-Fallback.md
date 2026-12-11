@@ -43,6 +43,8 @@ If the fallback fails too, the call goes back to the model's own provider. If bo
 
 When the provider reports a server error, sends back an error page instead of its usual reply, or cannot be reached, the chat shows a short message naming the connection, such as "The model provider (OpenRouter) had a temporary error. Try again in a moment." A request the provider refuses, such as when it is out of credits or rate limiting the app, shows the provider's own message when it is short; a long or unreadable one is replaced by a short message naming the connection. The provider's full answer is kept in the server log, not shown in the chat.
 
+A provider's content safety filter can refuse a request, either before the reply starts or partway through it. The reply then ends with an error saying the request hit the model's content safety filter and was refused, and suggesting a new chat, since the filter can keep refusing as the same chat goes on. Whatever the reply wrote and the skills it ran before the refusal stay on it.
+
 ## Usage
 
 A call answered by the fallback is recorded under the same model, at the cost the fallback provider reports. See [[Usage and Spending Caps]].

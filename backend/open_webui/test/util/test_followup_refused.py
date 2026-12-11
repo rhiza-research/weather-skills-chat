@@ -132,6 +132,34 @@ class FollowupRefusedTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(saved_patch["error"], {"content": ORG_LIMIT_MESSAGE})
 
 
+    async def test_safety_filter_finish_shows_error_on_reply(self):
+        refused = _sse(
+            {"choices": [{"delta": {"reasoning": "Planning the next step"}}]},
+            {"choices": [{"delta": {}, "finish_reason": "content_filter"}]},
+        )
+        await mw.process_chat_response(
+            MagicMock(),
+            refused,
+            self.form_data,
+            self.user,
+            self.metadata,
+            {"id": "m"},
+            [],
+            {},
+            detach=False,
+        )
+
+        final = [
+            e["data"]
+            for e in self.events
+            if e.get("type") == "chat:completion" and e["data"].get("done")
+        ][-1]
+        expected = {"content": mw.REPLY_REFUSED_MESSAGE}
+        self.assertEqual(final["error"], expected)
+        self.assertIn('done="true"', final["content"])
+        self.assertEqual(self.save_final_reply.await_args.args[2]["error"], expected)
+
+
 class ModelCallErrorMessageTest(unittest.TestCase):
     def test_http_detail_without_status(self):
         e = HTTPException(429, detail=ORG_LIMIT_MESSAGE)
@@ -139,6 +167,33 @@ class ModelCallErrorMessageTest(unittest.TestCase):
 
     def test_other_exception(self):
         self.assertEqual(mw.model_call_error_message(ValueError("boom")), "boom")
+
+    def test_provider_content_filter_error(self):
+        e = HTTPException(400, detail="The model provider rejected the request.")
+        e.provider_error = '{"code": "content_filter", "message": "Filtered"}'
+        self.assertEqual(mw.model_call_error_message(e), mw.REPLY_REFUSED_MESSAGE)
+
+
+class IsSafetyRefusalTest(unittest.TestCase):
+    def test_refusals(self):
+        for data in (
+            {"choices": [{"delta": {}, "finish_reason": "content_filter"}]},
+            {"choices": [{"finish_reason": "stop", "native_finish_reason": "refusal"}]},
+            {"error": {"code": "content_filter"}},
+            {"error": "Your request was rejected as a result of our safety system."},
+            {"error": {"message": "Input was flagged by moderation"}},
+        ):
+            self.assertTrue(mw.is_safety_refusal(data), data)
+
+    def test_not_refusals(self):
+        for data in (
+            {"choices": [{"delta": {"content": "hi"}, "finish_reason": "stop"}]},
+            {"choices": [{"finish_reason": "length"}]},
+            {"error": {"code": 429, "message": "Rate limited"}},
+            {},
+            None,
+        ):
+            self.assertFalse(mw.is_safety_refusal(data), data)
 
 
 if __name__ == "__main__":
