@@ -52,6 +52,7 @@ export const revealApp = () => {
 				document.getElementById('splash-screen')?.remove();
 				document.documentElement.classList.remove(
 					'boot-shell',
+					'boot-auth',
 					'shell-sidebar',
 					'shell-chat',
 					'shell-page',

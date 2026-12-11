@@ -2,7 +2,7 @@
 	import { toast } from 'svelte-sonner';
 
 	import { onMount, getContext, tick } from 'svelte';
-	import { goto, preloadCode } from '$app/navigation';
+	import { preloadCode } from '$app/navigation';
 	import { page } from '$app/stores';
 
 	import { ldapUserSignIn, getSessionUser, userSignIn, userSignUp } from '$lib/apis/auths';
@@ -36,6 +36,15 @@
 		return urlParams.get(key);
 	};
 
+	// A full load opens from the service worker's cached page with the app's layout and early
+	// requests, which a client-side goto() skips. Only to this site.
+	const openApp = (/** @type {string} */ redirectPath) => {
+		const target = new URL(redirectPath, window.location.origin);
+		window.location.assign(
+			target.origin === window.location.origin ? target.pathname + target.search + target.hash : '/'
+		);
+	};
+
 	const setSessionUser = async (sessionUser) => {
 		if (sessionUser) {
 			if (sessionUser.token) {
@@ -44,12 +53,7 @@
 
 			const redirectPath = querystringValue('redirect') || sessionStorage.authRedirect || '/';
 			sessionStorage.removeItem('authRedirect');
-			// A full load opens from the service worker's cached page with the app's layout and
-			// early requests, which a client-side goto() skips. Only to this site.
-			const target = new URL(redirectPath, window.location.origin);
-			window.location.assign(
-				target.origin === window.location.origin ? target.pathname + target.search + target.hash : '/'
-			);
+			openApp(redirectPath);
 		}
 	};
 
@@ -179,7 +183,7 @@
 		// A file link sent here while signed in lacked the sign-in cookie, so
 		// going straight back would loop. Signing in again sets it.
 		if ($user !== undefined && !redirectPath.startsWith('/api/')) {
-			goto(redirectPath);
+			openApp(redirectPath);
 		}
 		await checkOauthCallback();
 
