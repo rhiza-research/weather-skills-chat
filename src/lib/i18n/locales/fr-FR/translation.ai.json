@@ -151,11 +151,6 @@
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-11-24T20:57:27Z"
 		},
-		"Active share links": {
-			"ai_generated": true,
-			"model": "claude-opus-5-5",
-			"translated_at": "2026-11-24T20:50:29Z"
-		},
 		"Add a model": {
 			"ai_generated": true,
 			"model": "claude-opus-5-5",
@@ -386,11 +381,6 @@
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-11-24T20:50:29Z"
 		},
-		"Anyone with this link will be able to see this chat and its files until the expiration date": {
-			"ai_generated": true,
-			"model": "claude-opus-5-5",
-			"translated_at": "2026-11-24T20:50:29Z"
-		},
 		"App": {
 			"ai_generated": true,
 			"model": "claude-opus-5-5",
@@ -615,11 +605,6 @@
 			"ai_generated": true,
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-11-24T20:57:27Z"
-		},
-		"Chats inside it will move back to the team list.": {
-			"ai_generated": true,
-			"model": "claude-opus-5-5",
-			"translated_at": "2026-11-24T20:50:29Z"
 		},
 		"Check Again": {
 			"ai_generated": true,
@@ -910,11 +895,6 @@
 			"ai_generated": true,
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-11-24T20:57:27Z"
-		},
-		"Create share link": {
-			"ai_generated": true,
-			"model": "claude-opus-5-5",
-			"translated_at": "2026-11-24T20:50:29Z"
 		},
 		"Create, list, change, and delete scheduled tasks.": {
 			"ai_generated": true,
@@ -2131,11 +2111,6 @@
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-11-24T20:50:29Z"
 		},
-		"Make private": {
-			"ai_generated": true,
-			"model": "claude-opus-5-5",
-			"translated_at": "2026-11-24T20:50:29Z"
-		},
 		"Manage Direct Connections": {
 			"ai_generated": true,
 			"model": "claude-opus-5-5",
@@ -2262,11 +2237,6 @@
 			"translated_at": "2026-11-24T20:50:29Z"
 		},
 		"Monthly usage limit must be a number greater than or equal to 0.": {
-			"ai_generated": true,
-			"model": "claude-opus-5-5",
-			"translated_at": "2026-11-24T20:50:29Z"
-		},
-		"Moved to private": {
 			"ai_generated": true,
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-11-24T20:50:29Z"
@@ -2732,11 +2702,6 @@
 			"translated_at": "2026-11-24T20:50:29Z"
 		},
 		"Private · overrides organization": {
-			"ai_generated": true,
-			"model": "claude-opus-5-5",
-			"translated_at": "2026-11-24T20:50:29Z"
-		},
-		"Private chats": {
 			"ai_generated": true,
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-11-24T20:50:29Z"
@@ -3276,21 +3241,6 @@
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-11-24T20:50:29Z"
 		},
-		"Share chat with this organization": {
-			"ai_generated": true,
-			"model": "claude-opus-5-5",
-			"translated_at": "2026-11-24T20:50:29Z"
-		},
-		"Share via link": {
-			"ai_generated": true,
-			"model": "claude-opus-5-5",
-			"translated_at": "2026-11-24T20:50:29Z"
-		},
-		"Shared with organization": {
-			"ai_generated": true,
-			"model": "claude-opus-5-5",
-			"translated_at": "2026-11-24T20:50:29Z"
-		},
 		"Shared with the organization": {
 			"ai_generated": true,
 			"model": "claude-opus-5-5",
@@ -3572,11 +3522,6 @@
 			"translated_at": "2026-11-24T20:50:29Z"
 		},
 		"Tavily Extract Depth": {
-			"ai_generated": true,
-			"model": "claude-opus-5-5",
-			"translated_at": "2026-11-24T20:50:29Z"
-		},
-		"Team chats": {
 			"ai_generated": true,
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-11-24T20:50:29Z"
@@ -4545,6 +4490,61 @@
 			"ai_generated": true,
 			"model": "claude-fable-5-2",
 			"translated_at": "2026-12-09T19:09:19Z"
+		},
+		"Everyone in {{NAME}}": {
+			"ai_generated": true,
+			"model": "claude-fable-5-2",
+			"translated_at": "2026-12-10T00:00:00Z"
+		},
+		"Anyone with the link": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-11T00:00:00Z"
+		},
+		"Search people in {{NAME}}": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-11T00:00:00Z"
+		},
+		"Chats inside it will move back to Shared with me.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-11T00:00:00Z"
+		},
+		"My chats": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-11T00:00:00Z"
+		},
+		"Shared with me": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-11T00:00:00Z"
+		},
+		"General read access": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-11T00:00:00Z"
+		},
+		"People with read access": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-11T00:00:00Z"
+		},
+		"days": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-11T00:00:00Z"
+		},
+		"Anyone with this link will be able to see this chat and its files until {{DATE}}.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-11T00:00:00Z"
+		},
+		"Share": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-11T00:00:00Z"
 		}
 	}
 }

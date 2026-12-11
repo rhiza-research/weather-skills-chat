@@ -60,18 +60,20 @@ A platform admin or manager can also allow an organization to use large tool run
 
 ## Sharing
 
-Chats, scheduled tasks, preferences, and folders are either private or shared with the organization. Everything in a personal organization is private.
+Chats, scheduled tasks, and preferences are either private or shared with the organization. A chat can also be shared with named members. Folders are always each user's own. Everything in a personal organization is private.
 
-- A chat's owner can share it with the organization, with **Share chat with this organization** in the chat's **…** menu in the sidebar or at the top of the chat. Every member can then read it. Only the owner can change it.
-- Any member can pin a shared chat with **Pin** in its **…** menu in the sidebar, which also lists it under Pinned in their team chats. The chat stays in its folder or in the chat list as well. Dragging a chat onto Pinned also pins it. Only the chat's owner can drag it out of Pinned, which unpins it and moves it where it is dropped; a member's drop of a chat they don't own does nothing, and they unpin it from its **…** menu. Pinning is per user: it does not pin the chat for the owner or for other members, and it does not change the chat.
-- If the owner makes a shared chat private, it leaves other members' chat lists, including their Pinned lists. They can no longer open it.
+- A chat's owner shares it in the **Share chat** dialog, opened with the share button at the top of the chat or **Share chat** in the chat's **…** menu in the sidebar. Under **People with read access**, the owner searches the organization's members, picks one, and adds them with the check button; each person added is listed with a button that removes them. Under **General read access**, the **Share** button offers **Everyone in** the organization or **Anyone with the link**, and the check button adds the choice to the list below it, where it can be removed again. People added by name and everyone in the organization can read the chat and its files. Only the owner can change it. Links are described on [[Share Links]]. In a personal organization the dialog offers links only.
+- The sidebar has two sections. **My chats** lists the chats the user owns, whoever they are shared with. **Shared with me** lists other people's chats the user can read, whether shared with them by name or with everyone in the organization. A personal organization has only **My chats**.
+- Any member can pin a chat shared with them with **Pin** in its **…** menu in the sidebar, which also lists it under Pinned in **Shared with me**. The chat stays in its folder or in the chat list as well. Dragging a chat onto Pinned also pins it, and dragging it out of Pinned unpins it and moves it where it is dropped. Pinning is per user: it does not pin the chat for the owner or for other members, and it does not change the chat.
+- When the owner stops sharing a chat with someone, it leaves that person's chat list, including their Pinned list, and they can no longer open it. Turning off **Everyone in** the organization leaves the chat shared with the members picked by name.
+- Someone removed from the organization loses the chats shared with them by name, and does not get them back if they are added again.
 - Cloning a chat makes a private copy for the person who cloned it, in the same organization. Cloning from a share link puts the private copy in the organization the person is working in. Starting a new chat with a chat's files works the same way; see [[Chat Artifacts]].
 - A chat's owner who belongs to more than one organization can choose **Clone chat to another organization** from the same menu, for a private or a shared chat. They pick one of their other organizations; a private copy of the chat, with its files, is made there for them, and the app switches to that organization with the copy open. Members cannot clone someone else's chat into another organization.
-- Shared chats go in the organization's team folders, and private chats in their owner's own folders.
+- Each section has its own folders, and they are the user's alone: nobody else sees them or what is filed in them. A user's own chats go in **My chats** folders, and other people's chats in **Shared with me** folders. Filing a chat someone else owns does not move it for its owner or for anyone else. Deleting a **Shared with me** folder puts its chats back in the **Shared with me** list; it does not delete them.
 
 | Env var | Default | Effect |
 |-|-|-|
-| `ENABLE_ADMIN_CHAT_ACCESS` | `True` | Lets platform admins, while the platform organization is active, read chats shared in any organization, including ones they do not belong to. It never opens private chats and never allows changes. |
+| `ENABLE_ADMIN_CHAT_ACCESS` | `True` | Lets platform admins, while the platform organization is active, read chats shared with everyone in any organization, including ones they do not belong to. It never opens private chats or chats shared only with named members, and never allows changes. |
 
 ## Deleting an organization
 
