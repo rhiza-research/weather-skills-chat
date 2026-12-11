@@ -2,15 +2,13 @@
 	import { toast } from 'svelte-sonner';
 
 	import { onMount, getContext, tick } from 'svelte';
-	import { goto, preloadCode } from '$app/navigation';
+	import { preloadCode } from '$app/navigation';
 	import { page } from '$app/stores';
 
-	import { getUserConfig, mergeConfig } from '$lib/apis';
 	import { ldapUserSignIn, getSessionUser, userSignIn, userSignUp } from '$lib/apis/auths';
 
 	import { MIN_PASSWORD_LENGTH, WEBUI_API_BASE_URL, WEBUI_BASE_URL } from '$lib/constants';
 	import { WEBUI_NAME, config, user } from '$lib/stores';
-	import { connectSocket } from '$lib/utils/socket';
 	import { revealApp } from '$lib/utils/splash';
 
 	import { generateInitialsImage, canvasPixelTest } from '$lib/utils';
@@ -38,30 +36,24 @@
 		return urlParams.get(key);
 	};
 
+	// A full load opens from the service worker's cached page with the app's layout and early
+	// requests, which a client-side goto() skips. Only to this site.
+	const openApp = (/** @type {string} */ redirectPath) => {
+		const target = new URL(redirectPath, window.location.origin);
+		window.location.assign(
+			target.origin === window.location.origin ? target.pathname + target.search + target.hash : '/'
+		);
+	};
+
 	const setSessionUser = async (sessionUser) => {
 		if (sessionUser) {
-			console.log(sessionUser);
-			if (sessionUser.role !== 'pending') toast.success($i18n.t(`You're now logged in.`));
 			if (sessionUser.token) {
 				localStorage.token = sessionUser.token;
 			}
-			window.__wscBoot?.prefetchApp?.(localStorage.token);
-
-			const socketReady = connectSocket();
-			const userConfigReady = getUserConfig(localStorage.token);
-			userConfigReady.catch(() => {});
-			const liveSocket = await socketReady;
-			liveSocket.emit('user-join', { auth: { token: sessionUser.token } });
-			await user.set(sessionUser);
-			// A pending account gets 401 here; it still goes on to the pending page.
-			const userConfig = await userConfigReady.catch(() => null);
-			if (userConfig) config.update((current) => mergeConfig(current, userConfig));
 
 			const redirectPath = querystringValue('redirect') || sessionStorage.authRedirect || '/';
 			sessionStorage.removeItem('authRedirect');
-			// A file link is served by the API, not by a page of the app.
-			if (redirectPath.startsWith('/api/')) window.location.assign(redirectPath);
-			else goto(redirectPath);
+			openApp(redirectPath);
 		}
 	};
 
@@ -191,7 +183,7 @@
 		// A file link sent here while signed in lacked the sign-in cookie, so
 		// going straight back would loop. Signing in again sets it.
 		if ($user !== undefined && !redirectPath.startsWith('/api/')) {
-			goto(redirectPath);
+			openApp(redirectPath);
 		}
 		await checkOauthCallback();
 

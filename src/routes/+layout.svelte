@@ -22,7 +22,7 @@
 		toolServers,
 		preferencesReady
 	} from '$lib/stores';
-	import { goto } from '$app/navigation';
+	import { beforeNavigate, goto } from '$app/navigation';
 	import { page } from '$app/stores';
 	import { Toaster, toast } from 'svelte-sonner';
 
@@ -62,6 +62,11 @@
 	const bc = new BroadcastChannel('active-tab-channel');
 
 	let loaded = false;
+
+	// A newer release took over while this page was in use (src/app.html): switch on the next move.
+	beforeNavigate(({ willUnload, to }) => {
+		if (window.__wscBoot?.stale && !willUnload && to?.url) location.href = to.url.href;
+	});
 
 	const BREAKPOINT = 768;
 
