@@ -273,6 +273,30 @@
 				background: var(--shell-page);
 			}
 
+			/* Sign-in outline: the form's shapes where the sign-in page draws them. */
+			#auth-shell {
+				display: none;
+			}
+
+			html.boot-auth #auth-shell {
+				display: flex;
+				position: absolute;
+				inset: 0;
+				align-items: center;
+				justify-content: center;
+			}
+
+			#auth-shell > div {
+				position: relative;
+				width: min(368px, 100% - 80px);
+				height: 218px;
+				margin-bottom: 40px;
+			}
+
+			#auth-shell .shell-block {
+				position: absolute;
+			}
+
 			.shell-side {
 				display: none;
 				flex-shrink: 0;
@@ -565,6 +589,7 @@
 				if ((navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 4) {
 					root.classList.add('low-end');
 				}
+				if (path === '/auth') root.classList.add('boot-auth');
 				if (inApp) {
 					root.classList.add('boot-shell');
 					// Same rule as the sidebar store: open on desktop when it was left open.
@@ -766,6 +791,17 @@
 						<span id="shell-status-text">Type your message while chat loads…</span>
 						<div id="shell-status-track"><div id="shell-status-bar"></div></div>
 					</div>
+				</div>
+			</div>
+			<div id="auth-shell" aria-hidden="true">
+				<div class="shell-block" style="position: fixed; top: 40px; left: 40px; width: 24px; height: 24px"></div>
+				<div>
+					<div class="shell-block" style="top: 7px; left: 0; right: 0; margin: auto; width: 261px; height: 18px"></div>
+					<div class="shell-block" style="top: 57px; width: 35px; height: 11px"></div>
+					<div class="shell-block" style="top: 84px; width: 104px; height: 11px"></div>
+					<div class="shell-block" style="top: 114px; width: 62px; height: 11px"></div>
+					<div class="shell-block" style="top: 141px; width: 131px; height: 11px"></div>
+					<div class="shell-block" style="top: 178px; width: 100%; height: 40px"></div>
 				</div>
 			</div>
 			<script>
