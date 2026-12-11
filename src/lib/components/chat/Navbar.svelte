@@ -33,6 +33,8 @@
 	import DocumentChartBar from '../icons/DocumentChartBar.svelte';
 
 	import PencilSquare from '../icons/PencilSquare.svelte';
+	import Share from '../icons/Share.svelte';
+	import { refreshSidebar } from '$lib/chat/reconnect';
 	import Banner from '../common/Banner.svelte';
 	import ToolRunnerBand from './ToolRunnerBand.svelte';
 	import ContextRing from './MessageInput/ContextRing.svelte';
@@ -74,7 +76,14 @@
 	};
 </script>
 
-<ShareChatModal bind:show={showShareChatModal} chatId={$chatId} />
+<ShareChatModal
+	bind:show={showShareChatModal}
+	chatId={$chatId}
+	on:change={(e) => {
+		onVisibilityChange(e.detail.visibility);
+		refreshSidebar(true);
+	}}
+/>
 <CloneToOrganizationModal
 	bind:show={showCloneToOrgModal}
 	chatId={$chatId}
@@ -126,14 +135,25 @@
 						<ToolRunnerBand />
 					</div>
 					<!-- <div class="md:hidden flex self-center w-[1px] h-5 mx-2 bg-gray-300 dark:bg-gray-700" /> -->
+					<!-- Only the owner can share; others clone the chat first. -->
+					{#if shareEnabled && chat?.id && !$temporaryChatEnabled && (!chat.user_id || chat.user_id === $user?.id)}
+						<Tooltip content={$i18n.t('Share chat')}>
+							<button
+								class="flex cursor-pointer px-2 py-2 rounded-xl hover:bg-tint transition"
+								id="chat-share-button"
+								aria-label={$i18n.t('Share chat')}
+								on:click={() => {
+									showShareChatModal = true;
+								}}
+							>
+								<Share className="size-[18px]" />
+							</button>
+						</Tooltip>
+					{/if}
 					{#if shareEnabled && chat && (chat.id || $temporaryChatEnabled)}
 						<Menu
 							{chat}
 							{shareEnabled}
-							{onVisibilityChange}
-							shareHandler={() => {
-								showShareChatModal = true;
-							}}
 							cloneToOrgHandler={() => {
 								showCloneToOrgModal = true;
 							}}

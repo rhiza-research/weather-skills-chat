@@ -15,9 +15,16 @@
 		updateChatById
 	} from '$lib/apis/chats';
 	import { putChatListRow } from '$lib/chat/listRow';
-	import ShareChatModal from '$lib/components/chat/ShareChatModal.svelte';
 	import CloneToOrganizationModal from '$lib/components/chat/CloneToOrganizationModal.svelte';
-	import { chatId, chatTitle as _chatTitle, dropTarget, mobile, showSidebar, tags } from '$lib/stores';
+	import {
+		chatId,
+		chatTitle as _chatTitle,
+		dropTarget,
+		mobile,
+		shareChat,
+		showSidebar,
+		tags
+	} from '$lib/stores';
 
 	import ChatMenu from './ChatMenu.svelte';
 	import DeleteConfirmDialog from '$lib/components/common/ConfirmDialog.svelte';
@@ -178,7 +185,6 @@
 	});
 
 	let showDeleteConfirm = false;
-	let showShareChatModal = false;
 	let showCloneToOrgModal = false;
 
 	const chatTitleInputKeydownHandler = (e) => {
@@ -195,7 +201,6 @@
 	};
 </script>
 
-<ShareChatModal bind:show={showShareChatModal} chatId={id} />
 <CloneToOrganizationModal bind:show={showCloneToOrgModal} chatId={id} {title} />
 
 <DeleteConfirmDialog
@@ -231,7 +236,7 @@
 <div
 	bind:this={itemElement}
 	class=" w-full {className} relative group"
-	draggable={isMine && !confirmEdit}
+	draggable={!confirmEdit}
 >
 	{#if confirmEdit}
 		<div
@@ -371,14 +376,12 @@
 				<ChatMenu
 					chatId={id}
 					{isMine}
-					{visibility}
-					{isPersonal}
 					schedulable={!automationId}
 					cloneChatHandler={() => {
 						cloneChatHandler(id);
 					}}
 					shareHandler={() => {
-						showShareChatModal = true;
+						shareChat.set({ show: true, id });
 					}}
 					cloneToOrgHandler={() => {
 						showCloneToOrgModal = true;

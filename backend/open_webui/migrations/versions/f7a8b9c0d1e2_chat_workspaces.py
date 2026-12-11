@@ -3,8 +3,8 @@
 chat.workspace_id is the workspace whose folder holds the chat's files;
 automation.workspace_id is the workspace a task's runs start in.
 
-Revision ID: d5e6f7a8b9c0
-Revises: c4d5e6f7a8b9
+Revision ID: f7a8b9c0d1e2
+Revises: e6f7a8b9c0d1
 Create Date: 2026-12-09 00:00:00.000000
 
 """
@@ -12,8 +12,8 @@ Create Date: 2026-12-09 00:00:00.000000
 import sqlalchemy as sa
 from alembic import op
 
-revision = "d5e6f7a8b9c0"
-down_revision = "c4d5e6f7a8b9"
+revision = "f7a8b9c0d1e2"
+down_revision = "e6f7a8b9c0d1"
 branch_labels = None
 depends_on = None
 

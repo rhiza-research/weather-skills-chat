@@ -8,12 +8,17 @@ from open_webui.models.chats import Chats
 
 from open_webui.env import SRC_LOG_LEVELS
 from pydantic import BaseModel, ConfigDict
-from sqlalchemy import BigInteger, Column, Text, JSON, Boolean, or_
+from sqlalchemy import BigInteger, Column, Text, JSON, Boolean
 from open_webui.utils.access_control import get_permissions
 
 
 log = logging.getLogger(__name__)
 log.setLevel(SRC_LOG_LEVELS["MODELS"])
+
+# A folder belongs to one user. "private" folders hold their own chats, under My
+# chats; "shared" folders hold chats others shared with them, under Shared with me.
+FOLDER_PRIVATE = "private"
+FOLDER_SHARED = "shared"
 
 
 ####################
@@ -73,8 +78,9 @@ class FolderTable:
         visibility: str = "private",
     ) -> Optional[FolderModel]:
         organization_id = organization_id or user_id
-        if organization_id == user_id or visibility != "organization":
-            visibility = "private"
+        # Nobody shares with you in your personal organization.
+        if organization_id == user_id or visibility != FOLDER_SHARED:
+            visibility = FOLDER_PRIVATE
         with get_db() as db:
             id = str(uuid.uuid4())
             folder = FolderModel(
@@ -130,16 +136,17 @@ class FolderTable:
     ) -> Optional[FolderModel]:
         try:
             with get_db() as db:
-                query = db.query(Folder).filter(
-                    Folder.parent_id == parent_id,
-                    Folder.name.ilike(name),
-                    Folder.visibility == visibility,
+                folder = (
+                    db.query(Folder)
+                    .filter(
+                        Folder.parent_id == parent_id,
+                        Folder.name.ilike(name),
+                        Folder.visibility == visibility,
+                        Folder.user_id == user_id,
+                        Folder.organization_id == organization_id,
+                    )
+                    .first()
                 )
-                if visibility == "organization":
-                    query = query.filter(Folder.organization_id == organization_id)
-                else:
-                    query = query.filter(Folder.user_id == user_id)
-                folder = query.first()
                 if not folder:
                     return None
                 return FolderModel.model_validate(folder)
@@ -148,23 +155,17 @@ class FolderTable:
             return None
 
     def descendant_folders(self, folder: FolderModel) -> list[FolderModel]:
-        """Child folders in the same scope (private owner, or shared team folder)."""
+        """Child folders in the same tree: the owner's, of the same kind."""
         found: list[FolderModel] = []
         with get_db() as db:
             stack = [folder.id]
             while stack:
                 parent_id = stack.pop()
-                query = db.query(Folder).filter(Folder.parent_id == parent_id)
-                if folder.visibility == "organization":
-                    query = query.filter(
-                        Folder.visibility == "organization",
-                        Folder.organization_id == folder.organization_id,
-                    )
-                else:
-                    query = query.filter(
-                        Folder.visibility == "private",
-                        Folder.user_id == folder.user_id,
-                    )
+                query = db.query(Folder).filter(
+                    Folder.parent_id == parent_id,
+                    Folder.visibility == folder.visibility,
+                    Folder.user_id == folder.user_id,
+                )
                 for child in query.all():
                     model = FolderModel.model_validate(child)
                     found.append(model)
@@ -205,10 +206,7 @@ class FolderTable:
                 for folder in db.query(Folder)
                 .filter(
                     Folder.organization_id == organization_id,
-                    or_(
-                        Folder.visibility == "organization",
-                        Folder.user_id == user_id,
-                    ),
+                    Folder.user_id == user_id,
                 )
                 .all()
             ]
@@ -278,19 +276,17 @@ class FolderTable:
                 if not folder:
                     return None
 
-                existing_query = db.query(Folder).filter(
-                    Folder.id != id,
-                    Folder.name == name,
-                    Folder.parent_id == folder.parent_id,
-                    Folder.visibility == folder.visibility,
-                )
-                if folder.visibility == "organization":
-                    existing_query = existing_query.filter(
-                        Folder.organization_id == folder.organization_id
+                existing_folder = (
+                    db.query(Folder)
+                    .filter(
+                        Folder.id != id,
+                        Folder.name == name,
+                        Folder.parent_id == folder.parent_id,
+                        Folder.visibility == folder.visibility,
+                        Folder.user_id == folder.user_id,
                     )
-                else:
-                    existing_query = existing_query.filter(Folder.user_id == folder.user_id)
-                existing_folder = existing_query.first()
+                    .first()
+                )
 
                 if existing_folder:
                     return None
@@ -333,13 +329,14 @@ class FolderTable:
             if not folder:
                 return False
 
-            # Team folders are shared structure. Removing one puts chats back
-            # in the team list instead of deleting other people's chats.
-            remove_chats = delete_chats and folder.visibility != "organization"
             descendants = self.descendant_folders(folder)
             folder_ids = [folder.id, *[child.id for child in descendants]]
 
-            if remove_chats:
+            # A shared folder holds other people's chats: removing it only
+            # puts them back in Shared with me.
+            if folder.visibility == FOLDER_SHARED:
+                Chats.clear_folder_placements(folder_ids)
+            elif delete_chats:
                 for folder_id in folder_ids:
                     Chats.delete_chats_by_user_id_and_folder_id(user_id, folder_id)
             else:

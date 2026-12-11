@@ -80,6 +80,8 @@ export const settings: Writable<Settings> = writable({});
 export const showSidebar = writable(false);
 export const showSettings = writable(false);
 export const showArchivedChats = writable(false);
+/** The chat whose Share dialog the sidebar has open. */
+export const shareChat = writable({ show: false, id: '' });
 // Opens the feedback form, pre-filling the fields it gives. Set back to null once opened.
 export const feedbackDraft: Writable<FeedbackDraft | null> = writable(null);
 

@@ -22,20 +22,20 @@ test('Share links stack up, with a greyed spinning row while one is made', async
 	await page.goto(`/c/${chat.id}`);
 	await socket;
 
-	const openModal = async () => {
-		await page.locator('#chat-context-menu-button').click();
-		await page.locator('#chat-share-button').click();
-	};
+	const openModal = () => page.locator('#chat-share-button').click();
 	await openModal();
-	const create = page.getByRole('button', { name: 'Create share link' });
+	// The seeded chat is in the personal organization, so the + row offers links only.
+	const addRow = page.getByRole('button', { name: 'Share', exact: true });
+	const create = page.locator('#share-general-commit');
 	const rows = page.getByRole('listitem').filter({ hasText: 'Created' });
 	await expect(rows).toHaveCount(0);
 
+	await addRow.click();
 	await create.click();
 	const pendingRow = rows.and(page.locator('[aria-busy="true"]'));
 	await expect(pendingRow).toHaveCount(1);
 	await expect(pendingRow).toHaveClass(/opacity-50/);
-	await expect(pendingRow.locator('svg')).toBeVisible();
+	await expect(pendingRow.getByRole('status')).toBeVisible();
 	await expect(create).toBeDisabled();
 
 	releaseShare();
@@ -44,6 +44,7 @@ test('Share links stack up, with a greyed spinning row while one is made', async
 
 	// A second link adds a row instead of replacing the first.
 	await page.unroute(`**/api/v1/chats/${chat.id}/share`);
+	await addRow.click();
 	await create.click();
 	await expect(rows).toHaveCount(2);
 	await expect(rows.first()).toContainText('Expires');

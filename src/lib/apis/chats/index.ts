@@ -126,40 +126,6 @@ export const getChatList = async (token: string = '', page: number | null = null
 	}));
 };
 
-export const updateChatVisibilityById = async (
-	token: string,
-	id: string,
-	visibility: string
-) => {
-	let error = null;
-
-	const res = await fetch(`${WEBUI_API_BASE_URL}/chats/${id}/visibility`, {
-		method: 'POST',
-		headers: {
-			Accept: 'application/json',
-			'Content-Type': 'application/json',
-			authorization: `Bearer ${token}`,
-			...organizationHeaders()
-		},
-		body: JSON.stringify({ visibility })
-	})
-		.then(async (res) => {
-			if (!res.ok) throw await parseApiError(res);
-			return res.json();
-		})
-		.catch((err) => {
-			error = err;
-			console.log(err);
-			return null;
-		});
-
-	if (error) {
-		throw error;
-	}
-
-	return res;
-};
-
 export const getChatListByUserId = async (token: string = '', userId: string) => {
 	let error = null;
 
@@ -758,13 +724,34 @@ export const shareChatById = async (token: string, id: string, expiresInDays: nu
 
 export type ShareLink = { id: string; created_at: number; expires_at: number | null };
 
-export const getChatShareLinks = async (token: string, id: string): Promise<ShareLink[]> => {
-	const res = await fetch(`${WEBUI_API_BASE_URL}/chats/${id}/shares`, {
+export type ChatSharing = {
+	organization_name: string;
+	/** A personal organization has nobody to share with; only links work there. */
+	personal: boolean;
+	/** 'organization' when every member of the chat's organization can read it. */
+	visibility: string;
+	/** The members it is shared with by name. */
+	user_ids: string[];
+	/** The organization's other members. Empty in a personal organization. */
+	members: { user_id: string; name: string | null; email: string | null }[];
+	links: ShareLink[];
+};
+
+/** Who a chat is shared with. With `change`, sets the team or the people first. */
+export const chatSharing = async (
+	token: string,
+	id: string,
+	change?: { visibility?: string; user_ids?: string[] }
+): Promise<ChatSharing> => {
+	const res = await fetch(`${WEBUI_API_BASE_URL}/chats/${id}/sharing`, {
+		method: change ? 'POST' : 'GET',
 		headers: {
 			Accept: 'application/json',
+			'Content-Type': 'application/json',
 			...organizationHeaders(),
 			...(token && { authorization: `Bearer ${token}` })
-		}
+		},
+		body: change && JSON.stringify(change)
 	});
 	if (!res.ok) throw (await parseApiError(res)).detail;
 	return res.json();
