@@ -6,7 +6,9 @@ import { organizationHeaders } from '$lib/apis/organizations';
 export const createNewChat = async (
 	token: string,
 	chat: object,
-	organizationId: string | null = null
+	organizationId: string | null = null,
+	// Start the chat in this workspace: its files are the workspace's.
+	workspaceId: string | null = null
 ) => {
 	let error = null;
 
@@ -21,7 +23,8 @@ export const createNewChat = async (
 		body: JSON.stringify({
 			chat: chat,
 			organization_id: organizationId,
-			visibility: 'private'
+			visibility: 'private',
+			workspace_id: workspaceId
 		})
 	})
 		.then(async (res) => {

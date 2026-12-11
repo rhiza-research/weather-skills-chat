@@ -1,0 +1,183 @@
+import re
+import time
+import unicodedata
+import uuid
+from typing import Optional
+
+from open_webui.internal.db import Base, get_db
+from pydantic import BaseModel, ConfigDict
+from sqlalchemy import BigInteger, Column, Text, or_
+from sqlalchemy.exc import IntegrityError
+
+
+class Workspace(Base):
+    """A named folder of files that outlives the chats attached to it.
+
+    Its files are in ``ARTIFACTS_DIR/<id>``, beside the chats' folders. Its
+    owner works in it, and so does its whole organization when it is shared.
+    """
+
+    __tablename__ = "chat_workspace"
+
+    id = Column(Text, primary_key=True)
+    # The part of the id its address carries. Unique, so an address names one workspace.
+    address_id = Column(Text, nullable=False, unique=True)
+    name = Column(Text, nullable=False)
+    user_id = Column(Text, nullable=False)
+    organization_id = Column(Text, nullable=False, index=True)
+    visibility = Column(Text, nullable=False, default="private")
+    created_at = Column(BigInteger)
+    updated_at = Column(BigInteger)
+
+
+class WorkspaceModel(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    name: str
+    user_id: str
+    organization_id: str
+    visibility: str = "private"
+    created_at: int
+    updated_at: int
+
+
+def address_id(id: str) -> str:
+    """The part of a workspace's id its address carries: the first 12 hex
+    digits, which is the id, a UUID, up to its second hyphen."""
+    return id[:13].replace("-", "")
+
+
+def workspace_address(workspace) -> str:
+    """The readable name a workspace's files are served under: its name, then
+    the start of its id. Only the id part finds the workspace, so an address
+    handed out keeps working after a rename."""
+    name = unicodedata.normalize("NFKD", workspace.name).encode("ascii", "ignore")
+    name = re.sub(r"[^a-z0-9]+", "-", name.decode().lower()).strip("-")
+    return f"{name or 'workspace'}-{address_id(workspace.id)}"
+
+
+class WorkspaceForm(BaseModel):
+    name: str
+    visibility: Optional[str] = None
+    organization_id: Optional[str] = None
+
+
+class WorkspaceUpdateForm(BaseModel):
+    # Private or shared is chosen when the workspace is created and stays.
+    name: str
+
+
+class WorkspaceTable:
+    def insert_new_workspace(
+        self, user_id: str, name: str, organization_id: str, visibility: str
+    ) -> WorkspaceModel:
+        now = int(time.time())
+        with get_db() as db:
+            attempts = 3
+            while True:
+                id = str(uuid.uuid4())
+                row = Workspace(
+                    id=id,
+                    address_id=address_id(id),
+                    name=name,
+                    user_id=user_id,
+                    organization_id=organization_id,
+                    visibility=visibility,
+                    created_at=now,
+                    updated_at=now,
+                )
+                db.add(row)
+                try:
+                    db.commit()
+                    break
+                except IntegrityError:
+                    # Another workspace's id starts the same: the database
+                    # refused it, so take a new id.
+                    db.rollback()
+                    attempts -= 1
+                    if not attempts:
+                        raise
+            db.refresh(row)
+            return WorkspaceModel.model_validate(row)
+
+    def get_workspace_by_id(self, id: str) -> Optional[WorkspaceModel]:
+        with get_db() as db:
+            row = db.query(Workspace).filter_by(id=id).first()
+            return WorkspaceModel.model_validate(row) if row else None
+
+    def get_id_by_address(self, address: str) -> Optional[str]:
+        """The id of the workspace a workspace_address names, by its id part."""
+        with get_db() as db:
+            row = (
+                db.query(Workspace.id)
+                .filter_by(address_id=address.rsplit("-", 1)[-1])
+                .first()
+            )
+        return row[0] if row else None
+
+    def get_workspaces_for_user(
+        self, user_id: str, organization_id: str
+    ) -> list[WorkspaceModel]:
+        with get_db() as db:
+            return [
+                WorkspaceModel.model_validate(row)
+                for row in db.query(Workspace)
+                .filter(
+                    Workspace.organization_id == organization_id,
+                    or_(
+                        Workspace.visibility == "organization",
+                        Workspace.user_id == user_id,
+                    ),
+                )
+                .order_by(Workspace.updated_at.desc())
+                .all()
+            ]
+
+    def update_workspace(self, id: str, updates: dict) -> Optional[WorkspaceModel]:
+        with get_db() as db:
+            db.query(Workspace).filter_by(id=id).update(
+                {**updates, "updated_at": int(time.time())}
+            )
+            db.commit()
+        return self.get_workspace_by_id(id)
+
+    def attached_counts(self, id: str) -> dict:
+        """How many chats (not archived) and scheduled tasks are attached."""
+        from open_webui.models.automations import Automation
+        from open_webui.models.chats import Chat
+
+        with get_db() as db:
+            return {
+                "chats": db.query(Chat)
+                .filter(Chat.workspace_id == id, Chat.archived.isnot(True))
+                .count(),
+                "tasks": db.query(Automation).filter_by(workspace_id=id).count(),
+            }
+
+    def delete_workspace(self, id: str) -> list[str]:
+        """Delete the workspace row, archive its chats and turn off its tasks'
+        scheduled runs. Returns the tasks' ids, whose jobs the caller removes.
+
+        The chats and tasks are detached, so they never resolve to the deleted
+        folder again.
+        """
+        from open_webui.models.automations import Automation
+        from open_webui.models.chats import Chat
+
+        with get_db() as db:
+            task_ids = [
+                row[0] for row in db.query(Automation.id).filter_by(workspace_id=id).all()
+            ]
+            db.query(Chat).filter_by(workspace_id=id).update(
+                {"archived": True, "workspace_id": None}, synchronize_session=False
+            )
+            db.query(Automation).filter_by(workspace_id=id).update(
+                {"enabled": False, "workspace_id": None}, synchronize_session=False
+            )
+            db.query(Workspace).filter_by(id=id).delete()
+            db.commit()
+        return task_ids
+
+
+Workspaces = WorkspaceTable()

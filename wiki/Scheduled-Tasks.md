@@ -9,6 +9,7 @@ A scheduled task sends the same prompt as a new chat on a schedule, for example 
 - The model to use. A new task starts on the model a new chat would use.
 - A time limit for each run, from 1 minute to 24 hours, 60 minutes unless set. A run that takes longer is stopped and recorded as an error.
 - A tool runner size for its runs, when the tool runner is on and the organization can use more than one size. The standard size unless set. See [[Tool Runner#runner-sizes]].
+- A workspace for its runs to work in, or none. See [[Chat Workspaces]].
 - A schedule, or no schedule for a task that only runs when someone presses Run now.
 - Whether scheduled runs are on.
 - The tools, skills, and chat features, such as web search, to offer the model. When no tools are chosen, the run offers every tool and skill its user can use in the organization.
@@ -76,7 +77,7 @@ A run starts on schedule, or when someone presses Run now.
 
 1. A scheduled run acts as the task's owner. A manual run acts as the person who pressed Run now.
 2. The run checks that this person may use the model and is under the spending limits on [[Usage and Spending Caps]]. If not, no chat is created.
-3. The run creates a new chat for that person in the task's organization, with the task's visibility. The chat is titled with the task's name and the date. It is listed under its task in the sidebar, as described in [In the sidebar](#in-the-sidebar).
+3. The run creates a new chat for that person in the task's organization, with the task's visibility. The chat is titled with the task's name and the date. It is listed under its task in the sidebar, as described in [In the sidebar](#in-the-sidebar). When the task has a workspace, the chat is in it, or starts with a copy of its files for someone who cannot work in the workspace. See [[Chat Workspaces]].
 4. The prompt is sent with the task's tools and features. Skills in that run use the chat's [[Tool Runner]] when runners are on. No one is present to answer follow-up questions from the model.
 5. The run is recorded with its result and a link to its chat.
 

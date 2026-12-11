@@ -89,6 +89,11 @@ export const showControls = writable(false);
 export const showArtifacts = writable(false);
 /** A file the artifacts panel opens next, set by clicking its image in the chat. */
 export const revealArtifact: Writable<string | null> = writable(null);
+// The workspace the open chat's files live in, or null.
+export const chatWorkspace = writable<string | null>(null);
+// That workspace's readable address, when the viewer can work in it: copied
+// links and code use it, as it outlives the chat.
+export const chatWorkspaceAddress = writable<string | null>(null);
 // The share link the page is showing; its files load from the public share API.
 export const sharedChatId: Writable<string | null> = writable(null);
 export const showCallOverlay = writable(false);

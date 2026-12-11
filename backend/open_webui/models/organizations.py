@@ -596,6 +596,7 @@ class OrganizationTable:
         from open_webui.models.secrets import Secret
         from open_webui.models.skill_packs import SkillPack
         from open_webui.models.usage import Usage
+        from open_webui.models.workspaces import Workspace
 
         with get_db() as db:
             chat_ids = [
@@ -630,6 +631,7 @@ class OrganizationTable:
             db.query(SkillPack).filter_by(organization_id=organization_id).delete()
             db.query(Knowledge).filter_by(organization_id=organization_id).delete()
             db.query(Automation).filter_by(organization_id=organization_id).delete()
+            db.query(Workspace).filter_by(organization_id=organization_id).delete()
             db.query(Model).filter_by(organization_id=organization_id).delete()
             db.query(OrgCatalogOverride).filter_by(organization_id=organization_id).delete()
             db.commit()
@@ -657,6 +659,7 @@ class OrganizationTable:
         from open_webui.models.preferences import Preference
         from open_webui.models.secrets import Secret
         from open_webui.models.skill_packs import SkillPack
+        from open_webui.models.workspaces import Workspace
 
         Chats.delete_shared_chats_by_user_id(user_id)
         with get_db() as db:
@@ -685,6 +688,9 @@ class OrganizationTable:
                 user_id=user_id, visibility="private"
             ).delete()
             db.query(Automation).filter_by(
+                user_id=user_id, visibility="private"
+            ).delete()
+            db.query(Workspace).filter_by(
                 user_id=user_id, visibility="private"
             ).delete()
             db.commit()

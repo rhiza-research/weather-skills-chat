@@ -14,6 +14,7 @@
 	import Tooltip from '$lib/components/common/Tooltip.svelte';
 	import EyeSlash from '$lib/components/icons/EyeSlash.svelte';
 	import MessageInput from './MessageInput.svelte';
+	import WorkspacePicker from './WorkspacePicker.svelte';
 
 	// Markdown for the model description, loaded only when a model has one.
 	let renderDescription: ((text: string) => { tooltip: string; html: string }) | null = null;
@@ -55,6 +56,8 @@
 	export let webSearchEnabled = false;
 
 	export let toolServers = [];
+	// The workspace the new chat starts in; '' for none.
+	export let workspaceId = '';
 
 	let models = [];
 
@@ -213,6 +216,11 @@
 						dispatch('submit', e.detail);
 					}}
 				/>
+				{#if !$temporaryChatEnabled}
+					<div class="px-3 pt-2">
+						<WorkspacePicker bind:value={workspaceId} />
+					</div>
+				{/if}
 			</div>
 		</div>
 	</div>

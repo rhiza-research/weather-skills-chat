@@ -12,7 +12,7 @@ import time
 import random
 
 from contextlib import asynccontextmanager
-from urllib.parse import urlencode, parse_qs, urlparse
+from urllib.parse import urlencode, parse_qs, quote, urlparse
 from pydantic import BaseModel
 from sqlalchemy import text
 
@@ -78,6 +78,7 @@ from open_webui.routers import (
     organizations,
     invitations,
     automations,
+    workspaces,
     artifacts,
     shares,
     tool_runner,
@@ -1046,6 +1047,17 @@ app.add_middleware(SecurityHeadersMiddleware)
 
 
 @app.middleware("http")
+async def serve_workspace_files_by_address(request: Request, call_next):
+    # Cheap test first: this runs on every request.
+    if request.url.path.startswith("/api/v1/workspaces/"):
+        path = await asyncio.to_thread(workspaces.chat_files_path, request.url.path)
+        if path:
+            request.scope["path"] = path
+            request.scope["raw_path"] = quote(path).encode()
+    return await call_next(request)
+
+
+@app.middleware("http")
 async def commit_session_after_request(request: Request, call_next):
     response = await call_next(request)
     # log.debug("Commit session after request")
@@ -1133,6 +1145,7 @@ app.include_router(usage.router, prefix="/api/v1/usage", tags=["usage"])
 app.include_router(
     automations.router, prefix="/api/v1/automations", tags=["automations"]
 )
+app.include_router(workspaces.router, prefix="/api/v1/workspaces", tags=["workspaces"])
 app.include_router(artifacts.router, prefix="/api/v1/chats", tags=["artifacts"])
 app.include_router(shares.router, prefix="/api/v1/shares", tags=["shares"])
 for _exc in (StarletteHTTPException, RequestValidationError):
