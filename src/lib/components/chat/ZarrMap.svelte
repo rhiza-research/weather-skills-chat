@@ -86,6 +86,7 @@
 		layer = new ZarrLayerClass({
 			id: `zarr-${Date.now()}`,
 			source: artifactFileUrl(chatId, path),
+			zarrVersion: 3,
 			transformRequest: (url: string) => ({ url, headers: headers() }),
 			variable,
 			colormap: COLORMAP,
