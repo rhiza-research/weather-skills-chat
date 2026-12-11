@@ -1,11 +1,12 @@
 import logging
 import re
-from typing import Optional
+from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from open_webui.constants import ERROR_MESSAGES
 from open_webui.env import SRC_LOG_LEVELS
+from open_webui.models.organizations import Organizations
 from open_webui.models.users import Users
 from open_webui.models.workspaces import (
     WorkspaceForm,
@@ -15,13 +16,13 @@ from open_webui.models.workspaces import (
     workspace_address,
 )
 from open_webui.utils.auth import get_verified_user
+from pydantic import BaseModel
+
 from open_webui.utils.organizations import (
-    can_manage_workspace,
-    can_write_workspace,
     get_active_organization_id,
     is_member,
-    is_org_admin,
-    resolve_visibility,
+    is_personal_org,
+    workspace_access,
 )
 
 log = logging.getLogger(__name__)
@@ -36,8 +37,10 @@ class WorkspaceListItem(WorkspaceModel):
     owner_name: Optional[str] = None
     chats: int = 0
     tasks: int = 0
-    # Whether the viewer may rename and delete it.
-    can_manage: bool = False
+    # What the viewer may do: "owner", "write" or "read" (see workspace_access).
+    access: str = "read"
+    # How many people it is shared with by name. Only its owner is told.
+    people: int = 0
     # Its files are served at /api/v1/workspaces/<address>/artifacts.
     address: str = ""
 
@@ -69,28 +72,31 @@ def _name(value: Optional[str]) -> str:
 
 def _item(workspace: WorkspaceModel, user) -> WorkspaceListItem:
     owner = Users.get_user_by_id(workspace.user_id)
+    access = workspace_access(user, workspace)
     return WorkspaceListItem(
         **workspace.model_dump(),
         owner_name=owner.name if owner else None,
         **Workspaces.attached_counts(workspace.id),
-        can_manage=can_manage_workspace(user, workspace),
+        access=access,
+        people=len(Workspaces.get_shared_access(workspace.id)) if access == "owner" else 0,
         address=workspace_address(workspace),
     )
 
 
-def _usable(id: str, user) -> WorkspaceModel:
-    """The workspace, or 404 unless the user can work in it."""
+def _readable(id: str, user) -> WorkspaceModel:
+    """The workspace, or 404 unless the user can at least read it."""
     workspace = Workspaces.get_workspace_by_id(id)
-    if not can_write_workspace(user, workspace):
+    if not workspace_access(user, workspace):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=ERROR_MESSAGES.NOT_FOUND
         )
     return workspace
 
 
-def _managed(id: str, user) -> WorkspaceModel:
-    workspace = _usable(id, user)
-    if not can_manage_workspace(user, workspace):
+def _owned(id: str, user) -> WorkspaceModel:
+    """The workspace, for its owner: the one who renames, deletes and shares it."""
+    workspace = _readable(id, user)
+    if workspace.user_id != user.id:
         raise _forbidden()
     return workspace
 
@@ -120,16 +126,12 @@ def create_workspace(
 ):
     from open_webui.utils.artifacts import chat_sandbox
 
-    """A private workspace for any member, or for an organization admin, one
-    shared with the organization."""
+    """A workspace for any member. Only they can use it until they share it."""
     organization_id = form_data.organization_id or organization_id
-    visibility = resolve_visibility(organization_id, form_data.visibility)
-    if not is_member(organization_id, user.id) or (
-        visibility == "organization" and not is_org_admin(organization_id, user.id)
-    ):
+    if not is_member(organization_id, user.id):
         raise _forbidden()
     workspace = Workspaces.insert_new_workspace(
-        user.id, _name(form_data.name), organization_id, visibility
+        user.id, _name(form_data.name), organization_id
     )
     chat_sandbox(workspace.id)
     return _item(workspace, user)
@@ -137,15 +139,92 @@ def create_workspace(
 
 @router.get("/{id}", response_model=WorkspaceListItem)
 def get_workspace(id: str, user=Depends(get_verified_user)):
-    return _item(_usable(id, user), user)
+    return _item(_readable(id, user), user)
 
 
 @router.post("/{id}/update", response_model=WorkspaceListItem)
 def update_workspace(
     id: str, form_data: WorkspaceUpdateForm, user=Depends(get_verified_user)
 ):
-    _managed(id, user)
+    _owned(id, user)
     return _item(Workspaces.update_workspace(id, {"name": _name(form_data.name)}), user)
+
+
+Access = Literal["read", "write"]
+
+
+class WorkspaceSharingForm(BaseModel):
+    # What everyone in the organization may do; "none" stops sharing with them.
+    organization_access: Optional[Literal["none", "read", "write"]] = None
+    # Exactly the people it is shared with by name, and what each may do.
+    user_access: Optional[dict[str, Access]] = None
+
+
+class WorkspaceSharingMember(BaseModel):
+    user_id: str
+    name: Optional[str] = None
+    email: Optional[str] = None
+
+
+class WorkspaceSharingResponse(BaseModel):
+    organization_name: str
+    # A personal organization has nobody to share with.
+    personal: bool
+    organization_access: Optional[str] = None
+    user_access: dict[str, str]
+    # The people it can be shared with: the organization's other members.
+    members: list[WorkspaceSharingMember]
+
+
+def _sharing(workspace: WorkspaceModel) -> dict:
+    org = Organizations.get_organization_by_id(workspace.organization_id)
+    return {
+        "organization_name": org.name if org else "",
+        "personal": is_personal_org(workspace.organization_id),
+        "organization_access": workspace.organization_access,
+        "user_access": Workspaces.get_shared_access(workspace.id),
+        "members": [
+            m.model_dump()
+            for m in Organizations.get_members(workspace.organization_id)
+            if m.user_id != workspace.user_id
+        ],
+    }
+
+
+@router.get("/{id}/sharing", response_model=WorkspaceSharingResponse)
+def get_workspace_sharing(id: str, user=Depends(get_verified_user)):
+    return _sharing(_owned(id, user))
+
+
+@router.post("/{id}/sharing", response_model=WorkspaceSharingResponse)
+def update_workspace_sharing(
+    id: str, form_data: WorkspaceSharingForm, user=Depends(get_verified_user)
+):
+    """Who in the workspace's organization can read it or write to it: named
+    people, everyone, or both. Someone given both gets the higher of the two."""
+    workspace = _owned(id, user)
+    if is_personal_org(workspace.organization_id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Cannot share workspaces in the personal organization",
+        )
+    if form_data.user_access is not None:
+        members = {m.user_id for m in Organizations.get_members(workspace.organization_id)}
+        user_access = {
+            uid: level for uid, level in form_data.user_access.items() if uid != user.id
+        }
+        if not members.issuperset(user_access):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="A workspace can only be shared with members of its organization",
+            )
+        Workspaces.set_shared_access(id, user_access)
+    if form_data.organization_access is not None:
+        level = form_data.organization_access
+        workspace = Workspaces.update_workspace(
+            id, {"organization_access": None if level == "none" else level}
+        )
+    return _sharing(workspace)
 
 
 @router.delete("/{id}", response_model=bool)
@@ -155,7 +234,7 @@ def delete_workspace(id: str, user=Depends(get_verified_user)):
     from open_webui.utils.artifacts import _sandbox_dirnames, delete_sandbox
     from open_webui.utils.automation_scheduler import remove_automation_job
 
-    _managed(id, user)
+    _owned(id, user)
     for task_id in Workspaces.delete_workspace(id):
         remove_automation_job(task_id)
     # Its chats now resolve to their own, empty folders.

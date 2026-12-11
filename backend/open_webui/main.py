@@ -424,6 +424,7 @@ from open_webui.utils.catalog import (
 from open_webui.models.org_catalog import RESOURCE_MODEL
 from open_webui.utils.organizations import (
     can_write_chat,
+    lost_chat_workspace,
     chat_organization_id,
     get_active_organization_id,
 )
@@ -1263,6 +1264,11 @@ def require_owned_chat(chat_id, user):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail=ERROR_MESSAGES.ACCESS_PROHIBITED,
+        )
+    if lost_chat_workspace(user, chat_id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You can no longer write to this chat's workspace.",
         )
     return chat
 

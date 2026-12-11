@@ -1152,6 +1152,8 @@ class ChatSharingResponse(BaseModel):
     # The people it can be shared with: the organization's other members.
     members: list[ChatSharingMember]
     links: list[ShareLinkResponse]
+    # Whoever can read a chat in a workspace can read the workspace's files.
+    in_workspace: bool = False
 
 
 def _chat_sharing(id: str) -> dict:
@@ -1175,6 +1177,7 @@ def _chat_sharing(id: str) -> dict:
             else [m.model_dump() for m in members if m.user_id != chat.user_id]
         ),
         "links": Chats.get_live_shares_by_chat_id(id),
+        "in_workspace": bool(Chats.get_workspace_id(id)),
     }
 
 

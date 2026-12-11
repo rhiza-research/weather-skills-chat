@@ -741,6 +741,8 @@ export type ChatSharing = {
 		profile_image_url: string | null;
 	}[];
 	links: ShareLink[];
+	/** Whether the chat works in a workspace, whose files its readers can then read. */
+	in_workspace?: boolean;
 };
 
 /** Who a chat is shared with. With `change`, sets the team or the people first. */

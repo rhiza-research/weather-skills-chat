@@ -6,7 +6,7 @@ from typing import Optional
 
 from open_webui.internal.db import Base, get_db
 from pydantic import BaseModel, ConfigDict
-from sqlalchemy import BigInteger, Column, Text, or_
+from sqlalchemy import BigInteger, Column, Text, exists, or_
 from sqlalchemy.exc import IntegrityError
 
 
@@ -14,7 +14,9 @@ class Workspace(Base):
     """A named folder of files that outlives the chats attached to it.
 
     Its files are in ``ARTIFACTS_DIR/<id>``, beside the chats' folders. Its
-    owner works in it, and so does its whole organization when it is shared.
+    owner works in it and shares it: with named people (WorkspaceShare) and
+    with everyone in its organization (organization_access), each to read its
+    files or to write to it as well.
     """
 
     __tablename__ = "chat_workspace"
@@ -25,9 +27,21 @@ class Workspace(Base):
     name = Column(Text, nullable=False)
     user_id = Column(Text, nullable=False)
     organization_id = Column(Text, nullable=False, index=True)
-    visibility = Column(Text, nullable=False, default="private")
+    # What every member of the organization may do: None, "read" or "write".
+    organization_access = Column(Text, nullable=True)
     created_at = Column(BigInteger)
     updated_at = Column(BigInteger)
+
+
+class WorkspaceShare(Base):
+    """A person the workspace's owner shared it with, to "read" or "write"."""
+
+    __tablename__ = "chat_workspace_share"
+
+    workspace_id = Column(Text, primary_key=True)
+    user_id = Column(Text, primary_key=True, index=True)
+    access = Column(Text, nullable=False)
+    created_at = Column(BigInteger)
 
 
 class WorkspaceModel(BaseModel):
@@ -37,7 +51,7 @@ class WorkspaceModel(BaseModel):
     name: str
     user_id: str
     organization_id: str
-    visibility: str = "private"
+    organization_access: Optional[str] = None
     created_at: int
     updated_at: int
 
@@ -59,18 +73,16 @@ def workspace_address(workspace) -> str:
 
 class WorkspaceForm(BaseModel):
     name: str
-    visibility: Optional[str] = None
     organization_id: Optional[str] = None
 
 
 class WorkspaceUpdateForm(BaseModel):
-    # Private or shared is chosen when the workspace is created and stays.
     name: str
 
 
 class WorkspaceTable:
     def insert_new_workspace(
-        self, user_id: str, name: str, organization_id: str, visibility: str
+        self, user_id: str, name: str, organization_id: str
     ) -> WorkspaceModel:
         now = int(time.time())
         with get_db() as db:
@@ -83,7 +95,6 @@ class WorkspaceTable:
                     name=name,
                     user_id=user_id,
                     organization_id=organization_id,
-                    visibility=visibility,
                     created_at=now,
                     updated_at=now,
                 )
@@ -119,6 +130,7 @@ class WorkspaceTable:
     def get_workspaces_for_user(
         self, user_id: str, organization_id: str
     ) -> list[WorkspaceModel]:
+        """The organization's workspaces the user owns or can at least read."""
         with get_db() as db:
             return [
                 WorkspaceModel.model_validate(row)
@@ -126,13 +138,50 @@ class WorkspaceTable:
                 .filter(
                     Workspace.organization_id == organization_id,
                     or_(
-                        Workspace.visibility == "organization",
+                        Workspace.organization_access.isnot(None),
                         Workspace.user_id == user_id,
+                        exists().where(
+                            WorkspaceShare.workspace_id == Workspace.id,
+                            WorkspaceShare.user_id == user_id,
+                        ),
                     ),
                 )
                 .order_by(Workspace.updated_at.desc())
                 .all()
             ]
+
+    def get_shared_access(self, id: str) -> dict[str, str]:
+        """The people the workspace is shared with by name, and what each may do."""
+        with get_db() as db:
+            rows = db.query(WorkspaceShare.user_id, WorkspaceShare.access)
+            return dict(rows.filter_by(workspace_id=id).all())
+
+    def get_share_access(self, id: str, user_id: str) -> Optional[str]:
+        with get_db() as db:
+            share = db.get(WorkspaceShare, (id, user_id))
+            return share.access if share else None
+
+    def set_shared_access(self, id: str, access: dict[str, str]) -> None:
+        """Share the workspace with exactly these people, each to "read" or "write"."""
+        with get_db() as db:
+            rows = {
+                row.user_id: row
+                for row in db.query(WorkspaceShare).filter_by(workspace_id=id).all()
+            }
+            for user_id, row in rows.items():
+                if user_id not in access:
+                    db.delete(row)
+            now = int(time.time())
+            for user_id, level in access.items():
+                if user_id in rows:
+                    rows[user_id].access = level
+                else:
+                    db.add(
+                        WorkspaceShare(
+                            workspace_id=id, user_id=user_id, access=level, created_at=now
+                        )
+                    )
+            db.commit()
 
     def update_workspace(self, id: str, updates: dict) -> Optional[WorkspaceModel]:
         with get_db() as db:
@@ -175,6 +224,7 @@ class WorkspaceTable:
             db.query(Automation).filter_by(workspace_id=id).update(
                 {"enabled": False, "workspace_id": None}, synchronize_session=False
             )
+            db.query(WorkspaceShare).filter_by(workspace_id=id).delete()
             db.query(Workspace).filter_by(id=id).delete()
             db.commit()
         return task_ids

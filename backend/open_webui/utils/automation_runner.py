@@ -414,9 +414,10 @@ async def execute_automation(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=e.detail
         ) from e
 
-    # Someone who can work in the workspace runs in it. Anyone else who can
-    # run the task (a shared task on a private workspace) gets a copy, as
-    # they can already read its files through the task's shared run chats.
+    # Someone who can write to the workspace runs in it. Anyone else who can
+    # run the task (a shared task on a workspace not shared with them for
+    # writing) gets a copy, as they can already read its files through the
+    # task's shared run chats.
     workspace = None
     in_workspace = False
     if automation.workspace_id:
