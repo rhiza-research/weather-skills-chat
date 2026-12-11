@@ -77,7 +77,7 @@ A run starts on schedule, or when someone presses Run now.
 
 1. A scheduled run acts as the task's owner. A manual run acts as the person who pressed Run now.
 2. The run checks that this person may use the model and is under the spending limits on [[Usage and Spending Caps]]. If not, no chat is created.
-3. The run creates a new chat for that person in the task's organization, with the task's visibility. The chat is titled with the task's name and the date. It is listed under its task in the sidebar, as described in [In the sidebar](#in-the-sidebar). When the task has a workspace, the chat is in it, or starts with a copy of its files for someone who cannot work in the workspace. See [[Chat Workspaces]].
+3. The run creates a new chat for that person in the task's organization, with the task's visibility. The chat is titled with the task's name and the date. It is listed under its task in the sidebar, as described in [In the sidebar](#in-the-sidebar). When the task has a workspace, the chat is in it, or starts with a copy of its files for someone who cannot write to the workspace. See [[Chat Workspaces]].
 4. The prompt is sent with the task's tools and features. Skills in that run use the chat's [[Tool Runner]] when runners are on. No one is present to answer follow-up questions from the model.
 5. The run is recorded with its result and a link to its chat.
 

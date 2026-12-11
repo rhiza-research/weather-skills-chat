@@ -204,9 +204,7 @@ def require_chat_files_read(chat_id: str, user: UserModel) -> None:
         return
     chat = Chats.get_chat_access_row(chat_id)
     # A workspace's files are served under its own id, like a chat's.
-    if chat is None and can_read_org_resource(
-        user, Workspaces.get_workspace_by_id(chat_id)
-    ):
+    if chat is None and workspace_access(user, Workspaces.get_workspace_by_id(chat_id)):
         return
     if not can_read_chat(user, chat):
         raise HTTPException(
@@ -214,30 +212,45 @@ def require_chat_files_read(chat_id: str, user: UserModel) -> None:
         )
 
 
-def can_write_workspace(user: UserModel, workspace) -> bool:
-    """A workspace's owner works in it: starts chats, attaches tasks, uploads.
-    So does every member of its organization when it is shared."""
-    return can_read_org_resource(user, workspace)
-
-
-def can_manage_workspace(user: UserModel, workspace) -> bool:
-    """Who renames and deletes a workspace: organization admins when it is
-    shared, as it holds other members' work; its owner when it is private."""
+def workspace_access(user: UserModel, workspace) -> Optional[str]:
+    """What the user may do with a workspace: "owner" (rename, delete, share),
+    "write" (start chats and tasks in it, upload), "read" (open its files), or
+    None. The owner shares it with named members and with the organization."""
     if workspace is None:
-        return False
-    if workspace.visibility == VISIBILITY_ORGANIZATION:
-        return is_org_admin(workspace.organization_id, user.id)
-    return workspace.user_id == user.id
+        return None
+    if workspace.user_id == user.id:
+        return "owner"
+    if not is_member(workspace.organization_id, user.id):
+        return None
+    levels = {
+        workspace.organization_access,
+        Workspaces.get_share_access(workspace.id, user.id),
+    }
+    return "write" if "write" in levels else "read" if "read" in levels else None
+
+
+def can_write_workspace(user: UserModel, workspace) -> bool:
+    return workspace_access(user, workspace) in ("owner", "write")
+
+
+def lost_chat_workspace(user: UserModel, chat_id: str) -> bool:
+    """Whether the chat works in a workspace the user may no longer write to:
+    its owner stopped sharing it with them, or lowered them to reading."""
+    workspace_id = Chats.get_workspace_id(chat_id)
+    return bool(workspace_id) and not can_write_workspace(
+        user, Workspaces.get_workspace_by_id(workspace_id)
+    )
 
 
 def require_chat_files_write(chat_id: str, user: UserModel) -> None:
-    """401 unless the user owns the chat, or can work in the workspace with this id."""
+    """401 unless the user owns the chat and can still write to its workspace,
+    or can write to the workspace with this id."""
     chat = Chats.get_chat_access_row(chat_id)
     if chat is None and can_write_workspace(
         user, Workspaces.get_workspace_by_id(chat_id)
     ):
         return
-    if not can_write_chat(user, chat):
+    if not can_write_chat(user, chat) or lost_chat_workspace(user, chat_id):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail=ERROR_MESSAGES.ACCESS_PROHIBITED,

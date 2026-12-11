@@ -8,17 +8,17 @@
 		getWorkspaces,
 		updateWorkspaceById
 	} from '$lib/apis/workspaces';
-	import { isOrgAdminRole } from '$lib/utils/catalog';
 	import { WEBUI_API_BASE_URL } from '$lib/constants';
 	import AddButton from '$lib/components/common/AddButton.svelte';
 	import Badge from '$lib/components/common/Badge.svelte';
 	import ConfirmDialog from '$lib/components/common/ConfirmDialog.svelte';
 	import Spinner from '$lib/components/common/Spinner.svelte';
+	import ShareWorkspaceModal from '$lib/components/workspace/ShareWorkspaceModal.svelte';
 
 	const i18n = getContext('i18n');
 
-	// Private workspaces are made under the message box of a new chat; this tab
-	// is where they are renamed and deleted, and where admins make shared ones.
+	// The workspaces the user owns, which they rename, delete and share here,
+	// and the ones other people shared with them.
 	let workspaces: any[] | null = null;
 	let showAdd = false;
 	let name = '';
@@ -27,6 +27,8 @@
 	let renameValue = '';
 	let deleting: any = null;
 	let showDelete = false;
+	let sharing: any = null;
+	let showShare = false;
 
 	const refresh = async () => {
 		try {
@@ -40,18 +42,24 @@
 	$: $activeOrganizationId, refresh();
 
 	$: org = ($organizations ?? []).find((o) => o.id === $activeOrganizationId);
+	// A personal organization has nobody to share with.
 	$: isPersonal = !org || org.kind === 'personal';
-	$: isAdmin = !isPersonal && isOrgAdminRole(org);
-	// Private ones first, as on the picker.
-	$: items = [...(workspaces ?? [])].sort(
-		(a, b) => Number(a.visibility === 'organization') - Number(b.visibility === 'organization')
-	);
+	$: sections = [
+		{
+			title: $i18n.t('My workspaces'),
+			items: (workspaces ?? []).filter((w) => w.access === 'owner')
+		},
+		{
+			title: $i18n.t('Workspaces shared with me'),
+			items: (workspaces ?? []).filter((w) => w.access !== 'owner')
+		}
+	];
 
 	const create = async () => {
 		if (!name.trim() || creating) return;
 		creating = true;
 		try {
-			await createWorkspace(localStorage.token, { name, visibility: 'organization' });
+			await createWorkspace(localStorage.token, { name });
 			name = '';
 			showAdd = false;
 			await refresh();
@@ -94,12 +102,14 @@
 		'Its files are deleted. Chats in it ({{CHATS}}) are archived and keep their messages, without the files. Scheduled tasks that use it ({{TASKS}}) have their scheduled runs turned off and no longer use a workspace.',
 		{ CHATS: deleting?.chats ?? 0, TASKS: deleting?.tasks ?? 0 }
 	) +
-		(deleting?.visibility === 'organization'
+		(deleting?.organization_access || deleting?.people
 			? ' ' + $i18n.t('The chats and tasks may belong to other members.')
 			: '')}
 	confirmLabel={$i18n.t('Delete')}
 	on:confirm={remove}
 />
+
+<ShareWorkspaceModal bind:show={showShare} workspace={sharing} on:change={refresh} />
 
 {#if workspaces !== null}
 	<div class="flex flex-col gap-1 mb-1.5">
@@ -107,11 +117,9 @@
 			<div class="flex md:self-center text-xl font-medium items-center">
 				{$i18n.t('Chat workspaces')}
 				<div class="flex self-center w-[1px] h-6 mx-2.5 bg-surface" />
-				<span class="text-lg font-medium text-body">{items.length}</span>
+				<span class="text-lg font-medium text-body">{workspaces.length}</span>
 			</div>
-			{#if isAdmin}
-				<AddButton label={$i18n.t('New shared workspace')} on:click={() => (showAdd = !showAdd)} />
-			{/if}
+			<AddButton label={$i18n.t('New workspace')} on:click={() => (showAdd = !showAdd)} />
 		</div>
 	</div>
 
@@ -134,87 +142,112 @@
 		</form>
 	{/if}
 
-	<div class="my-2 mb-5 gap-2 grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3">
-		{#each items as workspace (workspace.id)}
-			<div
-				class="flex space-x-4 cursor-default text-left w-full px-3 py-2 hover:bg-tint transition rounded-xl"
-			>
-				<div class="w-full">
-					<div class="flex items-center justify-between -mt-1">
-						{#if workspace.visibility === 'organization'}
-							<Badge type="success" content={$i18n.t('Organization')} />
-						{:else}
-							<Badge type="muted" content={$i18n.t('Private')} />
-						{/if}
+	{#each sections as section}
+		{#if section.items.length > 0}
+			<div class="sub-title mt-4">{section.title}</div>
+			<div class="mb-5 gap-2 grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3">
+				{#each section.items as workspace (workspace.id)}
+					<div
+						class="flex space-x-4 cursor-default text-left w-full px-3 py-2 hover:bg-tint transition rounded-xl"
+					>
+						<div class="w-full">
+							<div class="flex items-center justify-between -mt-1">
+								<!-- Mine: who it is shared with. Someone else's: what I may do with it. -->
+								{#if workspace.access === 'write'}
+									<Badge type="success" content={$i18n.t('Write')} />
+								{:else if workspace.access === 'read'}
+									<Badge type="info" content={$i18n.t('Read')} />
+								{:else if workspace.organization_access}
+									<Badge type="success" content={$i18n.t('Organization')} />
+								{:else if workspace.people}
+									<Badge type="info" content={$i18n.t('Shared')} />
+								{:else}
+									<Badge type="muted" content={$i18n.t('Private')} />
+								{/if}
 
-						{#if workspace.can_manage}
-							<div class="flex self-center gap-0.5 -mr-1 translate-y-1">
-								<button
-									class="text-xs px-2 py-1.5 rounded-xl hover:bg-tint"
-									on:click={() => {
-										renaming = renaming === workspace.id ? null : workspace.id;
-										renameValue = workspace.name;
-									}}
-								>
-									{$i18n.t('Rename')}
-								</button>
-								<button
-									class="text-xs px-2 py-1.5 rounded-xl text-red-600 hover:bg-red-50 dark:hover:bg-red-950"
-									on:click={() => {
-										deleting = workspace;
-										showDelete = true;
-									}}
-								>
-									{$i18n.t('Delete')}
-								</button>
+								{#if workspace.access === 'owner'}
+									<div class="flex self-center gap-0.5 -mr-1 translate-y-1">
+										{#if !isPersonal}
+											<button
+												class="text-xs px-2 py-1.5 rounded-xl hover:bg-tint"
+												on:click={() => {
+													sharing = workspace;
+													showShare = true;
+												}}
+											>
+												{$i18n.t('Share')}
+											</button>
+										{/if}
+										<button
+											class="text-xs px-2 py-1.5 rounded-xl hover:bg-tint"
+											on:click={() => {
+												renaming = renaming === workspace.id ? null : workspace.id;
+												renameValue = workspace.name;
+											}}
+										>
+											{$i18n.t('Rename')}
+										</button>
+										<button
+											class="text-xs px-2 py-1.5 rounded-xl text-red-600 hover:bg-red-50 dark:hover:bg-red-950"
+											on:click={() => {
+												deleting = workspace;
+												showDelete = true;
+											}}
+										>
+											{$i18n.t('Delete')}
+										</button>
+									</div>
+								{/if}
 							</div>
-						{/if}
-					</div>
 
-					<div class="px-1 mb-1">
-						<div class="font-semibold line-clamp-1 h-fit">{workspace.name}</div>
-						<!-- Where its files are served, whichever chat wrote them. -->
-						<div class="text-xs break-all font-mono text-muted">
-							{WEBUI_API_BASE_URL}/workspaces/{workspace.address}/artifacts
-						</div>
-						<div class="mt-2 text-xs text-muted">
-							{$i18n.t('{{COUNT}} chats', { COUNT: workspace.chats })} ·
-							{$i18n.t('{{COUNT}} scheduled tasks', { COUNT: workspace.tasks })}
-						</div>
+							<div class="px-1 mb-1">
+								<div class="font-semibold line-clamp-1 h-fit">{workspace.name}</div>
+								<!-- Where its files are served, whichever chat wrote them. -->
+								<div class="text-xs break-all font-mono text-muted">
+									{WEBUI_API_BASE_URL}/workspaces/{workspace.address}/artifacts
+								</div>
+								<div class="mt-2 text-xs text-muted">
+									{$i18n.t('{{COUNT}} chats', { COUNT: workspace.chats })} ·
+									{$i18n.t('{{COUNT}} scheduled tasks', { COUNT: workspace.tasks })}
+									{#if workspace.access !== 'owner' && workspace.owner_name}
+										· {$i18n.t('Owner')}: {workspace.owner_name}
+									{/if}
+								</div>
 
-						{#if renaming === workspace.id}
-							<form class="mt-3 flex gap-2" on:submit|preventDefault={() => rename(workspace)}>
-								<input
-									class="field flex-1"
-									bind:value={renameValue}
-									maxlength="100"
-									aria-label={$i18n.t('Workspace name')}
-								/>
-								<button class="text-xs px-2 py-1.5 rounded-lg" type="submit">{$i18n.t('Save')}</button>
-								<button
-									class="text-xs px-2 py-1.5 rounded-lg text-muted"
-									type="button"
-									on:click={() => (renaming = null)}>{$i18n.t('Cancel')}</button
-								>
-							</form>
-						{/if}
+								{#if renaming === workspace.id}
+									<form class="mt-3 flex gap-2" on:submit|preventDefault={() => rename(workspace)}>
+										<input
+											class="field flex-1"
+											bind:value={renameValue}
+											maxlength="100"
+											aria-label={$i18n.t('Workspace name')}
+										/>
+										<button class="text-xs px-2 py-1.5 rounded-lg" type="submit">{$i18n.t('Save')}</button>
+										<button
+											class="text-xs px-2 py-1.5 rounded-lg text-muted"
+											type="button"
+											on:click={() => (renaming = null)}>{$i18n.t('Cancel')}</button
+										>
+									</form>
+								{/if}
+							</div>
+						</div>
 					</div>
-				</div>
+				{/each}
 			</div>
-		{:else}
-			<div class="col-span-full text-sm text-muted py-6 text-center">
-				{$i18n.t('No workspaces yet.')}
-			</div>
-		{/each}
-	</div>
+		{/if}
+	{/each}
+	{#if workspaces.length === 0}
+		<div class="text-sm text-muted py-6 text-center">{$i18n.t('No workspaces yet.')}</div>
+	{/if}
 
 	<div class="text-muted text-xs mt-1 mb-2">
 		ⓘ {$i18n.t(
-			'A workspace is a folder of files that is kept between chats. Chats and scheduled tasks started in it share its files. Choose one, or create a private one, under the message box of a new chat.'
+			'A workspace is a folder of files that is kept between chats. Chats and scheduled tasks started in it share its files. Choose one, or create one, under the message box of a new chat.'
 		)}
 		{#if !isPersonal}
 			{$i18n.t(
-				'A shared workspace is a folder of files that every member of the organization can start chats and scheduled tasks in. Organization admins create, rename and delete shared workspaces.'
+				"A workspace is its owner's alone until they share it, with named people or with everyone in the organization. People with read access can open its files; people with write access can also start chats and scheduled tasks in it."
 			)}
 		{/if}
 	</div>

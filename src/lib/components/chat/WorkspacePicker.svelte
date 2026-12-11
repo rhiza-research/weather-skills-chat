@@ -23,15 +23,18 @@
 	let creating = false;
 
 	const load = async () => {
-		workspaces = (await getWorkspaces(localStorage.token).catch(() => [])) ?? [];
+		// A chat in a workspace writes to it, so ones the user can only read are left out.
+		workspaces = ((await getWorkspaces(localStorage.token).catch(() => [])) ?? []).filter(
+			(w) => w.access !== 'read'
+		);
 		// The choice does not carry over to another organization.
 		if (value && !workspaces.some((w) => w.id === value)) value = '';
 	};
 	// Again when the active organization changes: the list is that organization's.
 	$: $activeOrganizationId, load();
 
-	$: mine = workspaces.filter((w) => w.visibility !== 'organization');
-	$: shared = workspaces.filter((w) => w.visibility === 'organization');
+	$: mine = workspaces.filter((w) => w.access === 'owner');
+	$: shared = workspaces.filter((w) => w.access !== 'owner');
 	$: selected = workspaces.find((w) => w.id === value);
 
 	const pick = (id: string) => {
@@ -39,7 +42,7 @@
 		naming = false;
 	};
 
-	// A workspace made here is private; organization admins make shared ones on the Workspace page's tab.
+	// A workspace made here is its maker's alone until they share it on the Chat workspaces tab.
 	const create = async () => {
 		if (!name.trim() || creating) return;
 		creating = true;
@@ -82,15 +85,18 @@
 					<div class="line-clamp-1">{$i18n.t('None: this chat keeps its own files')}</div>
 					{#if !value}<Check className="ml-auto size-3.5 shrink-0" />{/if}
 				</DropdownMenu.Item>
-				{#each mine as workspace (workspace.id)}
-					<DropdownMenu.Item class="menu-item" on:click={() => pick(workspace.id)}>
-						<div class="line-clamp-1">{workspace.name}</div>
-						{#if workspace.id === value}<Check className="ml-auto size-3.5 shrink-0" />{/if}
-					</DropdownMenu.Item>
-				{/each}
+				{#if mine.length > 0}
+					<div class="px-3 pt-2 pb-1 text-xs text-muted">{$i18n.t('My workspaces')}</div>
+					{#each mine as workspace (workspace.id)}
+						<DropdownMenu.Item class="menu-item" on:click={() => pick(workspace.id)}>
+							<div class="line-clamp-1">{workspace.name}</div>
+							{#if workspace.id === value}<Check className="ml-auto size-3.5 shrink-0" />{/if}
+						</DropdownMenu.Item>
+					{/each}
+				{/if}
 				{#if shared.length > 0}
 					<div class="px-3 pt-2 pb-1 text-xs text-muted">
-						{$i18n.t('Shared with the organization')}
+						{$i18n.t('Workspaces shared with me')}
 					</div>
 					{#each shared as workspace (workspace.id)}
 						<DropdownMenu.Item class="menu-item" on:click={() => pick(workspace.id)}>

@@ -89,7 +89,7 @@ export const startTour = async (t: (key: string, opts?: object) => string) => {
 		],
 		[
 			'a[href="/workspace"]',
-			t('Workspace'),
+			t('Configuration'),
 			t(
 				"Preferences are standing instructions the AI follows in every chat, such as the units you like. Secrets are access keys for data sources like ECMWF or TAHMO. You'll find both here."
 			),

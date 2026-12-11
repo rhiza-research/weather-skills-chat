@@ -735,6 +735,8 @@ export type ChatSharing = {
 	/** The organization's other members. Empty in a personal organization. */
 	members: { user_id: string; name: string | null; email: string | null }[];
 	links: ShareLink[];
+	/** Whether the chat works in a workspace, whose files its readers can then read. */
+	in_workspace?: boolean;
 };
 
 /** Who a chat is shared with. With `change`, sets the team or the people first. */

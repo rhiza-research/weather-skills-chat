@@ -33,3 +33,30 @@ export const updateWorkspaceById = async (token: string, id: string, workspace: 
 
 export const deleteWorkspaceById = async (token: string, id: string) =>
 	request(token, `/workspaces/${id}`, { method: 'DELETE' });
+
+export type WorkspaceAccess = 'read' | 'write';
+
+export type WorkspaceSharing = {
+	organization_name: string;
+	/** What every member of the workspace's organization may do; null for nothing. */
+	organization_access: WorkspaceAccess | null;
+	/** The members it is shared with by name, and what each may do. */
+	user_access: Record<string, WorkspaceAccess>;
+	/** The organization's other members. */
+	members: { user_id: string; name: string | null; email: string | null }[];
+};
+
+/** Who a workspace is shared with. With `change`, sets everyone's access or the people first. */
+export const workspaceSharing = async (
+	token: string,
+	id: string,
+	change?: {
+		organization_access?: WorkspaceAccess | 'none';
+		user_access?: Record<string, WorkspaceAccess>;
+	}
+): Promise<WorkspaceSharing> =>
+	request(
+		token,
+		`/workspaces/${id}/sharing`,
+		change && { method: 'POST', body: JSON.stringify(change) }
+	);

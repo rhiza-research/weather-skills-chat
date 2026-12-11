@@ -63,7 +63,7 @@
 			});
 
 			if (tool?.meta?.manifest?.kind === 'skill') {
-				toast.info($i18n.t('Manage skill packs under Workspace → Skills'));
+				toast.info($i18n.t('Manage skill packs under Configuration → Skills'));
 				goto('/workspace/skills');
 				tool = null;
 				return;

@@ -178,6 +178,11 @@
 
 		{#if sharing}
 			<div class="flex flex-col gap-5 px-5 pb-5 pt-3 dark:text-gray-200">
+				{#if sharing.in_workspace}
+					<div class="text-xs text-muted">
+						{$i18n.t("Everyone who can read this chat can see all of its workspace's files.")}
+					</div>
+				{/if}
 				{#if !sharing.personal}
 					<section aria-labelledby="share-people-title">
 						<h3 id="share-people-title" class="sub-title">

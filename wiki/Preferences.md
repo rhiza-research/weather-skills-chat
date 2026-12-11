@@ -1,6 +1,6 @@
 # Preferences
 
-A preference is a saved instruction the model follows in every chat, such as "Report rainfall in millimeters". Each preference has a title and text, and belongs to one organization. Every member manages preferences on the Preferences page of the Workspace, in the active organization. In a workspace or platform organization, its admins can also choose there to save a preference for the whole organization.
+A preference is a saved instruction the model follows in every chat, such as "Report rainfall in millimeters". Each preference has a title and text, and belongs to one organization. Every member manages preferences on the Preferences tab of the Configuration page, in the active organization. In a workspace or platform organization, its admins can also choose there to save a preference for the whole organization.
 
 The model can also list preferences and save new ones with the tools on [[Built-in Tools]]. It is told to ask the user before saving one.
 

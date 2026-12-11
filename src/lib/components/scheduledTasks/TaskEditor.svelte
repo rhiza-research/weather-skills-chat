@@ -166,8 +166,11 @@
 		);
 		runnerSizes = sizes?.sizes ?? [];
 		defaultRunnerSize = sizes?.default ?? '';
-		workspaces = (await getWorkspaces(localStorage.token).catch(() => [])) ?? [];
-		// Scheduling someone else's chat in their private workspace: not this user's to work in.
+		// Runs write to the workspace, so ones the user can only read are left out.
+		workspaces = ((await getWorkspaces(localStorage.token).catch(() => [])) ?? []).filter(
+			(w) => w.access !== 'read'
+		);
+		// Scheduling someone else's chat in a workspace this user cannot write to.
 		if (!task && form.workspace_id && !workspaces.some((w) => w.id === form.workspace_id)) {
 			form.workspace_id = '';
 		}
