@@ -17,6 +17,8 @@
 
 	let container: HTMLDivElement;
 	let map: any, layer: any, zarr: any, root: any;
+	// Data reads run while the basemap loads; only adding the layer waits for it.
+	let loaded: Promise<unknown>;
 	let meta: Record<string, any> = {};
 	let variables: string[] = [];
 	let variable = '';
@@ -79,6 +81,7 @@
 			index[name] ??= 0;
 		}
 		const band = variable.replace(/[^A-Za-z0-9_]/g, '_');
+		await loaded;
 		if (layer) map.removeLayer(layer.id);
 		layer = new ZarrLayerClass({
 			id: `zarr-${Date.now()}`,
@@ -170,7 +173,7 @@
 				const v = r?.[variable]?.[0];
 				hover = v == null ? '' : `${e.lngLat.lat.toFixed(2)}, ${e.lngLat.lng.toFixed(2)}: ${+v.toPrecision(4)} ${units}`;
 			});
-			await new Promise((r) => map.on('load', r));
+			loaded = new Promise((r) => map.on('load', r));
 			const lat = meta[variable].dimension_names.find((d: string) => /^(lat|latitude|y)$/.test(d));
 			const lon = meta[variable].dimension_names.find((d: string) => /^(lon|longitude|x)$/.test(d));
 			const [la, lo] = await Promise.all(
