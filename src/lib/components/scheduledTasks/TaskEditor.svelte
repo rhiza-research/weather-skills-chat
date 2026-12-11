@@ -18,7 +18,7 @@
 		updateAutomationById
 	} from '$lib/apis/automations';
 	import { taskToolIds } from '$lib/utils/toolDisplay';
-	import { describeSchedule } from '$lib/utils/scheduledTasks';
+	import { describeSchedule } from '$lib/utils/describeSchedule';
 	import { getUserTimezone } from '$lib/utils';
 
 	import ToolServersModal from '$lib/components/chat/ToolServersModal.svelte';

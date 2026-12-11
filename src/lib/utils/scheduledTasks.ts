@@ -1,4 +1,3 @@
-import cronstrue from 'cronstrue';
 /** Who may change a scheduled task, mirroring can_manage_automation on the server. */
 export const canManageTask = (
 	task: { user_id: string; visibility?: string } | null,
@@ -99,18 +98,4 @@ export const sortTasks = <T extends SidebarTask>(tasks: T[], by: TaskSort): T[] 
 		(a, b) =>
 			(b.last_run?.started_at ?? -1) - (a.last_run?.started_at ?? -1) || byName(a, b)
 	);
-};
-
-/** A task's schedule in English, in the time zone it runs in: UTC when it has none. */
-export const describeSchedule = (
-	cron: string | null | undefined,
-	timezone?: string | null
-): string => {
-	if (!cron) return 'Runs only when started';
-	try {
-		const text = cronstrue.toString(cron, { throwExceptionOnParseError: true });
-		return `${text} (${timezone || 'UTC'})`;
-	} catch {
-		return cron;
-	}
 };

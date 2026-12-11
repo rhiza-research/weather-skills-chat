@@ -1,8 +1,6 @@
 <script lang="ts">
 	import Info from '$lib/components/icons/Info.svelte';
 	import { DropdownMenu } from 'bits-ui';
-	import { marked } from 'marked';
-	import Fuse from 'fuse.js';
 
 	import { flyAndScale } from '$lib/utils/transitions';
 	import { createEventDispatcher, onMount, getContext, tick } from 'svelte';
@@ -56,6 +54,14 @@
 	let tagsContainerElement;
 
 	let show = false;
+
+	// Markdown is only for the description tooltips inside the open menu.
+	let parseMarkdown: ((text: string) => string) | null = null;
+	$: if (show && !parseMarkdown) {
+		import('marked').then(({ marked }) => {
+			parseMarkdown = (text) => marked.parse(text) as string;
+		});
+	}
 	let tags = [];
 
 	let selectedModel = '';
@@ -69,7 +75,10 @@
 	let ollamaVersion = null;
 	let selectedModelIdx = 0;
 
-	const fuse = new Fuse(
+	// Fuse loads when the menu first opens.
+	let Fuse = null;
+	$: if (show && !Fuse) import('fuse.js').then((m) => (Fuse = m.default));
+	$: fuse = Fuse && new Fuse(
 		items.map((item) => {
 			const _item = {
 				...item,
@@ -86,7 +95,7 @@
 	);
 
 	$: filteredItems = (
-		searchValue
+		searchValue && fuse
 			? fuse
 					.search(searchValue)
 					.map((e) => {
@@ -582,12 +591,12 @@
 
 								{#if item.model?.info?.meta?.description}
 									<Tooltip
-										content={`${marked.parse(
+										content={parseMarkdown?.(
 											sanitizeResponseContent(item.model?.info?.meta?.description).replaceAll(
 												'\n',
 												'<br>'
 											)
-										)}`}
+										) ?? ''}
 									>
 										<div class=" translate-y-[1px]">
 											<Info className="size-4" />
