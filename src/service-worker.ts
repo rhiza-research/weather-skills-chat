@@ -1,8 +1,8 @@
 /// <reference types="@sveltejs/kit" />
 /// <reference lib="webworker" />
-// App pages and the files their first load needs come from a cache, so a returning visit
-// paints without waiting for the network. Each release is fetched in the background and used
-// from the next load.
+// App pages, the sign-in page and the files their first load needs come from a cache, so a
+// returning visit paints without waiting for the network. Each release is fetched in the
+// background and used from the next load.
 import { version } from '$service-worker';
 
 const sw = self as unknown as ServiceWorkerGlobalScope;
@@ -59,7 +59,7 @@ sw.addEventListener('fetch', (event) => {
 				if (page) {
 					appSegments ??= manifest(await page.clone().text())?.appSegments ?? [];
 					const segment = url.pathname.split('/')[1];
-					if (!segment || appSegments!.includes(segment)) return page;
+					if (!segment || segment === 'auth' || appSegments!.includes(segment)) return page;
 				}
 				return fetch(request);
 			})()
