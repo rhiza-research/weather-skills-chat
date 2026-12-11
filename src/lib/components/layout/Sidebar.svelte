@@ -80,6 +80,8 @@
 	// Pagination variables
 	let chatListLoading = false;
 	let allChatsLoaded = false;
+	// The server's page size for the chat list; a shorter page is the last one.
+	const CHAT_PAGE_SIZE = 60;
 
 	let folders = {};
 	let newFolderId = null;
@@ -298,7 +300,7 @@
 			if (!existing.length) {
 				await chats.set(latest);
 				currentChatPage.set(1);
-				allChatsLoaded = false;
+				allChatsLoaded = latest.length < CHAT_PAGE_SIZE;
 				scrollPaginationEnabled.set(true);
 				return;
 			}
@@ -336,6 +338,7 @@
 		pinnedChats.set(pinned);
 		await initFolders();
 		await chats.set(chatPage);
+		allChatsLoaded = (chatPage?.length ?? 0) < CHAT_PAGE_SIZE;
 
 		scrollPaginationEnabled.set(true);
 	};
@@ -354,7 +357,7 @@
 		}
 
 		// once the bottom of the list has been reached (no results) there is no need to continue querying
-		allChatsLoaded = newChatList.length === 0;
+		allChatsLoaded = newChatList.length < CHAT_PAGE_SIZE;
 		await chats.set([...($chats ? $chats : []), ...newChatList]);
 
 		chatListLoading = false;
@@ -375,9 +378,10 @@
 			return;
 		} else {
 			searchDebounceTimeout = setTimeout(async () => {
-				allChatsLoaded = false;
 				currentChatPage.set(1);
-				await chats.set(await getChatListBySearchText(localStorage.token, search));
+				const results = await getChatListBySearchText(localStorage.token, search);
+				allChatsLoaded = (results?.length ?? 0) < CHAT_PAGE_SIZE;
+				await chats.set(results);
 			}, 1000);
 		}
 	};
@@ -1199,10 +1203,15 @@
 						}
 					}}
 				>
-					<div class="w-full flex justify-center py-1 text-xs animate-pulse items-center gap-2">
-						<Spinner className=" size-4" />
-						<div class=" ">{$i18n.t('Loading...')}</div>
-					</div>
+					<!-- Loads the next page when scrolled to; the spinner shows while it loads. -->
+					{#if chatListLoading}
+						<div class="w-full flex justify-center py-1 text-xs animate-pulse items-center gap-2">
+							<Spinner className=" size-4" />
+							<div class=" ">{$i18n.t('Loading...')}</div>
+						</div>
+					{:else}
+						<div class="h-px" aria-hidden="true"></div>
+					{/if}
 				</Loader>
 			{/if}
 
