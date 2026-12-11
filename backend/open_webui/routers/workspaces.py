@@ -21,6 +21,7 @@ from pydantic import BaseModel
 from open_webui.utils.organizations import (
     get_active_organization_id,
     is_member,
+    can_share_workspace,
     is_personal_org,
     workspace_access,
 )
@@ -37,9 +38,9 @@ class WorkspaceListItem(WorkspaceModel):
     owner_name: Optional[str] = None
     chats: int = 0
     tasks: int = 0
-    # What the viewer may do: "owner", "write" or "read" (see workspace_access).
+    # What the viewer may do: "owner", "manage", "write" or "read" (see workspace_access).
     access: str = "read"
-    # How many people it is shared with by name. Only its owner is told.
+    # How many people it is shared with by name. Only those who can share it are told.
     people: int = 0
     # Its files are served at /api/v1/workspaces/<address>/artifacts.
     address: str = ""
@@ -78,7 +79,11 @@ def _item(workspace: WorkspaceModel, user) -> WorkspaceListItem:
         owner_name=owner.name if owner else None,
         **Workspaces.attached_counts(workspace.id),
         access=access,
-        people=len(Workspaces.get_shared_access(workspace.id)) if access == "owner" else 0,
+        people=(
+            len(Workspaces.get_shared_access(workspace.id))
+            if access in ("owner", "manage")
+            else 0
+        ),
         address=workspace_address(workspace),
     )
 
@@ -94,9 +99,17 @@ def _readable(id: str, user) -> WorkspaceModel:
 
 
 def _owned(id: str, user) -> WorkspaceModel:
-    """The workspace, for its owner: the one who renames, deletes and shares it."""
+    """The workspace, for its owner: the one who renames and deletes it."""
     workspace = _readable(id, user)
     if workspace.user_id != user.id:
+        raise _forbidden()
+    return workspace
+
+
+def _shareable(id: str, user) -> WorkspaceModel:
+    """The workspace, for its owner and the people who manage it."""
+    workspace = _readable(id, user)
+    if not can_share_workspace(user, workspace):
         raise _forbidden()
     return workspace
 
@@ -150,12 +163,12 @@ def update_workspace(
     return _item(Workspaces.update_workspace(id, {"name": _name(form_data.name)}), user)
 
 
-Access = Literal["read", "write"]
+Access = Literal["read", "write", "manage"]
 
 
 class WorkspaceSharingForm(BaseModel):
     # What everyone in the organization may do; "none" stops sharing with them.
-    organization_access: Optional[Literal["none", "read", "write"]] = None
+    organization_access: Optional[Literal["none", "read", "write", "manage"]] = None
     # Exactly the people it is shared with by name, and what each may do.
     user_access: Optional[dict[str, Access]] = None
 
@@ -193,16 +206,17 @@ def _sharing(workspace: WorkspaceModel) -> dict:
 
 @router.get("/{id}/sharing", response_model=WorkspaceSharingResponse)
 def get_workspace_sharing(id: str, user=Depends(get_verified_user)):
-    return _sharing(_owned(id, user))
+    return _sharing(_shareable(id, user))
 
 
 @router.post("/{id}/sharing", response_model=WorkspaceSharingResponse)
 def update_workspace_sharing(
     id: str, form_data: WorkspaceSharingForm, user=Depends(get_verified_user)
 ):
-    """Who in the workspace's organization can read it or write to it: named
-    people, everyone, or both. Someone given both gets the higher of the two."""
-    workspace = _owned(id, user)
+    """Who in the workspace's organization can read it, write to it or manage
+    its sharing: named people, everyone, or both. Someone given both gets the
+    higher of the two."""
+    workspace = _shareable(id, user)
     if is_personal_org(workspace.organization_id):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -211,7 +225,9 @@ def update_workspace_sharing(
     if form_data.user_access is not None:
         members = {m.user_id for m in Organizations.get_members(workspace.organization_id)}
         user_access = {
-            uid: level for uid, level in form_data.user_access.items() if uid != user.id
+            uid: level
+            for uid, level in form_data.user_access.items()
+            if uid != workspace.user_id
         }
         if not members.issuperset(user_access):
             raise HTTPException(

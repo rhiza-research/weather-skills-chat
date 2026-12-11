@@ -27,14 +27,14 @@ class Workspace(Base):
     name = Column(Text, nullable=False)
     user_id = Column(Text, nullable=False)
     organization_id = Column(Text, nullable=False, index=True)
-    # What every member of the organization may do: None, "read" or "write".
+    # What every member of the organization may do: None, "read", "write" or "manage".
     organization_access = Column(Text, nullable=True)
     created_at = Column(BigInteger)
     updated_at = Column(BigInteger)
 
 
 class WorkspaceShare(Base):
-    """A person the workspace's owner shared it with, to "read" or "write"."""
+    """A person the workspace is shared with, to "read", "write" or "manage"."""
 
     __tablename__ = "chat_workspace_share"
 
@@ -162,7 +162,7 @@ class WorkspaceTable:
             return share.access if share else None
 
     def set_shared_access(self, id: str, access: dict[str, str]) -> None:
-        """Share the workspace with exactly these people, each to "read" or "write"."""
+        """Share the workspace with exactly these people, each to "read", "write" or "manage"."""
         with get_db() as db:
             rows = {
                 row.user_id: row

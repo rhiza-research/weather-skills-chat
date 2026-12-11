@@ -4,7 +4,7 @@ Every saved chat has its own space for files, called its artifacts. When the mod
 
 Each chat also has an intermediate results folder, where skills leave data for the next step of a pipeline.
 
-A chat started in a workspace has no files of its own: its files are the workspace's, which are kept between chats. What differs for those chats is on [[Chat Workspaces]].
+A chat started in a workspace has no files of its own: its files are the workspace's, which are kept between chats. What differs for those chats is on [[Workspaces]].
 
 ## What users see
 

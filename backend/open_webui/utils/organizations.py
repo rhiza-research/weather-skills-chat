@@ -213,9 +213,10 @@ def require_chat_files_read(chat_id: str, user: UserModel) -> None:
 
 
 def workspace_access(user: UserModel, workspace) -> Optional[str]:
-    """What the user may do with a workspace: "owner" (rename, delete, share),
-    "write" (start chats and tasks in it, upload), "read" (open its files), or
-    None. The owner shares it with named members and with the organization."""
+    """What the user may do with a workspace: "owner" (rename and delete it),
+    "manage" (share it), "write" (start chats and tasks in it, upload), "read"
+    (open its files), or None. Each level includes the ones after it. It is
+    shared with named members and with the organization."""
     if workspace is None:
         return None
     if workspace.user_id == user.id:
@@ -226,11 +227,15 @@ def workspace_access(user: UserModel, workspace) -> Optional[str]:
         workspace.organization_access,
         Workspaces.get_share_access(workspace.id, user.id),
     }
-    return "write" if "write" in levels else "read" if "read" in levels else None
+    return next((level for level in ("manage", "write", "read") if level in levels), None)
 
 
 def can_write_workspace(user: UserModel, workspace) -> bool:
-    return workspace_access(user, workspace) in ("owner", "write")
+    return workspace_access(user, workspace) in ("owner", "manage", "write")
+
+
+def can_share_workspace(user: UserModel, workspace) -> bool:
+    return workspace_access(user, workspace) in ("owner", "manage")
 
 
 def lost_chat_workspace(user: UserModel, chat_id: str) -> bool:

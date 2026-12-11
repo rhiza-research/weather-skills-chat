@@ -34,7 +34,7 @@ export const updateWorkspaceById = async (token: string, id: string, workspace: 
 export const deleteWorkspaceById = async (token: string, id: string) =>
 	request(token, `/workspaces/${id}`, { method: 'DELETE' });
 
-export type WorkspaceAccess = 'read' | 'write';
+export type WorkspaceAccess = 'read' | 'write' | 'manage';
 
 export type WorkspaceSharing = {
 	organization_name: string;
