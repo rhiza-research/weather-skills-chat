@@ -46,6 +46,15 @@
 	let selectedImage: string | null = null;
 	// A Zarr store open on the map in the top viewer.
 	let zarrPath: string | null = null;
+	let zarrFullscreen = false;
+	// Full screen moves the map to <body>, above the chat's stacking context, without remounting it.
+	const toBody = (node: HTMLElement, on: boolean) => {
+		const [home, anchor] = [node.parentNode!, node.nextSibling];
+		const update = (on: boolean) =>
+			on ? document.body.appendChild(node) : home.insertBefore(node, anchor);
+		update(on);
+		return { update };
+	};
 	let previewUrl: string | null = null;
 	let showImageModal = false;
 	// HTML artifacts (Plotly figures) load straight from the view route in a
@@ -138,6 +147,7 @@
 
 	// Left / right step through the open file's folder of images and plots, in list order.
 	const stepPreview = async (event: KeyboardEvent) => {
+		if (zarrFullscreen && event.key === 'Escape') zarrFullscreen = false;
 		const current = selectedImage;
 		if (!current || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
 		if ((event.target as HTMLElement)?.closest?.('input, textarea, [contenteditable]')) return;
@@ -158,6 +168,7 @@
 	const clearPreview = () => {
 		selectedImage = null;
 		zarrPath = null;
+		zarrFullscreen = false;
 		modalAlt = '';
 		showImageModal = false;
 		showHtmlModal = false;
@@ -375,7 +386,12 @@
 						<button
 							type="button"
 							class={barButton}
-							on:click={() => (provenancePath ? (provenanceFullscreen = true) : expandPreview())}
+							on:click={() =>
+								provenancePath
+									? (provenanceFullscreen = true)
+									: zarrPath
+										? (zarrFullscreen = true)
+										: expandPreview()}
 							aria-label={$i18n.t('Expand image')}
 						>
 							<ArrowsPointingOut className="size-4" strokeWidth="2" />
@@ -413,7 +429,22 @@
 					{/if}
 				</div>
 			{:else if zarrPath && $chatId}
-				<div class="flex-1 min-h-0 w-full px-2 pb-2">
+				<div
+					use:toBody={zarrFullscreen}
+					class={zarrFullscreen
+						? 'fixed inset-0 z-[9999] bg-page p-4'
+						: 'flex-1 min-h-0 w-full px-2 pb-2'}
+				>
+					{#if zarrFullscreen}
+						<button
+							type="button"
+							class="absolute top-6 right-6 z-10 {barButton} bg-surface shadow-sm"
+							aria-label={$i18n.t('Close')}
+							on:click={() => (zarrFullscreen = false)}
+						>
+							<XMark className="size-4" />
+						</button>
+					{/if}
 					{#key `${zarrPath}:${previewModified}`}
 						<ZarrMap chatId={$chatId} path={zarrPath} />
 					{/key}
