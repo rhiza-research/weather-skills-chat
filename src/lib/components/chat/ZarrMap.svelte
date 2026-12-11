@@ -29,7 +29,7 @@
 	let error = '';
 	let loading = true;
 
-	const iconButton = 'p-0.5 rounded-md text-muted hover:text-gray-800 dark:hover:text-gray-200 hover:bg-tint';
+	const iconButton = 'p-1 rounded-md muted hover:text-gray-800 dark:hover:text-gray-200 hover:bg-tint';
 	const headers = () => ({ Authorization: `Bearer ${localStorage.token}` });
 
 	// CF times ("days since 2026-01-01") as dates, other coordinates as numbers with their units.
@@ -198,7 +198,7 @@
 <div class="relative h-full w-full overflow-hidden rounded border border-line">
 	<!-- MapLibre makes its container position: relative, so it is sized by a wrapper. -->
 	<div class="absolute inset-0"><div bind:this={container} class="h-full w-full"></div></div>
-	<div class="absolute left-1.5 top-1.5 right-10 flex flex-col gap-1 rounded-lg bg-white/90 dark:bg-gray-900/90 px-2 py-1.5 text-xs shadow-sm max-w-sm">
+	<div class="absolute left-1.5 top-1.5 right-10 flex flex-col gap-1 rounded-lg bg-surface/90 px-2 py-1.5 text-xs shadow-sm max-w-sm">
 		{#if error}
 			<div class="text-red-600">{$i18n.t('Could not show this store on a map')}: {error}</div>
 		{:else}

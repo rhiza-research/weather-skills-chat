@@ -432,22 +432,27 @@
 				<div
 					use:toBody={zarrFullscreen}
 					class={zarrFullscreen
-						? 'fixed inset-0 z-[9999] bg-page p-4'
-						: 'flex-1 min-h-0 w-full px-2 pb-2'}
+						? 'fixed inset-0 z-[9999] flex flex-col bg-page text-strong px-4 pb-4'
+						: 'flex-1 min-h-0 w-full flex flex-col px-2 pb-2'}
 				>
 					{#if zarrFullscreen}
-						<button
-							type="button"
-							class="absolute top-6 right-6 z-10 {barButton} bg-surface shadow-sm"
-							aria-label={$i18n.t('Close')}
-							on:click={() => (zarrFullscreen = false)}
-						>
-							<XMark className="size-4" />
-						</button>
+						<div class="flex items-center justify-between gap-2 h-12 shrink-0">
+							<div class="text-sm body truncate min-w-0">{zarrPath}</div>
+							<button
+								type="button"
+								class="p-1 rounded-md muted hover:text-gray-800 dark:hover:text-gray-200 hover:bg-tint"
+								aria-label={$i18n.t('Close')}
+								on:click={() => (zarrFullscreen = false)}
+							>
+								<XMark className="size-4" />
+							</button>
+						</div>
 					{/if}
-					{#key `${zarrPath}:${previewModified}`}
-						<ZarrMap chatId={$chatId} path={zarrPath} />
-					{/key}
+					<div class="flex-1 min-h-0">
+						{#key `${zarrPath}:${previewModified}`}
+							<ZarrMap chatId={$chatId} path={zarrPath} />
+						{/key}
+					</div>
 				</div>
 			{:else if previewHtmlUrl}
 				<div
