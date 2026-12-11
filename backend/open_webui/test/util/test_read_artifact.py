@@ -6,6 +6,7 @@ from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from open_webui.utils.builtin_tools import (
+    ARTIFACT_FULL_TEXT_MAX_CHARS,
     PNG_TRAILER,
     _rag_from_artifact_file,
     read_artifact,
@@ -267,6 +268,51 @@ class ReadArtifactToolTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(rag.await_args.args[3].name, "notes.csv")
             self.assertTrue(rag.await_args.args[3].is_file())
 
+    async def test_pdf_sends_text_and_page_images(self):
+        from fpdf import FPDF
+
+        with tempfile.TemporaryDirectory() as tmp:
+            artifacts = Path(tmp) / "artifacts"
+            chat_id = "chat-pdf"
+            root = artifacts / chat_id
+            root.mkdir(parents=True)
+            pdf = FPDF()
+            for _ in range(2):
+                pdf.add_page()
+            pdf.output(str(root / "report.pdf"))
+
+            with (
+                patch("open_webui.utils.artifacts.ARTIFACTS_DIR", artifacts),
+                patch("open_webui.utils.builtin_tools.Users"),
+                patch("open_webui.utils.builtin_tools.Chats"),
+                patch("open_webui.utils.builtin_tools.can_read_chat", return_value=True),
+                patch(
+                    "open_webui.utils.builtin_tools._rag_from_artifact_file",
+                    new_callable=AsyncMock,
+                    return_value="<source>report text</source>",
+                ),
+            ):
+                read = lambda: read_artifact(
+                    path="report.pdf",
+                    __user__={"id": "u1"},
+                    __metadata__={"chat_id": chat_id},
+                    __event_call__=AsyncMock(return_value=True),
+                    __request__=MagicMock(),
+                )
+                out = await read()
+                with patch(
+                    "open_webui.utils.builtin_tools.pdf_page_images",
+                    side_effect=RuntimeError("damaged"),
+                ):
+                    unrendered = await read()
+
+            self.assertIn("report text", unrendered)
+            self.assertIn("could not be shown as images", unrendered)
+            self.assertIn("report text", out[0])
+            self.assertIn("Pages 1–2 of 2 are attached as images", out[0])
+            self.assertEqual(len(out), 3)
+            self.assertTrue(all(u.startswith("data:image/jpeg;base64,") for u in out[1:]))
+
     async def test_refuses_directory(self):
         with tempfile.TemporaryDirectory() as tmp:
             artifacts = Path(tmp) / "artifacts"
@@ -333,7 +379,7 @@ class ReadArtifactToolTest(unittest.IsolatedAsyncioTestCase):
             request.app.state.config.BYPASS_EMBEDDING_AND_RETRIEVAL = False
             request.app.state.config.RAG_FULL_CONTEXT = False
             user = MagicMock()
-            doc = MagicMock(page_content="a,b 1,2", metadata={})
+            doc = MagicMock(page_content="a" * (ARTIFACT_FULL_TEXT_MAX_CHARS + 1), metadata={})
             loader = MagicMock()
             loader.load.return_value = [doc]
             with (
@@ -367,6 +413,29 @@ class ReadArtifactToolTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(file_item["name"], "notes.csv")
             self.assertIn("collection_name", file_item)
             self.assertNotEqual(file_item.get("context"), "full")
+
+    async def test_rag_from_artifact_sends_short_text_whole(self):
+        request = MagicMock()
+        request.app.state.config.BYPASS_EMBEDDING_AND_RETRIEVAL = False
+        request.app.state.config.RAG_FULL_CONTEXT = False
+        loader = MagicMock()
+        loader.load.return_value = [MagicMock(page_content="a,b 1,2", metadata={})]
+        with (
+            patch("open_webui.utils.builtin_tools._content_loader", return_value=loader),
+            patch("open_webui.routers.retrieval.save_docs_to_vector_db") as save_docs,
+            patch(
+                "open_webui.utils.builtin_tools._insert_rag_for_file",
+                new_callable=AsyncMock,
+            ) as insert,
+        ):
+            await _rag_from_artifact_file(
+                request, MagicMock(), "notes.csv", Path("notes.csv"), [], "demo"
+            )
+
+        save_docs.assert_not_called()
+        file_item = insert.await_args.args[2]
+        self.assertEqual(file_item["context"], "full")
+        self.assertEqual(file_item["file"]["data"]["content"], "a,b 1,2")
 
 
 class ReadFilesSwitchTest(unittest.IsolatedAsyncioTestCase):
