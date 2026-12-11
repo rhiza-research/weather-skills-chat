@@ -56,7 +56,7 @@
 	// One store for this view and the layer, so the consolidated metadata (v3 or v2) is read once.
 	const openStore = async () => {
 		store = await zarr.extendStore(
-			new zarr.FetchStore(artifactFileUrl(chatId, path), { overrides: { headers: headers() } }),
+			new zarr.FetchStore(artifactFileUrl(chatId, path), { overrides: { headers: headers() }, useSuffixRequest: true }),
 			(s: any) => zarr.withMaybeConsolidatedMetadata(s, { format: ['v3', 'v2'] }),
 			zarr.withRangeCoalescing
 		);
