@@ -7,7 +7,6 @@ import io
 import multiprocessing
 import resource
 import threading
-from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 # A PDF's first pages go to the model as images, long edge in pixels: at about
@@ -16,6 +15,8 @@ PDF_PAGE_IMAGES = 8
 PDF_PAGE_PX = 1290
 # The render process's memory; a PDF that needs more fails instead.
 PDF_RENDER_MAX_BYTES = 512 << 20
+# A render that takes longer is stopped.
+PDF_RENDER_TIMEOUT_S = 30
 # Renders past this many wait their turn, so their memory stays bounded.
 _RENDERS = threading.BoundedSemaphore(2)
 
@@ -46,7 +47,6 @@ def _render(target: Path) -> tuple[list[str], int]:
 def pdf_page_images(target: Path) -> tuple[list[str], int]:
     """A PDF's first pages as JPEG data URLs, so the model sees its figures,
     and its page count."""
-    with _RENDERS, ProcessPoolExecutor(
-        1, mp_context=multiprocessing.get_context("spawn"), initializer=_cap_memory
-    ) as pool:
-        return pool.submit(_render, target).result()
+    # Leaving the pool kills its process, also when the render is stuck.
+    with _RENDERS, multiprocessing.get_context("spawn").Pool(1, _cap_memory) as pool:
+        return pool.apply_async(_render, (target,)).get(PDF_RENDER_TIMEOUT_S)

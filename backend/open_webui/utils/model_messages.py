@@ -199,29 +199,35 @@ def _latest_tool_calls_block(content_blocks: list[dict] | None) -> dict | None:
 
 def read_artifact_image_urls(
     content_blocks: list[dict] | None, *, latest_only: bool = False
-) -> list[str]:
-    """Data-URL images from approved ``read_artifact`` tool results."""
+) -> list[tuple[str | None, str]]:
+    """Data-URL images from approved ``read_artifact`` tool results, each with
+    the path its call read."""
     blocks = content_blocks or []
     if latest_only:
         latest = _latest_tool_calls_block(blocks)
         blocks = [latest] if latest else []
-    urls: list[str] = []
+    urls: list[tuple[str | None, str]] = []
     for block in blocks:
         if block.get("type") != "tool_calls":
             continue
-        names = {
-            call.get("id"): (call.get("function") or {}).get("name")
+        calls = {
+            call.get("id"): call.get("function") or {}
             for call in block.get("content") or []
             if isinstance(call, dict)
         }
         for result in block.get("results") or []:
             if not isinstance(result, dict):
                 continue
-            if names.get(result.get("tool_call_id")) != "read_artifact":
+            call = calls.get(result.get("tool_call_id")) or {}
+            if call.get("name") != "read_artifact":
                 continue
+            try:
+                path = json.loads(call.get("arguments") or "{}").get("path")
+            except (TypeError, ValueError, AttributeError):
+                path = None
             for item in result.get("files") or []:
                 if isinstance(item, str) and item.startswith("data:image"):
-                    urls.append(item)
+                    urls.append((path, item))
     return urls
 
 
@@ -240,25 +246,27 @@ def attach_read_artifact_images(
     the file never changed.
     """
     messages = list(messages or [])
-    urls = []
-    seen = set()
-    for url in read_artifact_image_urls(content_blocks, latest_only=True):
-        if url not in seen:
-            urls.append(url)
-            seen.add(url)
-    if not urls:
-        return messages
     parts: list[dict] = [
         {
             "type": "text",
             "text": (
-                "The images from the approved read_artifact call are attached. "
-                "Use them as your view of that file."
+                "The images from the approved read_artifact calls are attached, "
+                "each file's after its path. Use them as your view of those files."
             ),
         }
     ]
-    for url in urls:
+    seen = set()
+    last_path = None
+    for path, url in read_artifact_image_urls(content_blocks, latest_only=True):
+        if url in seen:
+            continue
+        seen.add(url)
+        if path and path != last_path:
+            parts.append({"type": "text", "text": f"`{path}`:"})
+            last_path = path
         parts.append({"type": "image_url", "image_url": {"url": url}})
+    if len(parts) == 1:
+        return messages
     messages.append({"role": "user", "content": parts})
     return messages
 
