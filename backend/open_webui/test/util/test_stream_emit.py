@@ -107,6 +107,7 @@ class StreamEmitTest(unittest.IsolatedAsyncioTestCase):
                         "get_chat_by_id.return_value": SimpleNamespace(
                             chat={"title": "Title", "history": {"messages": {}}}
                         ),
+                        "get_chat_title_by_id.return_value": "Title",
                         "get_chat_revision.return_value": 1,
                         "get_message_by_id_and_message_id.return_value": {},
                     }
@@ -189,6 +190,19 @@ class StreamEmitTest(unittest.IsolatedAsyncioTestCase):
         done = [e["data"] for e in self.events if e.get("type") == "chat:completion" and e["data"].get("done")]
         self.assertIn('type="reasoning" done="true"', done[-1]["content"])
         self.assertNotIn('done="false"', done[-1]["content"])
+
+    async def test_stopped_and_failed_replies_carry_the_chat_title(self):
+        # The finished-chat notification is titled from this; without it the toast showed a placeholder.
+        for error in (asyncio.CancelledError(), RuntimeError("boom")):
+            self.events.clear()
+
+            async def body():
+                yield f'data: {json.dumps({"choices": [{"delta": {"content": "hi"}}]})}\n\n'
+                raise error
+
+            await self._run(StreamingResponse(body(), media_type="text/event-stream"))
+            done = [e["data"] for e in self.events if e.get("type") == "chat:completion" and e["data"].get("done")]
+            self.assertEqual(done[-1]["title"], "Title", repr(error))
 
 
 if __name__ == "__main__":

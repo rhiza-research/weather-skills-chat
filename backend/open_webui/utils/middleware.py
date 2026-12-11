@@ -3508,6 +3508,9 @@ async def process_chat_response(
                         "data": {
                             "content": cancelled_content,
                             "done": True,
+                            "title": await asyncio.to_thread(
+                                Chats.get_chat_title_by_id, metadata["chat_id"]
+                            ),
                             "revision": await completion_revision(
                                 metadata["chat_id"], revision
                             ),
@@ -3558,6 +3561,9 @@ async def process_chat_response(
                             "data": {
                                 "content": failed_content,
                                 "done": True,
+                                "title": await asyncio.to_thread(
+                                    Chats.get_chat_title_by_id, metadata["chat_id"]
+                                ),
                                 "error": error_payload,
                                 "revision": await completion_revision(
                                     metadata["chat_id"], revision
