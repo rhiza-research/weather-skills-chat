@@ -23,6 +23,8 @@ sw.addEventListener('install', (event) => {
 			const boot = page.ok && manifest(await page.clone().text());
 			// No manifest under `vite dev`: nothing is cached and every request goes to the network.
 			if (!boot) return;
+			// Mid-rollout, '/' can come from a server still on another release; retry on a later visit.
+			if (boot.version !== version) throw new Error('service worker: page is another release');
 			const cache = await caches.open(CACHE);
 			await cache.addAll(boot.files.map(([file]: [string]) => file));
 			await cache.put('/', page);

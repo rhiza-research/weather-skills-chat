@@ -94,7 +94,8 @@ for (const [key, chunk] of Object.entries(manifest)) {
 }
 if (!locales['en-US']) throw new Error('boot-manifest: en-US translation chunk not found');
 
-const data = JSON.stringify({ files, sets, appSegments, locales });
+const { version } = JSON.parse(readFileSync(path.join(build, '_app/version.json'), 'utf8'));
+const data = JSON.stringify({ version, files, sets, appSegments, locales });
 const placeholder = '<script id="wsc-boot-routes" type="application/json">null</script>';
 const html = path.join(build, 'index.html');
 if (!existsSync(html)) throw new Error('boot-manifest: build/index.html not found');
