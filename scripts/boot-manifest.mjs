@@ -94,26 +94,17 @@ for (const [key, chunk] of Object.entries(manifest)) {
 }
 if (!locales['en-US']) throw new Error('boot-manifest: en-US translation chunk not found');
 
-const splashFile = path.resolve('static/static/splash.png');
-if (!existsSync(splashFile)) throw new Error('boot-manifest: static/static/splash.png not found');
-const splashUri = `data:image/png;base64,${readFileSync(splashFile).toString('base64')}`;
-
 const data = JSON.stringify({ files, sets, appSegments, locales });
 const placeholder = '<script id="wsc-boot-routes" type="application/json">null</script>';
 const html = path.join(build, 'index.html');
 if (!existsSync(html)) throw new Error('boot-manifest: build/index.html not found');
 const page = readFileSync(html, 'utf8');
 if (!page.includes(placeholder)) throw new Error('boot-manifest: placeholder missing from index.html');
-const splashSrc = 'src="/static/splash.png"';
-if (!page.includes(splashSrc)) throw new Error('boot-manifest: splash <img> src missing from index.html');
-writeFileSync(
-	html,
-	page.replace(placeholder, placeholder.replace('null', data)).replace(splashSrc, `src="${splashUri}"`)
-);
+writeFileSync(html, page.replace(placeholder, placeholder.replace('null', data)));
 
 const kb = (ids) => (ids.reduce((sum, id) => sum + files[id][1], 0) / 1024).toFixed(0);
 console.log(
 	`boot-manifest: ${Object.entries(sets)
 		.map(([name, ids]) => `${name} ${ids.length} files ${kb(ids)} KB`)
-		.join(', ')}; splash ${(splashUri.length / 1024).toFixed(1)} KB inlined`
+		.join(', ')}`
 );
