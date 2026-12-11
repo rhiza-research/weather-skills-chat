@@ -4,6 +4,7 @@ import LanguageDetector from 'i18next-browser-languagedetector';
 import type { i18n as i18nType } from 'i18next';
 import { writable } from 'svelte/store';
 import languages from './locales/languages.json';
+import { loadDayjsLocale } from '$lib/dayjs';
 
 const createI18nStore = (i18n: i18nType) => {
 	const i18nWritable = writable(i18n);
@@ -17,6 +18,11 @@ const createI18nStore = (i18n: i18nType) => {
 	i18n.on('added', () => i18nWritable.set(i18n));
 	i18n.on('languageChanged', () => {
 		i18nWritable.set(i18n);
+		// Relative times follow the language once its dayjs locale has loaded.
+		loadDayjsLocale(i18n.languages).then(
+			() => i18nWritable.set(i18n),
+			(error) => console.error('Could not load dayjs locale:', error)
+		);
 	});
 	return i18nWritable;
 };

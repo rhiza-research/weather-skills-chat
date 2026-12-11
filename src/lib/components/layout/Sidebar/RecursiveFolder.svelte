@@ -9,7 +9,7 @@
 
 	import ChevronDown from '../../icons/ChevronDown.svelte';
 	import ChevronRight from '../../icons/ChevronRight.svelte';
-	import Collapsible from '../../common/Collapsible.svelte';
+	import CollapsibleSection from '../../common/CollapsibleSection.svelte';
 	import DragGhost from '$lib/components/common/DragGhost.svelte';
 
 	import FolderOpen from '$lib/components/icons/FolderOpen.svelte';
@@ -401,7 +401,7 @@
 		></div>
 	{/if}
 
-	<Collapsible
+	<CollapsibleSection
 		bind:open
 		className="w-full"
 		buttonClassName="w-full"
@@ -540,5 +540,5 @@
 				</div>
 			{/if}
 		</div>
-	</Collapsible>
+	</CollapsibleSection>
 </div>
