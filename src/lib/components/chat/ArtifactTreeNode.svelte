@@ -129,6 +129,8 @@
 	$: open = expanded.has(node.path);
 	$: pad = `padding-left: ${depth * 0.75 + 0.25}rem`;
 	$: selected = (file?.kind === 'image' || file?.kind === 'html') && selectedImage === file.path;
+	let row: HTMLElement;
+	$: if (selected) row?.scrollIntoView({ block: 'nearest' });
 </script>
 
 {#if navigable}
@@ -246,6 +248,7 @@
 	</div>
 {:else if file}
 	<div
+		bind:this={row}
 		class="flex flex-col gap-0.5 rounded-md {selected
 			? 'bg-tint'
 			: 'hover:bg-tint'}"

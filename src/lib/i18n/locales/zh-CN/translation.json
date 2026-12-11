@@ -1337,6 +1337,7 @@
 	"Show Admin Details in Account Pending Overlay": "在用户待激活界面中显示管理员邮箱等详细信息",
 	"Show artifacts": "",
 	"Show cron": "",
+	"Show in artifacts": "",
 	"Show Model": "显示模型",
 	"Show recent runs": "",
 	"Show shortcuts": "显示快捷方式",

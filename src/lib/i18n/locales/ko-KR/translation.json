@@ -1337,6 +1337,7 @@
 	"Show Admin Details in Account Pending Overlay": "사용자용 계정 보류 설명창에, 관리자 상세 정보 노출",
 	"Show artifacts": "",
 	"Show cron": "",
+	"Show in artifacts": "",
 	"Show Model": "",
 	"Show recent runs": "",
 	"Show shortcuts": "단축키 보기",
