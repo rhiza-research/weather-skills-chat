@@ -10,7 +10,7 @@ The files open in a panel beside the chat. Dragging its edge resizes it, up to a
 
 The file list shows every file and folder in the chat. Some kinds of entries are recognized:
 
-- Images, which can be viewed in place.
+- Images, which can be viewed in place. An image from the chat's files in a reply shows a button on hover that opens it in the panel and highlights it in the list.
 - HTML pages, such as interactive Plotly figures, which open in the side panel and full screen, where the user can zoom and hover. They run in a sandbox: the page cannot read the user's login or act in the chat as them. A Plotly figure saved with `include_plotlyjs='cdn'` is a few kilobytes and loads plotly.js from Plotly's CDN in the user's browser. In a reply, a markdown link to an HTML file, such as `[SST](plots/sst.html)`, opens it full screen, and image syntax, such as `![SST](plots/sst.html)`, shows it in the message.
 - Zarr stores, the gridded datasets most weather skills read and write. A Zarr store is shown as one entry, not as the folders inside it.
 

@@ -9,7 +9,8 @@
 		showArtifacts,
 		showControls,
 		chatArtifactLists,
-		artifactCopy
+		artifactCopy,
+		revealArtifact
 	} from '$lib/stores';
 	import {
 		getArtifactContentUrl,
@@ -160,6 +161,11 @@
 			showImageModal = true;
 		}
 	};
+
+	$: if ($revealArtifact) {
+		openImage($revealArtifact);
+		revealArtifact.set(null);
+	}
 
 	$: previewTitle = selectedImage || modalAlt || '';
 

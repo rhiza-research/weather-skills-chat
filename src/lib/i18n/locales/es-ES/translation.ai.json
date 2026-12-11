@@ -4556,6 +4556,11 @@
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-11-24T21:15:26Z"
 		},
+		"Show in artifacts": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-11T20:10:37Z"
+		},
 		"Show Model": {
 			"ai_generated": true,
 			"model": "claude-opus-5-5",

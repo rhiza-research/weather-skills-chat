@@ -15,7 +15,14 @@
 		isHtmlArtifact
 	} from '$lib/apis/artifacts';
 	import { helpEmailAddress } from '$lib/constants';
-	import { chatId, config, feedbackDraft } from '$lib/stores';
+	import {
+		chatId,
+		config,
+		feedbackDraft,
+		revealArtifact,
+		showArtifacts,
+		showControls
+	} from '$lib/stores';
 	import { copyToClipboard, safeLinkUrl, unescapeHtml } from '$lib/utils';
 	import { feedbackLinkDraft } from '$lib/utils/feedback';
 
@@ -37,6 +44,7 @@
 	import HtmlArtifactLink from '$lib/components/common/HtmlArtifactLink.svelte';
 	import KatexRenderer from './KatexRenderer.svelte';
 	import Source from './Source.svelte';
+	import FolderOpen from '$lib/components/icons/FolderOpen.svelte';
 
 	export let id: string;
 	export let tokens: Token[];
@@ -45,6 +53,13 @@
 	// $chatId switches before the old chat's messages unmount; their files stay on their own chat.
 	let ownChatId = '';
 	$: if (!ownChatId && $chatId) ownChatId = $chatId;
+
+	// A chat image's button opens it in the artifacts panel, beside its provenance.
+	const openInArtifacts = (path: string) => {
+		showArtifacts.set(true);
+		showControls.set(true);
+		revealArtifact.set(path);
+	};
 </script>
 
 {#each tokens as token}
@@ -116,7 +131,23 @@
 			title={token.text || htmlPath}
 		/>
 	{:else if token.type === 'image'}
-		<Image src={artifactHrefForChat(token.href ?? '', ownChatId) ?? token.href} alt={token.text} />
+		{@const path = artifactPathForChat(token.href ?? '', ownChatId)}
+		{#if path}
+			<div class="group/image relative flex w-fit">
+				<Image src={getArtifactContentUrl(ownChatId, path)} alt={token.text} />
+				<button
+					type="button"
+					class="absolute right-1.5 bottom-2.5 rounded-lg bg-black/60 p-1 text-white opacity-0 group-hover/image:opacity-100 focus-visible:opacity-100 hover:bg-black/80"
+					aria-label={$i18n.t('Show in artifacts')}
+					title={$i18n.t('Show in artifacts')}
+					on:click={() => openInArtifacts(path)}
+				>
+					<FolderOpen className="size-3.5" strokeWidth="2" />
+				</button>
+			</div>
+		{:else}
+			<Image src={token.href} alt={token.text} />
+		{/if}
 	{:else if token.type === 'strong'}
 		<strong><svelte:self id={`${id}-strong`} tokens={token.tokens} {onSourceClick} /></strong>
 	{:else if token.type === 'em'}
