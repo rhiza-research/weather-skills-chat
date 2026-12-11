@@ -273,7 +273,7 @@ class TurnReplayTest(unittest.TestCase):
     BLOCKS = [
         {"type": "reasoning", "content": "I need the region first.\nThen the rainfall."},
         {"type": "text", "content": "Fetching both."},
-        _step("resolve_region", "chirps_fetch"),
+        _step("resolve_region", "rfe_fetch"),
         {"type": "text", "content": ""},
         _step("clip_region"),
         {"type": "text", "content": ""},

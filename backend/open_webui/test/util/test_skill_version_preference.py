@@ -157,8 +157,8 @@ class NewestSkillPerNameTest(unittest.TestCase):
             {"id": "a", "skill_name": "plot", "version": "1.0.0"},
             {"id": "b", "skill_name": "plot", "version": "1.0.0"},
             {"id": "c", "skill_name": "plot", "version": "0.9.0"},
-            {"id": "d", "skill_name": "chirps-fetch", "version": "0.1.0"},
+            {"id": "d", "skill_name": "rfe-fetch", "version": "0.1.0"},
             {"id": "e", "skill_name": "", "version": "5.0.0"},
         ]
         newest = newest_skill_per_name(skills)
-        self.assertEqual({k: v["id"] for k, v in newest.items()}, {"plot": "a", "chirps-fetch": "d"})
+        self.assertEqual({k: v["id"] for k, v in newest.items()}, {"plot": "a", "rfe-fetch": "d"})

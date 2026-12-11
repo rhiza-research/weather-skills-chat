@@ -74,7 +74,7 @@ class ArtifactCarryoverNoteTest(unittest.TestCase):
                 "open_webui.utils.artifacts.ARTIFACT_NOTE_PROVENANCE_FILES", 1
             ), patch(
                 "open_webui.utils.artifacts._provenance_for_entry",
-                return_value={"crumbs": ["chirps-fetch", "plot"]},
+                return_value={"crumbs": ["rfe-fetch", "plot"]},
             ) as provenance:
                 write_bytes("c1", "plots/a.png", b"png")
                 write_bytes("c1", "plots/b.png", b"png")
@@ -83,7 +83,7 @@ class ArtifactCarryoverNoteTest(unittest.TestCase):
         self.assertTrue(note.startswith('This chat has been started with 2 files from the chat "Kenya rain".'))
         self.assertIn("explore these files before downloading anything again", note)
         self.assertIn("- `plots/` (directory)", note)
-        self.assertIn("- `plots/a.png` (image) made by chirps-fetch → plot", note)
+        self.assertIn("- `plots/a.png` (image) made by rfe-fetch → plot", note)
         self.assertIn("- `plots/b.png` (image)\n", note + "\n")
         self.assertEqual(provenance.call_count, 1)
         self.assertNotIn("intermediate_results/`", note)

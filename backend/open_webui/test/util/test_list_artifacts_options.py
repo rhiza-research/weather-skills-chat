@@ -168,8 +168,8 @@ class ListArtifactsOptionsTest(SandboxCase):
     def test_rewritten_artifact_is_read_again(self):
         self.paths(provenance_depth=None)
         page = self.artifacts / self.chat_id / "plots" / "map.html"
-        page.write_text(_page_with_provenance().replace("dynamical-fetch", "chirps-fetch"))
-        self.assertEqual(self.paths(provenance_depth=None)["plots/map.html"]["provenance"], ["chirps-fetch", "plot"])
+        page.write_text(_page_with_provenance().replace("dynamical-fetch", "rfe-fetch"))
+        self.assertEqual(self.paths(provenance_depth=None)["plots/map.html"]["provenance"], ["rfe-fetch", "plot"])
 
     def test_restamped_zarr_store_is_read_again(self):
         store = self.artifacts / self.chat_id / "plots" / "a.zarr"
