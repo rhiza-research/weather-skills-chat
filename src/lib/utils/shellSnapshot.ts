@@ -139,7 +139,15 @@ const snapshot = () => {
 	const sidebar = document.getElementById('sidebar');
 	if (!sidebar) return;
 
-	const kind = routeKind(location.pathname);
+	let kind = routeKind(location.pathname);
+	// A chat still loading has no navbar, and no composer yet.
+	if (kind === 'chat' && !document.querySelector('#chat-pane > nav')) return;
+	// Home and chats by what they show: a composer below messages, a centered one, or none (false).
+	let layout: string | false = kind;
+	if (kind !== 'page') {
+		kind = document.getElementById('messages-container') ? 'chat' : 'home';
+		layout = !!document.querySelector('[data-tour="composer"]') && kind;
+	}
 	const items: Item[] = [];
 	const seen = new Set<string>();
 
@@ -186,15 +194,23 @@ const snapshot = () => {
 		field?.getAttribute('placeholder') || field?.getAttribute('aria-label') || undefined;
 
 	const theme = localStorage.theme ?? 'system';
-	// A different window size or theme invalidates every route's snapshot.
-	if (stored.w !== innerWidth || stored.h !== innerHeight || stored.theme !== theme) stored = {};
+	// A different window size or theme invalidates every route's snapshot, not each page's layout.
+	if (stored.w !== innerWidth || stored.h !== innerHeight || stored.theme !== theme) {
+		stored = { layouts: stored.layouts };
+	}
+	// The layout each of the latest 100 home and chat pages had (src/app.html).
+	const layouts = { ...(stored.layouts as Record<string, string | false>) };
+	delete layouts[location.pathname];
+	if (kind !== 'page') layouts[location.pathname] = layout;
 	stored = {
 		...stored,
 		w: innerWidth,
 		h: innerHeight,
 		theme,
 		...(placeholder ? { placeholder } : {}),
-		[kind]: { sidebar: sidebarOpen, items, input }
+		layouts: Object.fromEntries(Object.entries(layouts).slice(-100)),
+		// A page without a composer is kept out of the layout that pages with one share.
+		...(layout && { [kind]: { sidebar: sidebarOpen, items, input } })
 	};
 	try {
 		localStorage.setItem(SHELL_SNAPSHOT_KEY, JSON.stringify(stored));
