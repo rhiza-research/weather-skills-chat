@@ -120,6 +120,7 @@
 	} from '$lib/apis/artifacts';
 	import { defaultEnabledToolIds } from '$lib/utils/toolDisplay';
 	import { revealApp } from '$lib/utils/splash';
+	import { markReadOnlyChat } from '$lib/utils/shellSnapshot';
 	import {
 		answerEventPrompt as answerPrompt,
 		eventPrompts,
@@ -255,6 +256,7 @@
 	let cloning = false;
 	$: chatWritable =
 		!chat || !chat.user_id || !$user?.id || chat.user_id === $user.id || $user?.role === 'admin';
+	$: if (chat?.id && $user?.id) markReadOnlyChat(chat.id, !chatWritable);
 
 	let history = {
 		messages: {},
