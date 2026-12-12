@@ -140,6 +140,8 @@ const snapshot = () => {
 	if (!sidebar) return;
 
 	const kind = routeKind(location.pathname);
+	// Someone else's chat has no composer; other chats would load with none.
+	if (kind === 'chat' && !document.querySelector('[data-tour="composer"]')) return;
 	const items: Item[] = [];
 	const seen = new Set<string>();
 
@@ -200,6 +202,21 @@ const snapshot = () => {
 		localStorage.setItem(SHELL_SNAPSHOT_KEY, JSON.stringify(stored));
 	} catch {
 		// Storage full or blocked: the generic placeholder still works.
+	}
+};
+
+const READ_ONLY_KEY = 'wsc-read-only-chats';
+
+/** Chats the placeholder opens without a composer, as for someone else's chat. */
+export const markReadOnlyChat = (id: string, readOnly: boolean) => {
+	const stored = localStorage.getItem(READ_ONLY_KEY) ?? '';
+	const ids = stored.split(',').filter((other) => other && other !== id);
+	if (readOnly) ids.unshift(id);
+	const next = ids.slice(0, 100).join(',');
+	try {
+		if (next !== stored) localStorage.setItem(READ_ONLY_KEY, next);
+	} catch {
+		// Storage full or blocked: the placeholder shows a composer.
 	}
 };
 
