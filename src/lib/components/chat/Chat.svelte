@@ -2949,6 +2949,7 @@
 						user_id: chat?.user_id,
 						organization_id: chat?.organization_id,
 						visibility: chat?.visibility,
+						automation_id: chat?.automation_id,
 						chat: {
 							title: $chatTitle,
 							models: selectedModels,
