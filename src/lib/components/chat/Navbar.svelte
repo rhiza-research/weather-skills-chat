@@ -169,9 +169,7 @@
 
 					<Tooltip content={artifactsPanelOpen ? $i18n.t('Hide artifacts') : $i18n.t('Show artifacts')}>
 						<button
-							class="btn-ghost {artifactsPanelOpen
-							? ''
-							: 'border border-line-strong bg-panel px-2.5 py-1.5 font-medium text-strong shadow-lg hover:bg-tint'}"
+							class="btn-ghost {artifactsPanelOpen ? 'bg-tint' : ''}"
 							on:click={toggleArtifactsPanel}
 							aria-label={$i18n.t('Artifacts')}
 							aria-pressed={artifactsPanelOpen}
