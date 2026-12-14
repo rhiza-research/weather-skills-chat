@@ -3085,9 +3085,14 @@
 
 						<div class=" pb-4">
 							{#if !chatWritable}
-								<div class="mx-auto w-full max-w-[58rem] px-2.5 mb-2">
+								<!-- In the composer's place, in its box. -->
+								<div
+									class="mx-auto w-full px-2.5 {($settings?.widescreenMode ?? null)
+										? 'max-w-full'
+										: 'max-w-[58rem]'}"
+								>
 									<div
-										class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-lg border border-line-strong bg-gray-50 dark:bg-gray-900 px-2.5 py-1.5 text-xs text-body"
+										class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-3xl border border-line shadow-lg bg-white/90 dark:bg-gray-400/5 px-4 py-2.5 text-sm text-body"
 									>
 										<div class="min-w-0 flex-1 leading-snug">
 											{$i18n.t('Owned by')}
@@ -3095,7 +3100,7 @@
 											{$i18n.t('Clone to continue.')}
 										</div>
 										<button
-											class="btn-primary rounded-lg shrink-0 flex items-center gap-1 px-2 py-0.5 text-xs disabled:opacity-70"
+											class="btn-primary rounded-full shrink-0 flex items-center gap-1 px-3 py-1 text-sm disabled:opacity-70"
 											disabled={cloning}
 											aria-busy={cloning}
 											on:click={async () => {
