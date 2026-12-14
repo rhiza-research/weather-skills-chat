@@ -9,6 +9,11 @@
 	export let show = false;
 	export let src = '';
 	export let alt = '';
+	// Shown until src has loaded, such as the smaller copy already on screen.
+	export let placeholder = '';
+
+	let loaded = false;
+	$: src, (loaded = false);
 
 	let mounted = false;
 
@@ -146,11 +151,21 @@
 		</div>
 		<div class="flex-1 min-h-0 w-full overflow-hidden">
 			<div bind:this={sceneElement} class="flex h-full w-full justify-center items-center">
+				{#if placeholder && !loaded}
+					<img
+						src={placeholder}
+						{alt}
+						class="max-h-full max-w-full object-contain select-none"
+						draggable="false"
+					/>
+				{/if}
 				<img
 					{src}
 					{alt}
 					class="max-h-full max-w-full object-contain select-none"
+					class:hidden={placeholder && !loaded}
 					draggable="false"
+					on:load={() => (loaded = true)}
 				/>
 			</div>
 		</div>

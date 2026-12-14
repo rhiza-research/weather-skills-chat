@@ -344,6 +344,7 @@
 	src={selectedImage && $chatId
 		? `${getArtifactContentUrl($chatId, selectedImage)}&v=${previewModified ?? ''}`
 		: ''}
+	placeholder={previewUrl || ''}
 	alt={modalAlt}
 />
 

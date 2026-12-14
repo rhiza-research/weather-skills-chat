@@ -38,6 +38,7 @@
 		this={ImagePreview}
 		bind:show={showImagePreview}
 		src={fullSrc || _src}
+		placeholder={fullSrc ? _src : ''}
 		{alt}
 	/>
 {/if}
