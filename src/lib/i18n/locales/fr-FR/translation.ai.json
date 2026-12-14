@@ -606,11 +606,6 @@
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-11-24T20:50:29Z"
 		},
-		"Chat Overview": {
-			"ai_generated": true,
-			"model": "claude-opus-5-5",
-			"translated_at": "2026-11-24T20:57:27Z"
-		},
 		"Chat Permissions": {
 			"ai_generated": true,
 			"model": "claude-opus-5-5",

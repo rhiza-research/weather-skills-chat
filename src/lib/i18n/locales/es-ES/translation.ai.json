@@ -746,11 +746,6 @@
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-11-24T21:15:26Z"
 		},
-		"Chat Overview": {
-			"ai_generated": true,
-			"model": "claude-opus-5-5",
-			"translated_at": "2026-11-24T21:15:26Z"
-		},
 		"Chat Permissions": {
 			"ai_generated": true,
 			"model": "claude-opus-5-5",
@@ -3522,11 +3517,6 @@
 			"translated_at": "2026-11-24T21:15:26Z"
 		},
 		"Overrides the organization secret with this name": {
-			"ai_generated": true,
-			"model": "claude-opus-5-5",
-			"translated_at": "2026-11-24T21:15:26Z"
-		},
-		"Overview": {
 			"ai_generated": true,
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-11-24T21:15:26Z"
