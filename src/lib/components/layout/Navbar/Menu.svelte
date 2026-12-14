@@ -15,7 +15,6 @@
 		showOverview,
 		showControls,
 		showArtifacts,
-		showCallOverlay,
 		temporaryChatEnabled,
 		theme,
 		user,
@@ -28,7 +27,6 @@
 	import Tags from '$lib/components/chat/Tags.svelte';
 	import Map from '$lib/components/icons/Map.svelte';
 	import Clipboard from '$lib/components/icons/Clipboard.svelte';
-	import Cube from '$lib/components/icons/Cube.svelte';
 	import Share from '$lib/components/icons/Share.svelte';
 	import DocumentDuplicate from '$lib/components/icons/DocumentDuplicate.svelte';
 	import { getChatById, updateChatVisibilityById } from '$lib/apis/chats';
@@ -253,21 +251,6 @@
 			>
 				<Map className=" size-4" strokeWidth="1.5" />
 				<div class="flex items-center">{$i18n.t('Overview')}</div>
-			</DropdownMenu.Item>
-
-			<DropdownMenu.Item
-				class="menu-item"
-				id="chat-overview-button"
-				on:click={async () => {
-					localStorage.artifactsPanelOpen = 'true';
-					await showOverview.set(false);
-					await showCallOverlay.set(false);
-					await showArtifacts.set(true);
-					await showControls.set(true);
-				}}
-			>
-				<Cube className=" size-4" strokeWidth="1.5" />
-				<div class="flex items-center">{$i18n.t('Artifacts')}</div>
 			</DropdownMenu.Item>
 
 			<DropdownMenu.Sub>
