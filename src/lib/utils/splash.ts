@@ -56,6 +56,7 @@ export const revealApp = () => {
 					'shell-sidebar',
 					'shell-chat',
 					'shell-page',
+					'shell-no-composer',
 					'shell-snapped'
 				);
 			});

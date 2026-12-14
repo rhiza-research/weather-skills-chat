@@ -413,6 +413,11 @@
 				display: none;
 			}
 
+			/* Kept in place, so it can show once the page turns out to have a composer. */
+			html.shell-no-composer :is(.shell-composer, .shell-in-composer, #shell-input, #shell-status) {
+				visibility: hidden;
+			}
+
 			/* A snapshot of the last layout replaces the generic placeholder when one fits. */
 			html.shell-snapped .shell-side > *,
 			html.shell-snapped .shell-main > *:not(#shell-input):not(#shell-status) {
@@ -528,7 +533,7 @@
 					].join('\n');
 				const prefetch = (urls, auth) => {
 					const org = localStorage.getItem('activeOrganizationId');
-					for (const url of urls) {
+					return urls.map((url) => {
 						const headers = new Headers({ 'Content-Type': 'application/json' });
 						if (auth) headers.set('Authorization', `Bearer ${auth}`);
 						if (org) headers.set('X-Organization-Id', org);
@@ -537,7 +542,8 @@
 						pending.catch(() => {});
 						early.set(key, pending);
 						setTimeout(() => early.get(key) === pending && early.delete(key), 60000);
-					}
+						return pending;
+					});
 				};
 				window.fetch = (input, init) => {
 					if (
@@ -605,17 +611,21 @@
 					root.classList.add('low-end');
 				}
 				if (path === '/auth') root.classList.add('boot-auth');
+				let unseenChat = false;
 				if (inApp) {
 					root.classList.add('boot-shell');
 					// Same rule as the sidebar store: open on desktop when it was left open.
 					if (innerWidth >= 768 && localStorage.sidebar === 'true') root.classList.add('shell-sidebar');
-					if (segment === 'c') root.classList.add('shell-chat');
-					else if (path !== '/') root.classList.add('shell-page');
-
-					// The last layout seen at this window size (src/lib/utils/shellSnapshot.ts).
+					// The layout this page last had, and as seen at this window size (src/lib/utils/shellSnapshot.ts).
 					try {
-						const kind = path === '/' ? 'home' : segment === 'c' ? 'chat' : 'page';
 						const snap = JSON.parse(localStorage.getItem('wsc-shell-v1') || 'null');
+						// A chat not seen yet waits for its owner before showing a composer.
+						const seen = snap?.layouts?.[path];
+						unseenChat = seen === undefined && segment === 'c';
+						const kind = seen || (path === '/' ? 'home' : segment === 'c' ? 'chat' : 'page');
+						if (kind === 'chat') root.classList.add('shell-chat');
+						else if (kind === 'page') root.classList.add('shell-page');
+						if (seen === false || unseenChat) root.classList.add('shell-no-composer');
 						const entry = snap?.[kind];
 						if (
 							snap.w === innerWidth &&
@@ -633,8 +643,16 @@
 				}
 
 				prefetch(['/api/app_config'], null);
-				if (inApp) prefetch(['/api/v1/auths/', ...APP_URLS], token);
-				else if (token) prefetch(SESSION_URLS, token);
+				if (inApp) {
+					const [session] = prefetch(['/api/v1/auths/', ...APP_URLS], token);
+					if (unseenChat) {
+						const [chat] = prefetch([`/api/v1/chats/${path.split('/')[2]}`], token);
+						// Clones, so the app still reads both responses.
+						Promise.all([chat, session].map((pending) => pending.then((res) => res.clone().json())))
+							.then(([{ user_id }, me]) => (user_id === me.id || me.role === 'admin') && root.classList.remove('shell-no-composer'))
+							.catch(() => {});
+					}
+				} else if (token) prefetch(SESSION_URLS, token);
 
 				const names = ['entry', 'root'];
 				if (token) names.push('session');
@@ -845,6 +863,7 @@
 							box = document.createElement('div');
 						}
 						box.setAttribute('class', `shell-i shell-k${kind}`);
+						if (x >= cx && x < cx + cw && y >= cy && y < cy + ch) box.classList.add('shell-in-composer');
 						// Lines and icons the loading chin will slide over.
 						if (kind <= 1 && y >= chinTop && y < chinTop + 40 && x >= cx && x < cx + cw) {
 							box.classList.add('shell-under-chin');
