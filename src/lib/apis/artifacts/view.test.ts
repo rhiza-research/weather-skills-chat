@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { sharedChatId } from '$lib/stores';
-import { getArtifactContentUrl, getArtifactViewUrl, isHtmlArtifact } from './index';
+import { getArtifactContentUrl, getArtifactViewUrl, imageAccept, isHtmlArtifact } from './index';
 
 describe('getArtifactViewUrl', () => {
 	it('keeps folders as path segments and encodes each one', () => {
@@ -42,11 +42,13 @@ describe('artifactPathForChat', () => {
 });
 
 describe('share links', () => {
-	it('read the shown share from the public share API and other chats from /chats', () => {
+	it('read the shown share from the public share API and other chats from /chats', async () => {
 		sharedChatId.set('share-1');
 		expect(getArtifactContentUrl('share-1', 'a.png')).toContain('/shares/share-1/artifacts/content');
 		expect(getArtifactContentUrl('chat-1', 'a.png')).toContain('/chats/chat-1/artifacts/content');
 		expect(getArtifactContentUrl('chat-1', 'a.png', true)).toMatch(/path=a\.png&preview=1$/);
+		// Where images cannot load (here, no DOM), AVIF is not asked for.
+		expect(await imageAccept()).toBe('image/*,*/*;q=0.8');
 		sharedChatId.set(null);
 		expect(getArtifactContentUrl('share-1', 'a.png')).toContain('/chats/share-1/artifacts/content');
 	});

@@ -46,8 +46,21 @@ export const getArtifactProvenance = async (
 export const getArtifactContentUrl = (chatId: string, path: string, preview = false) =>
 	`${artifactsBase(chatId)}/content?path=${encodeURIComponent(path)}${preview ? '&preview=1' : ''}`;
 
-/** fetch() asks for any type by default; this lets a preview come back as AVIF. */
-export const IMAGE_ACCEPT = 'image/avif,image/*,*/*;q=0.8';
+// fetch() sends its own Accept, so a preview is asked for as AVIF only where a
+// 1×1 AVIF loads; older browsers get the original.
+const avifLoads =
+	typeof Image === 'undefined'
+		? Promise.resolve(false)
+		: new Promise<boolean>((resolve) => {
+				const image = new Image();
+				image.onload = () => resolve(true);
+				image.onerror = () => resolve(false);
+				image.src = 'data:image/avif;base64,AAAAHGZ0eXBhdmlmAAAAAGF2aWZtaWYxbWlhZgAAAOltZXRhAAAAAAAAACFoZGxyAAAAAAAAAABwaWN0AAAAAAAAAAAAAAAAAAAAAA5waXRtAAAAAAABAAAAHmlsb2MAAAAARAAAAQABAAAAAQAAAQ0AAAAaAAAAKGlpbmYAAAAAAAEAAAAaaW5mZQIAAAAAAQAAYXYwMUNvbG9yAAAAAGhpcHJwAAAASWlwY28AAAAUaXNwZQAAAAAAAAABAAAAAQAAAA5waXhpAAAAAAEIAAAADGF2MUOBABwAAAAAE2NvbHJuY2x4AAEADQAGgAAAABdpcG1hAAAAAAAAAAEAAQQBAoMEAAAAIm1kYXQSAAoHGAAGmAhoNTINH/UV3/4s/JA1kW5X0A==';
+			});
+
+/** The Accept header for fetching an image preview. */
+export const imageAccept = async () =>
+	(await avifLoads) ? 'image/avif,image/*,*/*;q=0.8' : 'image/*,*/*;q=0.8';
 
 /** HTML artifacts (for example Plotly figures) rendered inline by the server,
  * which sandboxes them. Load only in a sandboxed iframe (HtmlArtifactFrame). */

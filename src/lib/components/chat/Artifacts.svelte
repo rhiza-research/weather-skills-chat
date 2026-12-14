@@ -16,7 +16,7 @@
 		getArtifactContentUrl,
 		getArtifactProvenance,
 		getArtifactViewUrl,
-		IMAGE_ACCEPT,
+		imageAccept,
 		isHtmlArtifact,
 		uploadChatArtifact
 	} from '$lib/apis/artifacts';
@@ -91,7 +91,7 @@
 	// The current image stays up until the new one has loaded, so switching does not flash.
 	const loadPreview = async (path: string) => {
 		const res = await fetch(getArtifactContentUrl($chatId, path, true), {
-			headers: { authorization: `Bearer ${localStorage.token}`, accept: IMAGE_ACCEPT }
+			headers: { authorization: `Bearer ${localStorage.token}`, accept: await imageAccept() }
 		});
 		if (path !== selectedImage) return null; // another file was opened meanwhile
 		if (!res.ok) {

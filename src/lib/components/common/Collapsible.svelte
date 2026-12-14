@@ -49,7 +49,7 @@
 		getArtifactContentUrl,
 		getArtifactProvenance,
 		getArtifactViewUrl,
-		IMAGE_ACCEPT,
+		imageAccept,
 		isHtmlArtifact
 	} from '$lib/apis/artifacts';
 	import { chatId } from '$lib/stores';
@@ -281,7 +281,7 @@
 			if (requestKey !== displayImageLoadedKey) return;
 			try {
 				const res = await fetch(getArtifactContentUrl(cid, path, true), {
-					headers: { authorization: `Bearer ${localStorage.token}`, accept: IMAGE_ACCEPT }
+					headers: { authorization: `Bearer ${localStorage.token}`, accept: await imageAccept() }
 				});
 				if (!res.ok) continue;
 				const type = (res.headers.get('content-type') || '').split(';')[0].trim();
