@@ -255,6 +255,44 @@ class ArtifactRoutesTest(unittest.TestCase):
         )
         self.assertEqual(since.status_code, 304)
 
+    def test_a_preview_is_the_original_until_its_avif_copy_is_made(self):
+        from types import SimpleNamespace
+
+        from PIL import Image
+
+        from open_webui.utils import artifacts as artifacts_utils
+
+        out = io.BytesIO()
+        Image.new("RGB", (2000, 1000), (200, 40, 40)).save(out, format="PNG")
+        (self.artifacts / CHAT / "plots" / "chart.png").write_bytes(out.getvalue())
+        made = []
+        url = self.url("/content?path=plots/chart.png&preview=1")
+        avif = {"accept": "image/avif,image/*"}
+        with tempfile.TemporaryDirectory() as cache, patch(
+            "open_webui.config.CACHE_DIR", Path(cache)
+        ), patch.object(
+            artifacts_utils, "_preview_pool", SimpleNamespace(submit=lambda *a: made.append(a))
+        ):
+            first = self.client.get(url, headers=avif)
+            self.assertEqual(first.headers["content-type"], "image/png")
+            self.assertEqual(first.headers["vary"], "Accept")
+            self.assertEqual(len(made), 1)
+            artifacts_utils._make_preview(*made[0][1:])
+            # The browser's PNG is stale once the copy exists.
+            res = self.client.get(url, headers={**avif, "If-None-Match": first.headers["etag"]})
+            self.assertEqual(res.status_code, 200)
+            self.assertEqual(res.headers["content-type"], "image/avif")
+            self.assertIn("chart.avif", res.headers["content-disposition"])
+            self.assertEqual(Image.open(io.BytesIO(res.content)).size, (1280, 640))
+            again = self.client.get(url, headers={**avif, "If-None-Match": res.headers["etag"]})
+            self.assertEqual(again.status_code, 304)
+            # Without AVIF support, and for downloads, the original.
+            self.assertEqual(self.client.get(url, headers={"accept": "*/*"}).content, out.getvalue())
+            self.assertEqual(
+                self.client.get(self.url("/content?path=plots/chart.png"), headers=avif).content,
+                out.getvalue(),
+            )
+
     def test_a_rewritten_file_gets_a_new_etag(self):
         import os
 

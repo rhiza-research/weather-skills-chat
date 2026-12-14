@@ -16,6 +16,7 @@
 		getArtifactContentUrl,
 		getArtifactProvenance,
 		getArtifactViewUrl,
+		IMAGE_ACCEPT,
 		isHtmlArtifact,
 		uploadChatArtifact
 	} from '$lib/apis/artifacts';
@@ -89,8 +90,8 @@
 
 	// The current image stays up until the new one has loaded, so switching does not flash.
 	const loadPreview = async (path: string) => {
-		const res = await fetch(getArtifactContentUrl($chatId, path), {
-			headers: { authorization: `Bearer ${localStorage.token}` }
+		const res = await fetch(getArtifactContentUrl($chatId, path, true), {
+			headers: { authorization: `Bearer ${localStorage.token}`, accept: IMAGE_ACCEPT }
 		});
 		if (path !== selectedImage) return null; // another file was opened meanwhile
 		if (!res.ok) {
@@ -337,9 +338,12 @@
 
 <svelte:window on:keydown={stepPreview} />
 
+<!-- The panel shows the smaller copy; full screen shows and downloads the original. -->
 <ImagePreview
 	bind:show={showImageModal}
-	src={previewUrl || ''}
+	src={selectedImage && $chatId
+		? `${getArtifactContentUrl($chatId, selectedImage)}&v=${previewModified ?? ''}`
+		: ''}
 	alt={modalAlt}
 />
 

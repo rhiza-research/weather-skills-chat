@@ -46,6 +46,7 @@ describe('share links', () => {
 		sharedChatId.set('share-1');
 		expect(getArtifactContentUrl('share-1', 'a.png')).toContain('/shares/share-1/artifacts/content');
 		expect(getArtifactContentUrl('chat-1', 'a.png')).toContain('/chats/chat-1/artifacts/content');
+		expect(getArtifactContentUrl('chat-1', 'a.png', true)).toMatch(/path=a\.png&preview=1$/);
 		sharedChatId.set(null);
 		expect(getArtifactContentUrl('share-1', 'a.png')).toContain('/chats/share-1/artifacts/content');
 	});

@@ -44,6 +44,8 @@ from open_webui.env import SRC_LOG_LEVELS
 from open_webui.utils.artifacts import (
     HTML_SUFFIXES,
     IMAGE_SUFFIXES,
+    PREVIEW_SUFFIXES,
+    image_preview,
     artifact_copy_state,
     artifact_provenance,
     extract_sandbox_archive,
@@ -63,7 +65,7 @@ from open_webui.utils.auth import (
     get_verified_user,
 )
 from open_webui.utils.organizations import require_chat_files_read, require_chat_write
-from open_webui.utils.precompressed_static import accepts_brotli
+from open_webui.utils.precompressed_static import accepts_avif, accepts_brotli
 
 log = logging.getLogger(__name__)
 log.setLevel(SRC_LOG_LEVELS["MAIN"])
@@ -232,7 +234,11 @@ def get_artifact_size(chat_id: str, path: str, user=Depends(get_verified_user)):
 
 @router.get("/{chat_id}/artifacts/content")
 def get_artifact_content(
-    chat_id: str, path: str, request: Request, user=Depends(get_verified_user)
+    chat_id: str,
+    path: str,
+    request: Request,
+    user=Depends(get_verified_user),
+    preview: bool = False,
 ):
     require_chat_files_read(chat_id, user)
     try:
@@ -259,6 +265,14 @@ def get_artifact_content(
         "ETag": etag,
         "Last-Modified": last_modified,
     }
+    # A preview is the image's smaller AVIF copy once it is made, else the original.
+    copy = None
+    if preview and target.suffix.lower() in PREVIEW_SUFFIXES:
+        headers["Vary"] = "Accept"
+        if accepts_avif(request.headers.get("accept")):
+            copy = image_preview(target, etag)
+        if copy:
+            etag = headers["ETag"] = f'{etag[:-1]}-avif"'
     if _not_modified(request, etag, last_modified):
         return Response(status_code=status.HTTP_304_NOT_MODIFIED, headers=headers)
     # Images open in a tab from a copied link; the sandbox keeps an SVG's
@@ -267,6 +281,14 @@ def get_artifact_content(
     if inline:
         headers["Content-Security-Policy"] = "sandbox"
         headers["X-Content-Type-Options"] = "nosniff"
+    if copy:
+        return FileResponse(
+            copy,
+            media_type="image/avif",
+            filename=f"{target.stem}.avif",
+            content_disposition_type="inline",
+            headers=headers,
+        )
     return FileResponse(
         target,
         filename=target.name,

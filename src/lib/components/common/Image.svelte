@@ -4,6 +4,8 @@
 
 	export let src = '';
 	export let alt = '';
+	// What full screen shows and downloads, when src is a smaller copy.
+	export let fullSrc = '';
 
 	export let className = ' w-full outline-hidden focus:outline-hidden';
 	export let imageClassName = 'rounded-lg';
@@ -32,5 +34,10 @@
 </button>
 
 {#if ImagePreview}
-	<svelte:component this={ImagePreview} bind:show={showImagePreview} src={_src} {alt} />
+	<svelte:component
+		this={ImagePreview}
+		bind:show={showImagePreview}
+		src={fullSrc || _src}
+		{alt}
+	/>
 {/if}

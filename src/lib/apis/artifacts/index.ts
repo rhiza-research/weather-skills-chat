@@ -42,8 +42,12 @@ export const getArtifactProvenance = async (
 	return res.json();
 };
 
-export const getArtifactContentUrl = (chatId: string, path: string) =>
-	`${artifactsBase(chatId)}/content?path=${encodeURIComponent(path)}`;
+/** preview: an image's smaller AVIF copy, for showing in the chat; downloads use the original. */
+export const getArtifactContentUrl = (chatId: string, path: string, preview = false) =>
+	`${artifactsBase(chatId)}/content?path=${encodeURIComponent(path)}${preview ? '&preview=1' : ''}`;
+
+/** fetch() asks for any type by default; this lets a preview come back as AVIF. */
+export const IMAGE_ACCEPT = 'image/avif,image/*,*/*;q=0.8';
 
 /** HTML artifacts (for example Plotly figures) rendered inline by the server,
  * which sandboxes them. Load only in a sandboxed iframe (HtmlArtifactFrame). */
