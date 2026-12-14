@@ -110,7 +110,7 @@
 				>
 					<button
 						id="sidebar-toggle-button"
-						class="cursor-pointer px-2 py-2 flex rounded-xl hover:bg-tint transition"
+						class="btn-ghost"
 						on:click={() => {
 							showSidebar.set(!$showSidebar);
 						}}
@@ -156,7 +156,7 @@
 							}}
 						>
 							<button
-								class="flex cursor-pointer px-2 py-2 rounded-xl hover:bg-tint transition"
+								class="btn-ghost"
 								id="chat-context-menu-button"
 								aria-label={$i18n.t('Chat Menu')}
 							>
@@ -185,9 +185,7 @@
 					<Tooltip content={$i18n.t('New Chat')}>
 						<button
 							id="new-chat-button"
-							class=" flex {$showSidebar
-								? 'md:hidden'
-								: ''} cursor-pointer px-2 py-2 rounded-xl text-gray-600 dark:text-gray-400 hover:bg-tint transition"
+							class="btn-ghost {$showSidebar ? 'md:hidden' : ''}"
 							on:click={() => {
 								initNewChat();
 							}}
