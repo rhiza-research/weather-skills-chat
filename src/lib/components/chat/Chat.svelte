@@ -359,6 +359,12 @@
 		controlPaneComponent?.openPane?.();
 	};
 
+	// Kept across reloads, like the sidebar; only a change on a loaded chat counts.
+	const rememberArtifactsPanel = (open: boolean) => {
+		if (get(chatId) && !loading) localStorage.artifactsPanel = open;
+	};
+	$: rememberArtifactsPanel($showControls && $showArtifacts);
+
 	let pendingArtifactFiles: File[] = [];
 
 	const copyPendingArtifacts = async (destChatId, fileItems = []) => {
@@ -452,7 +458,9 @@
 			loading = false;
 			await tick();
 			void watchArtifactCopy(id);
-			if (chatAlive && get(chatId) === id) await openArtifactsPanel(id);
+			if (chatAlive && get(chatId) === id && localStorage.artifactsPanel !== 'false') {
+				await openArtifactsPanel(id);
+			}
 			revealApp();
 
 			document.getElementById('chat-input')?.focus();
@@ -2784,7 +2792,7 @@
 		let _chatId = $chatId;
 
 		if (!$temporaryChatEnabled) {
-			void openArtifactsPanel();
+			if (localStorage.artifactsPanel !== 'false') void openArtifactsPanel();
 			// A chat started with another chat's artifacts already exists, empty;
 			// its first turn is stored like any later one.
 			if (!(_chatId && chat?.id === _chatId)) {
