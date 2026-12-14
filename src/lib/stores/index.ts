@@ -84,7 +84,6 @@ export const showArchivedChats = writable(false);
 export const feedbackDraft: Writable<FeedbackDraft | null> = writable(null);
 
 export const showControls = writable(false);
-export const showOverview = writable(false);
 export const showArtifacts = writable(false);
 /** A file the artifacts panel opens next, set by clicking its image in the chat. */
 export const revealArtifact: Writable<string | null> = writable(null);

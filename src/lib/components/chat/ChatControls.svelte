@@ -2,21 +2,18 @@
 	import { Pane, PaneResizer } from 'paneforge';
 
 	import { onDestroy, onMount, tick, type ComponentType } from 'svelte';
-	import { showControls, showCallOverlay, showOverview, showArtifacts } from '$lib/stores';
+	import { showControls, showCallOverlay, showArtifacts } from '$lib/stores';
 
 	import Drawer from '../common/Drawer.svelte';
 	import SidePanel from '../common/Sidebar.svelte';
 	import EllipsisVertical from '../icons/EllipsisVertical.svelte';
 	import { whenAppIdle } from '$lib/utils/idle';
 
-	export let history;
-
 	export let chatId = null;
 
 	export let eventTarget: EventTarget;
 	export let submitPrompt: Function;
 	export let stopResponse: Function;
-	export let showMessage: Function;
 	export let files;
 	export let modelId;
 
@@ -48,7 +45,7 @@
 	// the pane has already been stretched open.
 	let userResizing = false;
 
-	$: panelOpen = $showCallOverlay || $showOverview || $showArtifacts;
+	$: panelOpen = $showCallOverlay || $showArtifacts;
 
 	const readStoredSize = () => {
 		const stored = parseInt(localStorage?.chatControlsSize);
@@ -159,13 +156,6 @@
 		}
 	}
 
-	let OverviewHost = null;
-	$: if ($showOverview && !OverviewHost) {
-		import('./OverviewHost.svelte').then((module) => {
-			OverviewHost = module.default;
-		});
-	}
-
 	let CallOverlay: ComponentType | null = null;
 	let Artifacts: ComponentType | null = null;
 	const loadCallOverlay = () =>
@@ -198,7 +188,7 @@
 				on:close={closePanel}
 			>
 				<div
-					class=" {$showCallOverlay || $showOverview || $showArtifacts
+					class=" {$showCallOverlay || $showArtifacts
 						? ' h-screen w-full'
 						: 'px-6 py-4'} h-full"
 				>
@@ -223,17 +213,6 @@
 						<div class="h-full max-h-[100dvh] min-h-0 overflow-hidden">
 							<svelte:component this={Artifacts} />
 						</div>
-					{:else if $showOverview && OverviewHost}
-						<svelte:component
-							this={OverviewHost}
-							{history}
-							on:nodeclick={(e) => {
-								showMessage(e.detail.node.data.message);
-							}}
-							on:close={() => {
-								showControls.set(false);
-							}}
-						/>
 					{/if}
 				</div>
 			</svelte:component>
@@ -268,7 +247,7 @@
 				}
 				if (size > 0) {
 					queueMicrotask(() => {
-						if ($showControls && ($showArtifacts || $showOverview || $showCallOverlay)) return;
+						if ($showControls && ($showArtifacts || $showCallOverlay)) return;
 						try {
 							if ((pane?.getSize?.() ?? 0) > 0) pane.collapse();
 						} catch (e) {
@@ -290,7 +269,7 @@
 			{#if $showControls && panelOpen}
 				<div class="flex h-full max-h-full min-h-0 w-full overflow-hidden">
 					<div
-						class="w-full h-full min-h-0 {($showOverview || $showArtifacts) && !$showCallOverlay
+						class="w-full h-full min-h-0 {$showArtifacts && !$showCallOverlay
 							? 'overflow-hidden'
 							: 'px-4 py-4 bg-panel dark:shadow-lg border border-line overflow-y-auto scrollbar-hidden'} z-40 pointer-events-auto"
 					>
@@ -313,23 +292,6 @@
 							<div class="h-full max-h-full min-h-0 overflow-hidden">
 								<svelte:component this={Artifacts} />
 							</div>
-						{:else if $showOverview && OverviewHost}
-							<svelte:component
-								this={OverviewHost}
-								{history}
-								on:nodeclick={(e) => {
-									if (e.detail.node.data.message.favorite) {
-										history.messages[e.detail.node.data.message.id].favorite = true;
-									} else {
-										history.messages[e.detail.node.data.message.id].favorite = null;
-									}
-
-									showMessage(e.detail.node.data.message);
-								}}
-								on:close={() => {
-									showControls.set(false);
-								}}
-							/>
 						{/if}
 					</div>
 				</div>

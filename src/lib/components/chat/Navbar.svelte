@@ -14,7 +14,6 @@
 		showArtifacts,
 		showCallOverlay,
 		showControls,
-		showOverview,
 		showSidebar,
 		temporaryChatEnabled,
 		user
@@ -76,7 +75,6 @@
 		if (!stored || stored < 20 || stored > 45) {
 			localStorage.chatControlsSize = '30';
 		}
-		await showOverview.set(false);
 		await showCallOverlay.set(false);
 		await showArtifacts.set(true);
 		await showControls.set(true);

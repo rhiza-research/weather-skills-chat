@@ -29,7 +29,6 @@
 		showCallOverlay,
 		temporaryChatEnabled,
 		mobile,
-		showOverview,
 		chatTitle,
 		showArtifacts,
 		artifactCopy,
@@ -340,7 +339,6 @@
 		if (!stored || stored < 20 || stored > 45) {
 			localStorage.chatControlsSize = '30';
 		}
-		await showOverview.set(false);
 		await showCallOverlay.set(false);
 		if (!stillHere()) return;
 		await showArtifacts.set(true);
@@ -432,7 +430,6 @@
 		loading = true;
 		stopRequested = false;
 		chatId.set(id);
-		showOverview.set(false);
 		showCallOverlay.set(false);
 
 		queuedSends = readQueuedSends(id);
@@ -741,8 +738,7 @@
 		stopControlsWatch = showControls.subscribe(async (value) => {
 			await tick();
 			if (!chatAlive || get(showControls) !== value) return;
-			const panelShown =
-				get(showArtifacts) || get(showOverview) || get(showCallOverlay);
+			const panelShown = get(showArtifacts) || get(showCallOverlay);
 			if (controlPane && controlPaneComponent && !$mobile) {
 				try {
 					if (value && panelShown) {
@@ -761,7 +757,6 @@
 			if (!value && !get(showControls)) {
 				if (!chatAlive || leftNewChatScreen()) return;
 				showCallOverlay.set(false);
-				showOverview.set(false);
 				showArtifacts.set(false);
 			}
 		});
@@ -984,7 +979,6 @@
 		}
 
 		await showCallOverlay.set(false);
-		await showOverview.set(false);
 		if (!chatAlive || leftNewChatScreen()) return;
 
 		if ($page.url.pathname.includes('/c/')) {
@@ -3218,14 +3212,12 @@
 
 			<ChatControls
 				bind:this={controlPaneComponent}
-				bind:history
 				bind:files
 				bind:pane={controlPane}
 				chatId={$chatId}
 				modelId={selectedModelIds?.at(0) ?? null}
 				{submitPrompt}
 				{stopResponse}
-				{showMessage}
 				{eventTarget}
 			/>
 		</PaneGroup>
