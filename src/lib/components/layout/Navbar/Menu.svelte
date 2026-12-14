@@ -219,7 +219,7 @@
 				<!-- The personal org's id is the user's id; its chats can't be shared. -->
 				{#if chat.organization_id && chat.organization_id !== $user?.id}
 					<DropdownMenu.Item
-						class="flex gap-2 items-center px-3 py-2 text-sm  cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800 rounded-md"
+						class="menu-item"
 						on:click={toggleVisibility}
 					>
 						<Share />
@@ -233,7 +233,7 @@
 
 				{#if chat.id && ($organizations ?? []).some((org) => org.id !== $activeOrganizationId)}
 					<DropdownMenu.Item
-						class="flex gap-2 items-center px-3 py-2 text-sm cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800 rounded-md"
+						class="menu-item"
 						on:click={() => cloneToOrgHandler()}
 					>
 						<DocumentDuplicate className="size-4" strokeWidth="1.5" />
