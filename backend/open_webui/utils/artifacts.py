@@ -14,7 +14,6 @@ import time
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from PIL import Image, ImageOps
 from open_webui.env import ARTIFACTS_DIR
 from open_webui.utils.chat_timing import log_timing
 
@@ -1106,9 +1105,10 @@ def delete_sandbox(chat_id: str) -> bool:
 # Images in the chat show an AVIF copy at most PREVIEW_WIDTH wide; full screen
 # and downloads use the original. Copies are made in the background, a few at a
 # time, and the original is served until one is ready.
-PREVIEW_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp"}
+PREVIEW_SUFFIXES = IMAGE_SUFFIXES - {".gif", ".svg"}
 PREVIEW_WIDTH = 1280
 PREVIEW_MAX_PIXELS = 40_000_000
+PREVIEW_AVIF = {"quality": 85, "subsampling": "4:4:4", "max_threads": 2}
 _preview_pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="preview")
 _previews_pending: set[Path] = set()
 
@@ -1131,6 +1131,9 @@ def image_preview(source: Path, etag: str) -> Path | None:
 
 
 def _make_preview(source: Path, out: Path) -> None:
+    from PIL import Image
+    from open_webui.utils.task_image import shrink_image
+
     try:
         with Image.open(source) as image:
             # 16-bit and float images, animations and very large images keep the original.
@@ -1140,13 +1143,13 @@ def _make_preview(source: Path, out: Path) -> None:
                 or image.width * image.height > PREVIEW_MAX_PIXELS
             ):
                 return
-            image = ImageOps.exif_transpose(image)
-            image = image.convert("RGBA" if image.has_transparency_data else "RGB")
-            image.thumbnail((PREVIEW_WIDTH, image.height))
-            out.parent.mkdir(parents=True, exist_ok=True)
-            tmp = out.with_name(f"{out.name}.{os.getpid()}.tmp")
-            image.save(tmp, format="AVIF", quality=85, subsampling="4:4:4", max_threads=2)
-            os.replace(tmp, out)
+            # Only the width is capped, also when EXIF rotation swaps the sides.
+            box = (PREVIEW_WIDTH, max(image.size))
+            data = shrink_image(image, box, "AVIF", **PREVIEW_AVIF)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        tmp = out.with_name(f"{out.name}.{os.getpid()}.tmp")
+        tmp.write_bytes(data)
+        os.replace(tmp, out)
     except Exception:
         log.debug("no preview for %s", source, exc_info=True)
     finally:

@@ -293,6 +293,19 @@ class ArtifactRoutesTest(unittest.TestCase):
                 out.getvalue(),
             )
 
+    def test_a_rotated_photo_preview_is_upright_and_only_its_width_capped(self):
+        from PIL import Image
+
+        from open_webui.utils.artifacts import _make_preview
+
+        exif = Image.Exif()
+        exif[0x0112] = 6  # stored sideways
+        photo = self.artifacts / CHAT / "photo.jpg"
+        Image.new("RGB", (400, 200), "blue").save(photo, exif=exif.tobytes())
+        out = Path(self.tmp.name) / "photo.avif"
+        _make_preview(photo, out)
+        self.assertEqual(Image.open(out).size, (200, 400))
+
     def test_a_rewritten_file_gets_a_new_etag(self):
         import os
 
