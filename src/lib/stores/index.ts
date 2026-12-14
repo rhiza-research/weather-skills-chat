@@ -39,6 +39,8 @@ export const TTSWorker = writable(null);
 
 export const chatId = writable('');
 export const chatTitle = writable('');
+// The top bar's Rename edits the chat's title in its sidebar row.
+export const renamingChatId = writable<string | null>(null);
 
 export const chats = writable<any[] | null>(null);
 export const pinnedChats = writable<any[]>([]);
