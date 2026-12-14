@@ -1160,9 +1160,10 @@ def empty_trash() -> int:
     """Delete what has been in the trash, and image previews made, TRASH_DAYS ago;
     how many trash folders went."""
     cutoff = time.time() - TRASH_DAYS * 86400
-    for preview in _preview_dir().glob("*.avif"):
-        if preview.stat().st_mtime <= cutoff:
-            preview.unlink(missing_ok=True)
+    for preview in _preview_dir().glob("*"):  # with any .tmp a failed write left
+        with contextlib.suppress(OSError):
+            if preview.stat().st_mtime <= cutoff:
+                preview.unlink()
     trash = ARTIFACTS_DIR.resolve() / TRASH_DIRNAME
     if not trash.is_dir():
         return 0
