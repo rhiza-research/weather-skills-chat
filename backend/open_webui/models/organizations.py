@@ -543,10 +543,19 @@ class OrganizationTable:
             return False
         if member.role == "owner" and self.count_role(organization_id, "owner") <= 1:
             raise ValueError("Cannot remove the last owner")
+        from open_webui.models.chats import Chat, ChatShare
+
         with get_db() as db:
             db.query(OrganizationMember).filter_by(
                 organization_id=organization_id, user_id=user_id
             ).delete()
+            # Chats shared with them by name stay unshared if they come back.
+            db.query(ChatShare).filter(
+                ChatShare.user_id == user_id,
+                ChatShare.chat_id.in_(
+                    db.query(Chat.id).filter_by(organization_id=organization_id)
+                ),
+            ).delete(synchronize_session=False)
             db.query(Organization).filter_by(id=organization_id).update(
                 {"updated_at": int(time.time())}
             )

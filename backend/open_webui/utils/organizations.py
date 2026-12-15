@@ -144,24 +144,21 @@ def resolve_visibility(organization_id: str, visibility: Optional[str]) -> str:
     return VISIBILITY_PRIVATE
 
 
-def folder_chat_error(folder, chat) -> Optional[str]:
-    """Why a chat cannot be filed in this folder, or None when it can."""
+def folder_chat_error(folder, chat, user_id: str) -> Optional[str]:
+    """Why the user cannot file this chat in this folder, or None when they can.
+    Folders are the user's own: their chats go in My chats folders ("private"),
+    others' chats in Shared with me folders ("shared")."""
     if folder is None or chat is None:
         return "Folder not found"
-    folder_visibility = getattr(folder, "visibility", VISIBILITY_PRIVATE) or VISIBILITY_PRIVATE
-    chat_visibility = getattr(chat, "visibility", VISIBILITY_PRIVATE) or VISIBILITY_PRIVATE
-    if folder_visibility != chat_visibility:
-        if folder_visibility == VISIBILITY_ORGANIZATION:
-            return (
-                "Share the chat with the organization before moving it into a team folder."
-            )
-        return "Team chats stay in team folders."
-    if folder_visibility == VISIBILITY_ORGANIZATION:
-        if getattr(folder, "organization_id", None) != getattr(chat, "organization_id", None):
-            return "That folder belongs to a different organization."
-        return None
-    if getattr(folder, "user_id", None) != getattr(chat, "user_id", None):
+    if getattr(folder, "user_id", None) != user_id:
         return "That folder belongs to another user."
+    if getattr(folder, "organization_id", None) != getattr(chat, "organization_id", None):
+        return "That folder belongs to a different organization."
+    shared_folder = getattr(folder, "visibility", None) == "shared"
+    if chat.user_id == user_id and shared_folder:
+        return "Your own chats go in My chats folders."
+    if chat.user_id != user_id and not shared_folder:
+        return "Chats shared with you go in Shared with me folders."
     return None
 
 
@@ -178,7 +175,7 @@ def can_read_chat(user: UserModel, chat: Optional[ChatModel]) -> bool:
         return False
     if chat.visibility == VISIBILITY_ORGANIZATION:
         return True
-    return False
+    return Chats.is_shared_with(chat.id, user.id)
 
 
 def can_write_chat(user: UserModel, chat: Optional[ChatModel]) -> bool:

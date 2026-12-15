@@ -9,7 +9,7 @@ The **Search** box at the top of the sidebar finds chats by their text. While it
 
 Images in a chat are not searched.
 
-Search covers the chats the user can see in the active organization: their own, and those shared with the organization (see [[Organizations]]). Archived chats are left out.
+Search covers the chats the user can see in the active organization: their own, and those shared with them or with the organization (see [[Organizations]]). Archived chats are left out.
 
 ## How text is matched
 
@@ -24,7 +24,7 @@ A chat with an unusually large amount of text is found only by its title and its
 
 The best match comes first: a chat ranks higher the more often the typed words appear in it and the closer together they are, and a long chat does not rank higher for its length alone. Of chats that match equally, the most recently updated comes first.
 
-The list is not divided by date or into private and team chats.
+The list is not divided by date or into **My chats** and **Shared with me**.
 
 ## Tags
 

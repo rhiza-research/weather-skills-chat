@@ -237,7 +237,7 @@ class TestOrganizations(AbstractPostgresTest):
 
         with mock_webui_user(id="owner"):
             shared = self.fast_api_client.post(
-                f"/api/v1/chats/{private_id}/visibility",
+                f"/api/v1/chats/{private_id}/sharing",
                 json={"visibility": "organization"},
             )
         assert shared.status_code == 200
@@ -271,7 +271,7 @@ class TestOrganizations(AbstractPostgresTest):
         assert original.visibility == "private"
         with mock_webui_user(id="owner"):
             vis = self.fast_api_client.post(
-                f"/api/v1/chats/{personal_id}/visibility",
+                f"/api/v1/chats/{personal_id}/sharing",
                 json={"visibility": "organization"},
             )
         assert vis.status_code == 403

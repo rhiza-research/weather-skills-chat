@@ -26,8 +26,7 @@
 		deleteChatById,
 		getAllTags,
 		getChatById,
-		toggleChatPinnedStatusById,
-		updateChatVisibilityById
+		toggleChatPinnedStatusById
 	} from '$lib/apis/chats';
 	import { goto } from '$app/navigation';
 	import {
@@ -56,8 +55,6 @@
 	export let pinnable = true;
 	export let align: 'start' | 'end' = 'start';
 	export let isMine = true;
-	export let visibility = 'private';
-	export let isPersonal = false;
 
 	let show = false;
 	$: saved = !!chatId && chatId !== 'local';
@@ -109,18 +106,6 @@
 				await tick();
 			}
 			dispatch('change');
-		}
-	};
-
-	const setVisibility = async (visibility: string) => {
-		try {
-			putChatListRow(await updateChatVisibilityById(localStorage.token, chatId, visibility));
-			toast.success(
-				$i18n.t(visibility === 'organization' ? 'Shared with organization' : 'Moved to private')
-			);
-			dispatch('change', { visibility });
-		} catch (error) {
-			toast.error(`${error}`);
 		}
 	};
 
@@ -339,29 +324,13 @@
 			{#if isMine}
 			<DropdownMenu.Item
 				class="menu-item"
-				id="chat-share-button"
 				on:click={() => {
 					showShareChatModal = true;
 				}}
 			>
 				<Share />
-				<div class="flex items-center">{$i18n.t('Share via link')}</div>
+				<div class="flex items-center">{$i18n.t('Share chat')}</div>
 			</DropdownMenu.Item>
-
-			{#if !isPersonal}
-				<DropdownMenu.Item
-					class="menu-item"
-					on:click={() =>
-						setVisibility(visibility === 'organization' ? 'private' : 'organization')}
-				>
-					<Share />
-					<div class="flex items-center">
-						{visibility === 'organization'
-							? $i18n.t('Make private')
-							: $i18n.t('Share chat with this organization')}
-					</div>
-				</DropdownMenu.Item>
-			{/if}
 			{/if}
 
 			{#if isMine && ($organizations ?? []).some((org) => org.id !== $activeOrganizationId)}
