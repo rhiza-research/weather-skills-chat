@@ -58,6 +58,61 @@ describe('buildGraph', () => {
 		expect(nodeKind(Object.values(N).find((n) => n.label === 'plot-compare')!)).toBe('plot');
 	});
 
+	it('draws a flat history like the nested one it records', () => {
+		const shape = (g: ReturnType<typeof buildGraph>['graph']) => {
+			const N = g!.nodes;
+			const sig = (id: string): string =>
+				`${N[id].label}(${N[id].in.map(sig).sort().join(',')})`;
+			return { sig: sig('f'), size: Object.keys(N).length };
+		};
+		const nested = [
+			step('difference', {}, [
+				ref('f.zarr', chain('ecmwf-fetch', 'deaccumulate')),
+				ref('c.zarr', chain('rfe-fetch', 'reduce'))
+			]),
+			step('plot', {}, ref('d.zarr'))
+		];
+		const at = (id: string, s: object) => ({ id, ...s });
+		const node = (basename: string, n: string) => ({ basename, hash: 'h', node: n });
+		const flat = [
+			at('r', step('rfe-fetch')),
+			at('m', step('reduce', {}, node('1.zarr', 'r'))),
+			at('e', step('ecmwf-fetch')),
+			at('a', step('deaccumulate', {}, node('1.zarr', 'e'))),
+			at('d', step('difference', {}, [node('f.zarr', 'a'), node('c.zarr', 'm')])),
+			at('p', step('plot', {}, node('d.zarr', 'd')))
+		];
+		expect(shape(buildGraph([{ steps: flat }], 'x.png').graph)).toEqual(
+			shape(buildGraph([{ steps: nested }], 'x.png').graph)
+		);
+	});
+
+	it('links flat steps only through node, never to the step listed before', () => {
+		const at = (id: string, s: object) => ({ id, ...s });
+		const flat = [
+			at('a', step('imerg-fetch')),
+			at('b', step('ecmwf-fetch')),
+			at('c', step('clip-region', {}, { basename: 'mine.zarr', hash: 'h' })),
+			at(
+				'd',
+				step('merge', {}, [
+					{ basename: 'a.zarr', hash: 'h', node: 'a' },
+					{ basename: 'b.zarr', hash: 'h', node: 'b' },
+					{ basename: 'c.zarr', hash: 'h', node: 'c' }
+				])
+			)
+		];
+		const N = buildGraph([{ steps: flat }], 'm.zarr').graph!.nodes;
+		const byLabel = (l: string) => Object.values(N).find((n) => n.label === l)!;
+		expect(byLabel('ecmwf-fetch').in).toEqual([]);
+		expect(byLabel('clip-region').in).toEqual([]);
+		expect(byLabel('merge').in.map((id) => N[id].label)).toEqual([
+			'imerg-fetch',
+			'ecmwf-fetch',
+			'clip-region'
+		]);
+	});
+
 	it('gives every node a generated id and keeps hostile text as plain labels', () => {
 		const evil = '<img src=x onerror=alert(1)>';
 		const { graph } = buildGraph(

@@ -63,25 +63,37 @@ export function buildGraph(
 		}
 		return id;
 	};
-	// A chain is oldest first; a step whose input records its own history starts from that
-	// history's last step, otherwise from the step before it.
+	// Recorded step id -> graph node, for flat histories.
+	const recorded = new Map<string, string>();
+	// A chain is oldest first. In a flat history each step has an `id` and each input names
+	// the step that made it as `node` (an input with no `node` is an outside file). In a
+	// nested one, an input that records its own history starts from that history's last
+	// step, otherwise from the step before it.
 	const chain = (steps: unknown, depth: number): string | null => {
 		if (depth > MAX_DEPTH) throw new TooBig();
 		let prev: string | null = null;
 		for (const step of Array.isArray(steps) ? steps : []) {
 			if (!step || typeof step !== 'object' || typeof step.skill !== 'string' || !step.skill)
 				continue;
+			const own = typeof (step as any).id === 'string' ? (step as any).id : null;
 			const input = (step as ProvStep).input;
 			const items = input == null ? [] : Array.isArray(input) ? input : [input];
 			const ins: string[] = [];
 			items.forEach((item, j) => {
+				const node = item && typeof item === 'object' ? (item as any).node : null;
 				const history = item && typeof item === 'object' ? (item as any).history : null;
-				const from = Array.isArray(history) && history.length ? chain(history, depth + 1) : null;
+				const from =
+					typeof node === 'string'
+						? (recorded.get(node) ?? null)
+						: Array.isArray(history) && history.length
+							? chain(history, depth + 1)
+							: null;
 				if (from) ins.push(from);
-				else if (j === 0 && prev) ins.push(prev);
+				else if (j === 0 && prev && own === null) ins.push(prev);
 			});
-			if (!ins.length && prev) ins.push(prev);
+			if (!ins.length && prev && own === null) ins.push(prev);
 			prev = add(step as ProvStep, [...new Set(ins)]);
+			if (own !== null) recorded.set(own, prev);
 		}
 		return prev;
 	};
