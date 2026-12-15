@@ -143,6 +143,29 @@ class ChatSharePeopleTest(unittest.TestCase):
         self.assertFalse(self._can_read(self.ana))
         self.assertNotIn(self.chat.id, self._list_ids(self.ana))
 
+    def test_an_owner_removed_from_the_organization_keeps_only_links(self):
+        self._share(user_ids=[self.ana])
+        mine = Chats.insert_new_chat(
+            self.ana, ChatForm(chat={"title": "Mine"}, organization_id=self.org)
+        )
+        Organizations.remove_member(self.org, self.ana)
+
+        sharing = asyncio.run(
+            router.get_chat_sharing_by_id(mine.id, user=_user(self.ana))
+        )
+        self.assertTrue(sharing["personal"])
+        self.assertEqual(sharing["members"], [])
+        for change in ({"user_ids": [self.ben]}, {"visibility": "organization"}):
+            with self.assertRaises(HTTPException) as raised:
+                asyncio.run(
+                    router.update_chat_sharing_by_id(
+                        mine.id, router.ChatSharingForm(**change), user=_user(self.ana)
+                    )
+                )
+            self.assertEqual(raised.exception.status_code, 403)
+        self.assertFalse(Chats.is_shared_with(mine.id, self.ben))
+        self.assertEqual(Chats.get_chat_by_id(mine.id).visibility, "private")
+
     def test_sharing_reports_people_team_and_links(self):
         self._share(user_ids=[self.ana])
         link = Chats.insert_shared_chat_by_chat_id(self.chat.id)

@@ -1122,17 +1122,23 @@ class ChatSharingResponse(BaseModel):
 def _chat_sharing(id: str) -> dict:
     chat = Chats.get_chat_access_row(id)
     org = Organizations.get_organization_by_id(chat.organization_id)
+    members = Organizations.get_members(chat.organization_id)
+    # An owner removed from the organization keeps the chat and its links, but
+    # no longer sees its members: links only, as in a personal organization.
+    links_only = is_personal_org(chat.organization_id) or all(
+        m.user_id != chat.user_id for m in members
+    )
     return {
         "organization_name": org.name if org else "",
         "organization_logo": org.logo if org else None,
-        "personal": is_personal_org(chat.organization_id),
+        "personal": links_only,
         "visibility": chat.visibility,
         "user_ids": Chats.get_shared_user_ids(id),
-        "members": [
-            m.model_dump()
-            for m in Organizations.get_members(chat.organization_id)
-            if m.user_id != chat.user_id
-        ],
+        "members": (
+            []
+            if links_only
+            else [m.model_dump() for m in members if m.user_id != chat.user_id]
+        ),
         "links": Chats.get_live_shares_by_chat_id(id),
     }
 
@@ -1167,6 +1173,12 @@ async def update_chat_sharing_by_id(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Cannot share chats in the personal organization",
+        )
+    # Someone removed from the organization no longer shares into it.
+    if not await asyncio.to_thread(is_member, chat.organization_id, user.id):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=ERROR_MESSAGES.ACCESS_PROHIBITED,
         )
     if form_data.user_ids is not None:
         from open_webui.utils.chat_realtime import publish_chat_shared
