@@ -56,6 +56,29 @@ class ChatPin(Base):
     created_at = Column(BigInteger)
 
 
+class ChatShare(Base):
+    """A person the chat's owner shared it with. They can read it, not change
+    it. Rows outlive a deleted chat, as pins do; they then grant nothing."""
+
+    __tablename__ = "chat_share"
+
+    chat_id = Column(Text, primary_key=True)
+    user_id = Column(Text, primary_key=True, index=True)
+    created_at = Column(BigInteger)
+
+
+class ChatFolder(Base):
+    """Where one user filed a chat someone else owns: one of their "shared"
+    folders. The owner's own filing is chat.folder_id."""
+
+    __tablename__ = "chat_folder"
+
+    user_id = Column(Text, primary_key=True)
+    chat_id = Column(Text, primary_key=True)
+    folder_id = Column(Text, nullable=False, index=True)
+    created_at = Column(BigInteger)
+
+
 class ChatModel(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -177,12 +200,21 @@ class ChatTitleIdResponse(BaseModel):
     automation_id: Optional[str] = None
 
 
+def _shared_with(user_id: str):
+    return exists().where(ChatShare.chat_id == Chat.id, ChatShare.user_id == user_id)
+
+
+def _filed_by(user_id: str):
+    return exists().where(ChatFolder.chat_id == Chat.id, ChatFolder.user_id == user_id)
+
+
 def _chat_visible_filter(user_id: str, organization_id: str):
     return and_(
         Chat.organization_id == organization_id,
         or_(
             Chat.visibility == "organization",
             Chat.user_id == user_id,
+            _shared_with(user_id),
         ),
     )
 
@@ -306,6 +338,21 @@ class ChatTable:
         with get_db() as db:
             meta = db.query(Chat.meta).filter(Chat.id == id).scalar()
         return chat_revision(SimpleNamespace(meta=meta))
+
+    def get_chat_list_item(self, id: str) -> Optional[ChatModel]:
+        """The chat without its transcript (``chat`` is empty), for list rows."""
+        from sqlalchemy.orm import defer
+
+        with get_db() as db:
+            chat = db.query(Chat).options(defer(Chat.chat)).filter(Chat.id == id).first()
+            if chat is None:
+                return None
+            fields = {
+                column.name: getattr(chat, column.name)
+                for column in Chat.__table__.columns
+                if column.name != "chat"
+            }
+            return ChatModel.model_validate({**fields, "chat": {}})
 
     def get_chat_access_row(self, id: str) -> Optional[ChatAccessRow]:
         from sqlalchemy.orm import defer, load_only
@@ -886,7 +933,7 @@ class ChatTable:
                     listed(db)
                     .filter(
                         Chat.organization_id == organization_id,
-                        Chat.visibility == "organization",
+                        or_(Chat.visibility == "organization", _shared_with(user_id)),
                         Chat.user_id != user_id,
                         Chat.archived == False,  # noqa: E712
                         Chat.updated_at >= cutoff,
@@ -1044,6 +1091,32 @@ class ChatTable:
                 db.delete(pin)
             db.commit()
 
+    def get_shared_user_ids(self, chat_id: str) -> list[str]:
+        """The people the chat is shared with by name."""
+        with get_db() as db:
+            rows = db.query(ChatShare.user_id).filter_by(chat_id=chat_id).all()
+            return [row[0] for row in rows]
+
+    def is_shared_with(self, chat_id: str, user_id: str) -> bool:
+        with get_db() as db:
+            return db.get(ChatShare, (chat_id, user_id)) is not None
+
+    def set_shared_user_ids(self, chat_id: str, user_ids: list[str]) -> list[str]:
+        """Share the chat with exactly these people. Returns those it is no
+        longer shared with."""
+        wanted = set(user_ids)
+        with get_db() as db:
+            rows = db.query(ChatShare).filter_by(chat_id=chat_id).all()
+            current = {row.user_id for row in rows}
+            for row in rows:
+                if row.user_id not in wanted:
+                    db.delete(row)
+            now = int(time.time())
+            for user_id in wanted - current:
+                db.add(ChatShare(chat_id=chat_id, user_id=user_id, created_at=now))
+            db.commit()
+            return sorted(current - wanted)
+
     def toggle_chat_archive_by_id(self, id: str) -> Optional[ChatModel]:
         try:
             with self._locked_chat(id) as (db, chat):
@@ -1132,7 +1205,14 @@ class ChatTable:
             query = (
                 db.query(Chat)
                 .filter(_chat_visible_filter(user_id, organization_id))
-                .filter_by(folder_id=None)
+                # Unfiled for this user: their own chats outside their
+                # folders, and others' chats they have not filed.
+                .filter(
+                    or_(
+                        and_(Chat.user_id == user_id, Chat.folder_id.is_(None)),
+                        and_(Chat.user_id != user_id, ~_filed_by(user_id)),
+                    )
+                )
             )
             # Scheduled-task runs are listed under their task instead.
             query = query.filter(Chat.automation_id.is_(None))
@@ -1213,9 +1293,6 @@ class ChatTable:
             with self._locked_chat(id) as (db, chat):
                 previous_visibility = chat.visibility
                 chat.visibility = visibility
-                # A private folder and a team folder are different lists. Leave
-                # the chat unfiled so it shows up in the section it now belongs to.
-                chat.folder_id = None
                 self._touch_visible(chat)
                 db.commit()
                 db.refresh(chat)
@@ -1582,17 +1659,77 @@ class ChatTable:
     def get_chats_in_folders(
         self, folder_ids: list[str], user_id: str, visibility: str
     ) -> list[ChatModel]:
+        """The chats in the user's folders. ``visibility`` is the folders' kind:
+        "private" folders hold the user's own chats, "shared" folders hold
+        others' chats the user filed and can still read, each with folder_id
+        set to the user's folder."""
         if not folder_ids:
             return []
         with get_db() as db:
-            query = db.query(Chat).filter(Chat.folder_id.in_(folder_ids))
-            query = query.filter_by(archived=False)
-            if visibility == "organization":
-                query = query.filter(Chat.visibility == "organization")
+            if visibility != "shared":
+                query = db.query(Chat).filter(
+                    Chat.folder_id.in_(folder_ids), Chat.user_id == user_id
+                )
+                query = query.filter_by(archived=False).order_by(Chat.updated_at.desc())
+                return [ChatModel.model_validate(chat) for chat in query.all()]
+            rows = (
+                db.query(Chat, ChatFolder.folder_id)
+                .join(ChatFolder, ChatFolder.chat_id == Chat.id)
+                .filter(
+                    ChatFolder.user_id == user_id,
+                    ChatFolder.folder_id.in_(folder_ids),
+                    Chat.user_id != user_id,
+                    Chat.archived == False,  # noqa: E712
+                    or_(Chat.visibility == "organization", _shared_with(user_id)),
+                )
+                .order_by(Chat.updated_at.desc())
+                .all()
+            )
+            return [
+                ChatModel.model_validate(chat).model_copy(update={"folder_id": folder_id})
+                for chat, folder_id in rows
+            ]
+
+    def get_folder_placements(self, chat_id: str) -> dict[str, str]:
+        """Who filed this chat, which they do not own, in which of their folders."""
+        with get_db() as db:
+            rows = db.query(ChatFolder.user_id, ChatFolder.folder_id).filter_by(
+                chat_id=chat_id
+            )
+            return {user_id: folder_id for user_id, folder_id in rows.all()}
+
+    def set_folder_placement(
+        self, chat_id: str, user_id: str, folder_id: Optional[str]
+    ) -> None:
+        """File a chat someone else owns in one of the user's folders, or
+        unfile it with folder_id None."""
+        with get_db() as db:
+            row = db.get(ChatFolder, (user_id, chat_id))
+            if folder_id is None:
+                if row is not None:
+                    db.delete(row)
+            elif row is None:
+                db.add(
+                    ChatFolder(
+                        user_id=user_id,
+                        chat_id=chat_id,
+                        folder_id=folder_id,
+                        created_at=int(time.time()),
+                    )
+                )
             else:
-                query = query.filter_by(user_id=user_id)
-            query = query.order_by(Chat.updated_at.desc())
-            return [ChatModel.model_validate(chat) for chat in query.all()]
+                row.folder_id = folder_id
+            db.commit()
+
+    def clear_folder_placements(self, folder_ids: list[str]) -> None:
+        """Unfile every chat in these shared folders."""
+        if not folder_ids:
+            return
+        with get_db() as db:
+            db.query(ChatFolder).filter(ChatFolder.folder_id.in_(folder_ids)).delete(
+                synchronize_session=False
+            )
+            db.commit()
 
     def clear_chat_folder_ids(self, folder_ids: list[str]) -> None:
         if not folder_ids:

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import EllipsisHorizontal from '$lib/components/icons/EllipsisHorizontal.svelte';
-	import { getContext } from 'svelte';
+	import { getContext, type ComponentType } from 'svelte';
 	import { toast } from 'svelte-sonner';
 
 	import {
@@ -31,6 +31,8 @@
 	import DocumentChartBar from '../icons/DocumentChartBar.svelte';
 
 	import PencilSquare from '../icons/PencilSquare.svelte';
+	import Share from '../icons/Share.svelte';
+	import { refreshSidebar } from '$lib/chat/reconnect';
 	import Banner from '../common/Banner.svelte';
 	import ToolRunnerBand from './ToolRunnerBand.svelte';
 	import ContextRing from './MessageInput/ContextRing.svelte';
@@ -51,6 +53,13 @@
 
 	$: artifactsPanelOpen = $showControls && $showArtifacts;
 
+	let showShareChatModal = false;
+	// The modal loads when first opened and stays mounted, so it can animate closed.
+	let ShareChatModal: ComponentType | null = null;
+	$: if (showShareChatModal && !ShareChatModal) {
+		import('$lib/components/chat/ShareChatModal.svelte').then((m) => (ShareChatModal = m.default));
+	}
+
 	const toggleArtifactsPanel = async () => {
 		if (artifactsPanelOpen) {
 			await showArtifacts.set(false);
@@ -66,6 +75,18 @@
 		await showControls.set(true);
 	};
 </script>
+
+{#if ShareChatModal}
+	<svelte:component
+		this={ShareChatModal}
+		bind:show={showShareChatModal}
+		chatId={$chatId}
+		on:change={(e) => {
+			onVisibilityChange(e.detail.visibility);
+			refreshSidebar(true);
+		}}
+	/>
+{/if}
 
 <nav class="sticky top-0 z-30 w-full py-1.5 -mb-8 flex flex-col items-center drag-region">
 	<div class="flex items-center w-full px-1.5">
@@ -113,31 +134,47 @@
 					</div>
 					<!-- <div class="md:hidden flex self-center w-[1px] h-5 mx-2 bg-gray-300 dark:bg-gray-700" /> -->
 					{#if shareEnabled && chat && (chat.id || $temporaryChatEnabled)}
-						<ChatMenu
-							chatId={chat.id}
-							title={chat.chat.title}
-							{chat}
-							isMine={!chat.user_id || chat.user_id === $user?.id}
-							visibility={chat.visibility}
-							isPersonal={!chat.organization_id || chat.organization_id === $user?.id}
-							pinnable={false}
-							align="end"
-							renameHandler={() => {
-								showSidebar.set(true);
-								renamingChatId.set(chat.id);
-							}}
-							on:change={(e) => e.detail?.visibility && onVisibilityChange(e.detail.visibility)}
-						>
-							<button
-								class="btn-ghost"
-								id="chat-context-menu-button"
-								aria-label={$i18n.t('Chat Menu')}
+						<!-- One flex item: the menu leaves an empty element after its button, which would take a gap of its own. -->
+						<div class="flex">
+							<ChatMenu
+								chatId={chat.id}
+								title={chat.chat.title}
+								{chat}
+								isMine={!chat.user_id || chat.user_id === $user?.id}
+								pinnable={false}
+								align="end"
+								renameHandler={() => {
+									showSidebar.set(true);
+									renamingChatId.set(chat.id);
+								}}
 							>
-								<div class=" m-auto self-center">
-									<EllipsisHorizontal className="size-5" />
-								</div>
+								<button
+									class="btn-ghost"
+									id="chat-context-menu-button"
+									aria-label={$i18n.t('Chat Menu')}
+								>
+									<!-- Nudged toward the share button: the light dots make an equal gap look wider. -->
+									<div class=" m-auto self-center translate-x-px">
+										<EllipsisHorizontal className="size-5" />
+									</div>
+								</button>
+							</ChatMenu>
+						</div>
+					{/if}
+					<!-- Only the owner can share; others clone the chat first. -->
+					{#if shareEnabled && chat?.id && !$temporaryChatEnabled && (!chat.user_id || chat.user_id === $user?.id)}
+						<Tooltip content={$i18n.t('Share chat')}>
+							<button
+								class="btn-ghost size-9 justify-center"
+								id="chat-share-button"
+								aria-label={$i18n.t('Share chat')}
+								on:click={() => {
+									showShareChatModal = true;
+								}}
+							>
+								<Share className="size-[18px]" />
 							</button>
-						</ChatMenu>
+						</Tooltip>
 					{/if}
 
 					<Tooltip content={artifactsPanelOpen ? $i18n.t('Hide artifacts') : $i18n.t('Show artifacts')}>

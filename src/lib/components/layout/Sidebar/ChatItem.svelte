@@ -179,7 +179,7 @@
 <div
 	bind:this={itemElement}
 	class=" w-full {className} relative group"
-	draggable={isMine && !confirmEdit}
+	draggable={!confirmEdit}
 >
 	{#if confirmEdit}
 		<div
@@ -321,8 +321,6 @@
 					chatId={id}
 					{title}
 					{isMine}
-					{visibility}
-					{isPersonal}
 					renameHandler={startRename}
 					onClose={() => {
 						dispatch('unselect');

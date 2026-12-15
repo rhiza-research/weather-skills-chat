@@ -135,8 +135,9 @@
 							if (!chat && item) {
 								chat = await importChat(localStorage.token, item.chat, item?.meta ?? {});
 							}
-							// Only the owner can move a chat: ignore a member's drop of a shared chat.
-							if (!chat || chat.user_id !== $user?.id) {
+							// Own chats go in My chats folders, others' in Shared with me folders.
+							const sharedFolder = folders[folderId]?.visibility === 'shared';
+							if (!chat || (chat.user_id === $user?.id) === sharedFolder) {
 								return;
 							}
 
@@ -366,10 +367,10 @@
 	}}
 >
 	<div class="text-sm text-body flex-1 line-clamp-3">
-		{#if (folders[folderId]?.visibility || 'private') === 'organization'}
+		{#if folders[folderId]?.visibility === 'shared'}
 			{$i18n.t('This will remove')}
 			<span class="font-semibold">{folders[folderId].name}</span>.
-			{$i18n.t('Chats inside it will move back to the team list.')}
+			{$i18n.t('Chats inside it will move back to Shared with me.')}
 		{:else}
 			{@html deleteWarning}
 		{/if}

@@ -237,11 +237,22 @@ async def emit_chat_list(
     await _emit_to_user(chat.user_id, "chat:list", payload)
     was_org = previous_visibility == "organization"
     is_org = getattr(chat, "visibility", None) == "organization"
+    # Everyone else sees the chat in their own folder, or unfiled; the
+    # owner's folders are the owner's.
+    placements = await asyncio.to_thread(Chats.get_folder_placements, chat.id)
+
+    def for_reader(user_id: str, extra: dict | None = None) -> dict:
+        return {**payload, "folder_id": placements.get(user_id), **(extra or {})}
+
+    # People the chat is shared with by name.
+    shared = (
+        [] if is_org else await asyncio.to_thread(Chats.get_shared_user_ids, chat.id)
+    )
+    for user_id in shared:
+        await _emit_to_user(user_id, "chat:list", for_reader(user_id))
     if not is_org and not was_org:
         return
-    member_payload = (
-        {**payload, "removed": True} if was_org and not is_org else payload
-    )
+    gone = {"removed": True} if was_org and not is_org else None
     from open_webui.models.organizations import Organizations
 
     try:
@@ -251,14 +262,38 @@ async def emit_chat_list(
         return
     for member in members:
         user_id = getattr(member, "user_id", None)
-        if user_id and user_id != chat.user_id:
-            await _emit_to_user(user_id, "chat:list", member_payload)
+        if user_id and user_id != chat.user_id and user_id not in shared:
+            await _emit_to_user(user_id, "chat:list", for_reader(user_id, gone))
 
 
-async def emit_chat_list_to_user(user_id: str, chat, *, pinned: bool) -> None:
-    """Pins are per user, so only that user's tabs hear the chat move."""
+async def publish_chat_shared(chat_id: str, unshared: list[str]) -> None:
+    """The chat's owner changed who it is shared with by name. It appears in
+    those people's lists, and leaves the lists and open tabs of ``unshared``."""
+    chat = await asyncio.to_thread(Chats.get_chat_by_id, chat_id)
+    if chat is None:
+        return
     row = await asyncio.to_thread(list_row, chat)
-    await _emit_to_user(user_id, "chat:list", {**row, "pinned": pinned})
+    await emit_chat_list(chat, row)
+    if chat.visibility == "organization":
+        # They still read it as members of the organization.
+        return
+    for user_id in unshared:
+        await _emit_to_user(user_id, "chat:list", {**row, "removed": True})
+        await recheck_watches(user_id)
+
+
+async def emit_chat_list_to_user(
+    user_id: str, chat, *, pinned: bool | None = None
+) -> None:
+    """Pins and filing by readers are per user, so only that user's tabs hear
+    the chat move. A reader's row carries their own folder, not the owner's."""
+    row = await asyncio.to_thread(list_row, chat)
+    if chat.user_id != user_id:
+        placements = await asyncio.to_thread(Chats.get_folder_placements, chat.id)
+        row["folder_id"] = placements.get(user_id)
+    if pinned is not None:
+        row["pinned"] = pinned
+    await _emit_to_user(user_id, "chat:list", row)
 
 
 async def emit_chat_updated(chat) -> None:

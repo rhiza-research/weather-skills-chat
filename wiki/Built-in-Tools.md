@@ -43,7 +43,7 @@ The scheduled task tools act as the user, so the model can change or delete only
 
 With `search_chats`, `find_in_chat`, and `read_chat` the model can look up what was said in the user's earlier chats, for example to reuse a result or continue past work.
 
-- The tools act as the user. `search_chats` covers the chats [[Chat Search]] covers: the user's own chats in the chat's organization and the chats shared with it, except archived ones. `find_in_chat` and `read_chat` work on any chat the user can open, and treat any other chat as if it did not exist.
+- The tools act as the user. `search_chats` covers the chats [[Chat Search]] covers: the user's own chats in the chat's organization and the chats shared with them there, except archived ones. `find_in_chat` and `read_chat` work on any chat the user can open, and treat any other chat as if it did not exist.
 - The chat the model is in is left out of `search_chats`.
 - What the model reads becomes part of the current chat's context. In a chat shared with an organization, the other members see what the model writes about it.
 - A scheduled task's run is not given these tools.
