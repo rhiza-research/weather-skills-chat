@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import unittest
 
-from open_webui.utils.skill_tools import READ_SKILL, RUN_SKILL, add_skill_tools, call_name
+from open_webui.utils.skill_tools import READ_SKILL, RUN_SKILL, add_skill_tools, call_name, usage
 from open_webui.utils.tool_parallel import execution_waves
 
 PARAMS = {
@@ -143,6 +143,19 @@ class SkillToolsTest(unittest.TestCase):
     def test_call_name_keeps_other_tools_names(self):
         self.assertEqual(call_name("display_image", {"skill": "x"}), "display_image")
         self.assertEqual(call_name("run_skill", {}), "run_skill")
+
+    def test_usage_lists_each_line_of_the_usage_block_only(self):
+        description = (
+            "Fetch a forecast.\n\nUsage / CLI flags (pass as argv list of strings):\n```bash\n"
+            "# Forecast\nuv run ${CLAUDE_SKILL_DIR}/scripts/fetch.py --date D -o OUT.zarr\n"
+            "uv run ${CLAUDE_SKILL_DIR}/scripts/fetch.py --probe-latest\n```\n\n### Example\n```bash\n"
+            "uv run ${CLAUDE_SKILL_DIR}/scripts/fetch.py --date 2026-12-01 -o x.zarr\n```"
+        )
+        self.assertEqual(
+            usage("dyn", _skill("dyn", description)),
+            " `dyn --date D -o OUT.zarr` `dyn --probe-latest`",
+        )
+        self.assertEqual(usage("imerg_fetch", _skill("imerg_fetch", "Fetch IMERG rainfall")), "")
 
 
 if __name__ == "__main__":

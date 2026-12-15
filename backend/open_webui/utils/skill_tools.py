@@ -8,11 +8,15 @@ of the conversation. Skills stay in the chat's tools for execution.
 
 import difflib
 import json
+import re
 import shlex
 from functools import partial
 
 READ_SKILL = "read_skill"
 RUN_SKILL = "run_skill"
+# The usage block the app copies from SKILL.md into a skill's description (utils/skills.py).
+USAGE_BLOCK = re.compile(r"Usage / CLI flags[^\n]*\n\s*```[^\n]*\n(.*?)```", re.DOTALL)
+USAGE_LINE = re.compile(r"uv run \$\{CLAUDE_SKILL_DIR\}/scripts/\S+\.py ?([^\n]*)")
 
 READ_SKILL_SPEC = {
     "name": READ_SKILL,
@@ -121,6 +125,13 @@ def add_skill_tools(tools_dict: dict, messages: list[dict] = ()) -> set[str]:
     tools_dict[READ_SKILL] = _builtin(read_skill, READ_SKILL_SPEC)
     tools_dict[RUN_SKILL] = _builtin(run_skill, run_spec)
     return skills
+
+
+def usage(name: str, tool: dict) -> str:
+    """Each way to run a skill, from its usage block, as `name <flags>`."""
+    block = USAGE_BLOCK.search((tool.get("spec") or {}).get("description") or "")
+    lines = USAGE_LINE.findall(block.group(1)) if block else []
+    return "".join(f" `{f'{name} {flags.strip()}'.strip()}`" for flags in lines)
 
 
 def call_name(name: str, params: dict) -> str:

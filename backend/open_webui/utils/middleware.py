@@ -82,7 +82,7 @@ from open_webui.utils.tool_parallel import (
     with_implicit_depends_on,
     with_path_depends_on,
 )
-from open_webui.utils.skill_tools import add_skill_tools, call_name
+from open_webui.utils.skill_tools import add_skill_tools, call_name, usage
 from open_webui.utils.plugin import load_function_module_by_id
 from open_webui.utils.filter import (
     get_sorted_filter_ids,
@@ -1472,7 +1472,7 @@ async def process_chat_payload(request, form_data, user, metadata, model):
                 if on_demand:
                     hints.append(
                         "Skills, run with `run_skill` after reading them with `read_skill`: "
-                        + ", ".join(sorted(f"`{k}` ({' '.join((tools_dict[k].get('description') or '').split())})" for k in on_demand))
+                        + ", ".join(sorted(f"`{k}` ({' '.join((tools_dict[k].get('description') or '').split())}){usage(k, tools_dict[k])}" for k in on_demand))
                         + "."
                     )
                 if tool_names:
