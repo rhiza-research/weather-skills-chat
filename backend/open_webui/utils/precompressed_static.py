@@ -34,12 +34,12 @@ _TEXT_TYPES = {
 }
 
 
-def accepts_brotli(header: str | None) -> bool:
+def _accepts(header: str | None, *values: str) -> bool:
 	if not header:
 		return False
 	for part in header.split(","):
 		bits = [piece.strip() for piece in part.split(";") if piece.strip()]
-		if not bits or bits[0].lower() != "br":
+		if not bits or bits[0].lower() not in values:
 			continue
 		quality = 1.0
 		for param in bits[1:]:
@@ -50,6 +50,14 @@ def accepts_brotli(header: str | None) -> bool:
 					quality = 0
 		return quality > 0
 	return False
+
+
+def accepts_brotli(header: str | None) -> bool:
+	return _accepts(header, "br")
+
+
+def accepts_avif(header: str | None) -> bool:
+	return _accepts(header, "image/avif")
 
 
 def immutable_cache_control(path: str) -> str | None:

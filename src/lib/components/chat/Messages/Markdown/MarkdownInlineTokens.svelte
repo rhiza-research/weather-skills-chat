@@ -134,7 +134,11 @@
 		{@const path = artifactPathForChat(token.href ?? '', ownChatId)}
 		{#if path}
 			<div class="group/image relative flex w-fit">
-				<Image src={getArtifactContentUrl(ownChatId, path)} alt={token.text} />
+				<Image
+					src={getArtifactContentUrl(ownChatId, path, true)}
+					fullSrc={getArtifactContentUrl(ownChatId, path)}
+					alt={token.text}
+				/>
 				<button
 					type="button"
 					class="absolute right-1.5 bottom-2.5 rounded-lg bg-black/60 p-1 text-white opacity-0 group-hover/image:opacity-100 focus-visible:opacity-100 hover:bg-black/80"

@@ -1,6 +1,7 @@
 import asyncio
 import contextlib
 import functools
+import hashlib
 import io
 import json
 import logging
@@ -11,6 +12,7 @@ import subprocess
 import tarfile
 import time
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from open_webui.env import ARTIFACTS_DIR
 from open_webui.utils.chat_timing import log_timing
@@ -1100,12 +1102,71 @@ def delete_sandbox(chat_id: str) -> bool:
     return not root.exists()
 
 
+# Images in the chat show an AVIF copy at most PREVIEW_WIDTH wide; full screen
+# and downloads use the original. Copies are made in the background, a few at a
+# time, and the original is served until one is ready.
+PREVIEW_SUFFIXES = IMAGE_SUFFIXES - {".gif", ".svg"}
+PREVIEW_WIDTH = 1280
+PREVIEW_MAX_PIXELS = 40_000_000
+PREVIEW_AVIF = {"quality": 85, "subsampling": "4:4:4", "max_threads": 2}
+_preview_pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="preview")
+_previews_pending: set[Path] = set()
+
+
+def _preview_dir() -> Path:
+    from open_webui.config import CACHE_DIR
+
+    return CACHE_DIR / "artifact-previews"
+
+
+def image_preview(source: Path, etag: str) -> Path | None:
+    """The AVIF copy of source, or None while it is made or when there is none."""
+    out = _preview_dir() / f"{hashlib.sha256(f'{source}|{etag}'.encode()).hexdigest()}.avif"
+    if out.is_file():
+        return out
+    if out not in _previews_pending:
+        _previews_pending.add(out)
+        _preview_pool.submit(_make_preview, source, out)
+    return None
+
+
+def _make_preview(source: Path, out: Path) -> None:
+    from PIL import Image
+    from open_webui.utils.task_image import shrink_image
+
+    try:
+        with Image.open(source) as image:
+            # 16-bit and float images, animations and very large images keep the original.
+            if (
+                image.mode not in ("RGB", "RGBA", "P", "L", "LA")
+                or getattr(image, "is_animated", False)
+                or image.width * image.height > PREVIEW_MAX_PIXELS
+            ):
+                return
+            # Only the width is capped, also when EXIF rotation swaps the sides.
+            box = (PREVIEW_WIDTH, max(image.size))
+            data = shrink_image(image, box, "AVIF", **PREVIEW_AVIF)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        tmp = out.with_name(f"{out.name}.{os.getpid()}.tmp")
+        tmp.write_bytes(data)
+        os.replace(tmp, out)
+    except Exception:
+        log.debug("no preview for %s", source, exc_info=True)
+    finally:
+        _previews_pending.discard(out)
+
+
 def empty_trash() -> int:
-    """Delete what has been in the trash for TRASH_DAYS; how many went."""
+    """Delete what has been in the trash, and image previews made, TRASH_DAYS ago;
+    how many trash folders went."""
+    cutoff = time.time() - TRASH_DAYS * 86400
+    for preview in _preview_dir().glob("*"):  # with any .tmp a failed write left
+        with contextlib.suppress(OSError):
+            if preview.stat().st_mtime <= cutoff:
+                preview.unlink()
     trash = ARTIFACTS_DIR.resolve() / TRASH_DIRNAME
     if not trash.is_dir():
         return 0
-    cutoff = time.time() - TRASH_DAYS * 86400
     deleted = 0
     for entry in trash.iterdir():
         # A move keeps mtime but sets ctime, so ctime is when it was deleted.

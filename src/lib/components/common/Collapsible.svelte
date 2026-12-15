@@ -49,6 +49,7 @@
 		getArtifactContentUrl,
 		getArtifactProvenance,
 		getArtifactViewUrl,
+		imageAccept,
 		isHtmlArtifact
 	} from '$lib/apis/artifacts';
 	import { chatId } from '$lib/stores';
@@ -279,8 +280,8 @@
 			}
 			if (requestKey !== displayImageLoadedKey) return;
 			try {
-				const res = await fetch(getArtifactContentUrl(cid, path), {
-					headers: { authorization: `Bearer ${localStorage.token}` }
+				const res = await fetch(getArtifactContentUrl(cid, path, true), {
+					headers: { authorization: `Bearer ${localStorage.token}`, accept: await imageAccept() }
 				});
 				if (!res.ok) continue;
 				const type = (res.headers.get('content-type') || '').split(';')[0].trim();
@@ -630,6 +631,7 @@
 					<Image
 						id={`${collapsibleId}-tool-calls-${attributes?.id}-display-image`}
 						src={displayImageSrc}
+						fullSrc={displayImagePath ? getArtifactContentUrl(cardChatId, displayImagePath) : ''}
 						alt={displayImagePath ?? 'Image'}
 					/>
 				{:else if typeof toolFiles === 'object' && Array.isArray(toolFiles)}

@@ -92,7 +92,11 @@ def get_share_artifact_size(share_id: str, path: str, user=Depends(_optional_use
 
 @router.get("/{share_id}/artifacts/content")
 def get_share_artifact_content(
-    share_id: str, path: str, request: Request, user=Depends(_optional_user)
+    share_id: str,
+    path: str,
+    request: Request,
+    user=Depends(_optional_user),
+    preview: bool = False,
 ):
     _require_live_share(share_id)
     try:
@@ -101,7 +105,9 @@ def get_share_artifact_content(
         target = None  # get_artifact_content answers 400.
     if target is not None and (is_zarr_store(target) or target.is_dir()):
         _require_sign_in_to_zip(user)
-    return artifacts.get_artifact_content(share_id, path, request, user=None)
+    return artifacts.get_artifact_content(
+        share_id, path, request, user=None, preview=preview
+    )
 
 
 @router.get("/{share_id}/artifacts/view/{path:path}")
