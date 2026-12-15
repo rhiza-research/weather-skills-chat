@@ -151,21 +151,16 @@
 		</div>
 		<div class="flex-1 min-h-0 w-full overflow-hidden">
 			<div bind:this={sceneElement} class="flex h-full w-full justify-center items-center">
-				{#if placeholder && !loaded}
-					<img
-						src={placeholder}
-						{alt}
-						class="max-h-full max-w-full object-contain select-none"
-						draggable="false"
-					/>
-				{/if}
+				<!-- The placeholder fills src's box as its background, so nothing jumps when src loads. -->
 				<img
 					{src}
 					{alt}
 					class="max-h-full max-w-full object-contain select-none"
-					class:hidden={placeholder && !loaded}
+					style:background-image={placeholder && !loaded ? `url("${placeholder}")` : null}
+					style:background-size="100% 100%"
 					draggable="false"
 					on:load={() => (loaded = true)}
+					on:error={() => placeholder && (src = placeholder)}
 				/>
 			</div>
 		</div>
