@@ -57,6 +57,7 @@
 	import {
 		GENERATION_HEARTBEAT_ACTION,
 		GENERATION_LOST_MESSAGE,
+		SEND_WITHOUT_SOCKET_MESSAGE,
 		clearSpinningToolCalls,
 		formatGenerationRequestError,
 		isReplyRunning
@@ -2266,6 +2267,10 @@
 	};
 
 	const sendPromptSocket = async (_history, model, responseMessageId, _chatId) => {
+		if (!$socket?.connected) {
+			// One toast per send, not per model.
+			toast.warning(SEND_WITHOUT_SOCKET_MESSAGE, { id: 'send-without-socket' });
+		}
 		if (_chatId && _chatId !== 'local') {
 			const bound = holdHistory(_chatId, history);
 			if (bound) history = bound;

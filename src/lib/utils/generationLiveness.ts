@@ -6,6 +6,9 @@ export const GENERATION_LOST_MESSAGE =
 
 export const SERVER_UNREACHABLE_MESSAGE = 'Failed to reach the server.';
 
+export const SEND_WITHOUT_SOCKET_MESSAGE =
+	'Not connected to the server. Your reply will appear when it finishes, not as it is written. Refresh the page to reconnect.';
+
 /** Detect browser/network failures when the backend is down or unreachable. */
 export const isServerUnreachableError = (error: unknown): boolean => {
 	const text =

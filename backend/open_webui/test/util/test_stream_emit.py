@@ -153,6 +153,24 @@ class StreamEmitTest(unittest.IsolatedAsyncioTestCase):
         done = [e["data"] for e in self.events if e.get("type") == "chat:completion" and e["data"].get("done")]
         self.assertIn("w299", done[-1]["content"])
 
+    async def test_a_turn_sent_without_a_socket_still_runs_and_finishes(self):
+        # A tab whose socket is down sends no session_id; the reply must still be read and saved.
+        del self.metadata["session_id"]
+        result = await mw.process_chat_response(
+            MagicMock(),
+            _text_stream(3),
+            {"model": "m", "messages": [], "tools": []},
+            self.user,
+            self.metadata,
+            {"id": "m"},
+            [],
+            {},
+            detach=False,
+        )
+        self.assertNotIsInstance(result, StreamingResponse)
+        done = [e["data"] for e in self.events if e.get("type") == "chat:completion" and e["data"].get("done")]
+        self.assertIn("w2", done[-1]["content"])
+
     async def test_without_a_limit_every_delta_is_sent(self):
         with patch.object(mw, "STREAM_EMIT_INTERVAL_S", 0):
             await self._run(_text_stream(50))
