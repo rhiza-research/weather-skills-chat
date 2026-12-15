@@ -525,7 +525,6 @@
 						{#each folders[folderId].items.chats as chat (chat.id)}
 							<ChatItem
 								id={chat.id}
-								automationId={chat.automation_id}
 								title={chat.title}
 								ownerName={chat.owner_name}
 								isMine={!chat.user_id || chat.user_id === $user?.id}

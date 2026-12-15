@@ -11,8 +11,7 @@
 		getAutomationRuns,
 		runAutomationById
 	} from '$lib/apis/automations';
-	import { getChatById } from '$lib/apis/chats';
-	import { canManageTask, taskFromChat } from '$lib/utils/scheduledTasks';
+	import { canManageTask } from '$lib/utils/scheduledTasks';
 	import { loadScheduledTasks } from '$lib/utils/scheduledTaskStore';
 	import TaskEditor from '$lib/components/scheduledTasks/TaskEditor.svelte';
 	import TaskImage from '$lib/components/scheduledTasks/TaskImage.svelte';
@@ -22,7 +21,6 @@
 	const i18n = getContext('i18n');
 
 	let task = null;
-	let prefill = null;
 	let runs = [];
 	let loaded = false;
 
@@ -36,15 +34,8 @@
 	const load = async (taskId: string) => {
 		loaded = false;
 		task = null;
-		prefill = null;
 		runs = [];
-		if (taskId === 'new') {
-			const from = $page.url.searchParams.get('from');
-			if (from) {
-				const chat = await getChatById(localStorage.token, from).catch(() => null);
-				if (chat) prefill = taskFromChat(from, chat);
-			}
-		} else {
+		if (taskId !== 'new') {
 			task = await getAutomationById(localStorage.token, taskId).catch((error) => {
 				toast.error(`${error}`);
 				return null;
@@ -184,7 +175,6 @@
 			{#key task?.id ?? 'new'}
 				<TaskEditor
 					{task}
-					{prefill}
 					{isPersonal}
 					{canManage}
 					onSaved={(saved) => {

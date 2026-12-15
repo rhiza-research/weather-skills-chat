@@ -32,7 +32,6 @@
 	export let isMine = true;
 	export let visibility = 'private';
 	export let isPersonal = false;
-	export let automationId: string | null = null;
 
 	export let selected = false;
 	// Shown in a Pinned list: dragging it elsewhere unpins it.
@@ -324,7 +323,6 @@
 					{isMine}
 					{visibility}
 					{isPersonal}
-					schedulable={!automationId}
 					renameHandler={startRename}
 					onClose={() => {
 						dispatch('unselect');

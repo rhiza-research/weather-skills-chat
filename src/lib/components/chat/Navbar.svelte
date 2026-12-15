@@ -120,7 +120,6 @@
 							isMine={!chat.user_id || chat.user_id === $user?.id}
 							visibility={chat.visibility}
 							isPersonal={!chat.organization_id || chat.organization_id === $user?.id}
-							schedulable={!chat.automation_id}
 							pinnable={false}
 							align="end"
 							renameHandler={() => {

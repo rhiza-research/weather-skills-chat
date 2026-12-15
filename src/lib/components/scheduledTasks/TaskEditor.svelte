@@ -31,13 +31,11 @@
 
 	/** The task to edit, or null for a new one. */
 	export let task = null;
-	/** Starting values for a new task, e.g. from a chat. */
-	export let prefill = null;
 	export let isPersonal = true;
 	export let canManage = true;
 	export let onSaved: (task) => void = () => {};
 
-	let form = fromTask(task ?? prefill);
+	let form = fromTask(task);
 	/** The files a run may read when Read files is off, as typed: names or wildcard patterns. */
 	let readPatterns = patternsText(form);
 	let selectedToolIds: string[] = [];

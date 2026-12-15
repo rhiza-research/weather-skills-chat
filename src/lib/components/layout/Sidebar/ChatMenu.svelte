@@ -58,8 +58,6 @@
 	export let isMine = true;
 	export let visibility = 'private';
 	export let isPersonal = false;
-	// A scheduled-task run's chat is not scheduled again.
-	export let schedulable = true;
 
 	let show = false;
 	$: saved = !!chatId && chatId !== 'local';
@@ -378,17 +376,6 @@
 				</DropdownMenu.Item>
 			{/if}
 
-			{#if schedulable}
-				<DropdownMenu.Item
-					class="menu-item"
-					on:click={() => {
-						goto(`/scheduled-tasks/new?from=${chatId}`);
-					}}
-				>
-					<DocumentDuplicate strokeWidth="2" />
-					<div class="flex items-center">{$i18n.t('Schedule this chat…')}</div>
-				</DropdownMenu.Item>
-			{/if}
 			{/if}
 
 			<DropdownMenu.Sub>

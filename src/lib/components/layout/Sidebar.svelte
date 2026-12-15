@@ -927,7 +927,6 @@
 										pinned
 										className=""
 										id={chat.id}
-										automationId={chat.automation_id}
 										title={chat.title}
 										ownerName={chat.owner_name}
 										isMine={chat.user_id === $user?.id}
@@ -1003,7 +1002,6 @@
 										<ChatItem
 											className=""
 											id={chat.id}
-											automationId={chat.automation_id}
 											title={chat.title}
 											ownerName={chat.owner_name}
 											isMine={chat.user_id === $user?.id}
@@ -1117,7 +1115,6 @@
 												pinned
 												className=""
 												id={chat.id}
-												automationId={chat.automation_id}
 												title={chat.title}
 												ownerName={chat.owner_name}
 												isMine={chat.user_id === $user?.id}
@@ -1169,7 +1166,6 @@
 												<ChatItem
 													className=""
 													id={chat.id}
-													automationId={chat.automation_id}
 													title={chat.title}
 													ownerName={chat.owner_name}
 													isMine={chat.user_id === $user?.id}
