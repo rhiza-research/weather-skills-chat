@@ -50,7 +50,7 @@ Deleting a chat in a workspace leaves the workspace's files. Cloning one, making
 
 ## Scheduled tasks in a workspace
 
-A scheduled task's page has a **Workspace** field listing the workspaces the user can write to, in the organization. Every run of the task then starts in that workspace, as a chat does, with the same note to the model. Scheduling a chat that is in a workspace, from its menu or by asking the model, puts the new task in the same workspace when the user can write to it.
+A scheduled task's page has a **Workspace** field listing the workspaces the user can write to, in the organization. Every run of the task then starts in that workspace, as a chat does, with the same note to the model. Asking the model to schedule a chat that is in a workspace puts the new task in the same workspace when the user can write to it.
 
 A run by someone who cannot write to the workspace works on a copy of the workspace's files in that person's chat. This happens when a task shared with the organization uses a workspace that is not shared with everyone for writing and another member starts it with Run now, and when the task's owner has lost write access to the workspace. The model is told the files are a copy and that changes do not reach the workspace. See [[Scheduled Tasks]].
 
