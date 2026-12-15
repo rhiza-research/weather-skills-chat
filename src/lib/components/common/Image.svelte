@@ -6,6 +6,13 @@
 	export let alt = '';
 	// What full screen shows and downloads, when src is a smaller copy.
 	export let fullSrc = '';
+	// With a known size the image keeps its box until it loads, so it can load as it comes into view.
+	export let width: number | undefined = undefined;
+	export let height: number | undefined = undefined;
+	// One already loaded in this tab shows at once; one that loads fades in over its box.
+	let image: HTMLImageElement;
+	let loaded = false;
+	$: if (image?.complete) loaded = true;
 
 	export let className = ' w-full outline-hidden focus:outline-hidden';
 	export let imageClassName = 'rounded-lg';
@@ -22,7 +29,8 @@
 </script>
 
 <button
-	class={className}
+	class="{className} rounded-lg transition-[background-color] delay-200"
+	class:bg-surface={width && !loaded}
 	on:click={(e) => {
 		// A pointer click keeps no focus, so closing the viewer with Escape shows no ring.
 		if (e.detail) e.currentTarget.blur();
@@ -30,7 +38,19 @@
 	}}
 	type="button"
 >
-	<img src={_src} {alt} class={imageClassName} draggable="false" data-cy="image" />
+	<img
+		bind:this={image}
+		src={_src}
+		{alt}
+		{width}
+		{height}
+		loading={width ? 'lazy' : undefined}
+		class="{imageClassName} transition-opacity duration-200"
+		class:opacity-0={width && !loaded}
+		on:load={() => (loaded = true)}
+		draggable="false"
+		data-cy="image"
+	/>
 </button>
 
 {#if ImagePreview}

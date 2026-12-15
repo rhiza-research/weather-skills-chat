@@ -675,6 +675,21 @@ def _provenance_names(path: str, kind: str, signature: tuple | None) -> tuple | 
     )
 
 
+@functools.lru_cache(maxsize=500_000)
+def _image_size(path: str, signature: tuple) -> tuple[int, int] | None:
+    """(width, height) of an image shown upright, or None. signature only keys the cache."""
+    from PIL import Image
+
+    try:
+        with Image.open(path) as image:
+            width, height = image.size
+            # EXIF orientations 5 to 8 turn the image a quarter.
+            turned = image.getexif().get(0x0112, 1) > 4
+    except Exception:
+        return None
+    return (height, width) if turned else (width, height)
+
+
 def _history_signature(path: Path, kind: str, stat) -> tuple | None:
     """(mtime, size) of the file holding the history, to key _provenance_names."""
     history = stat
@@ -725,8 +740,9 @@ def list_artifacts(
     depth: how many folder levels to list below path, or below the root
     (1 = direct contents). Folders at the limit are listed with ``truncated``
     set. None lists every level.
-    provenance: read provenance from images, HTML pages and Zarr stores. Each
-    read opens the file, so turning it off makes large listings much cheaper.
+    provenance: read provenance from images, HTML pages and Zarr stores, and the
+    size of images. Each read opens the file, so turning it off makes large
+    listings much cheaper.
     provenance_depth: read provenance only this many folder levels below path,
     or below the root, counted like depth. Deeper entries are listed without
     it; artifact_provenance reads one on request. None reads every level,
@@ -785,6 +801,10 @@ def list_artifacts(
                 # Names only: full steps grow with every step and the list is
                 # pushed to every watching tab. artifact_provenance reads them.
                 item["provenance"], item["provenance_branches"] = names
+            if provenance and kind == "image" and stat:
+                size = _image_size(str(path), (stat.st_mtime_ns, stat.st_size))
+                if size:
+                    item["width"], item["height"] = size
             # Walk directories, but do not descend into zarr stores.
             descend = path.is_dir() and kind != "zarr"
             if descend and depth is not None and level >= depth:

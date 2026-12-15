@@ -16,6 +16,7 @@
 	} from '$lib/apis/artifacts';
 	import { helpEmailAddress } from '$lib/constants';
 	import {
+		chatArtifactLists,
 		chatId,
 		config,
 		feedbackDraft,
@@ -133,11 +134,14 @@
 	{:else if token.type === 'image'}
 		{@const path = artifactPathForChat(token.href ?? '', ownChatId)}
 		{#if path}
+			{@const file = $chatArtifactLists[ownChatId]?.find((entry) => entry.path === path)}
 			<div class="group/image relative flex w-fit">
 				<Image
 					src={getArtifactContentUrl(ownChatId, path, true)}
 					fullSrc={getArtifactContentUrl(ownChatId, path)}
 					alt={token.text}
+					width={file?.width}
+					height={file?.height}
 				/>
 				<button
 					type="button"

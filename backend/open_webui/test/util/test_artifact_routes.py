@@ -306,6 +306,16 @@ class ArtifactRoutesTest(unittest.TestCase):
         _make_preview(photo, out)
         self.assertEqual(Image.open(out).size, (200, 400))
 
+    def test_the_listing_gives_images_their_upright_size(self):
+        from PIL import Image
+
+        exif = Image.Exif()
+        exif[0x0112] = 6  # stored sideways
+        Image.new("RGB", (400, 200)).save(self.artifacts / CHAT / "photo.jpg", exif=exif.tobytes())
+        items = {i["path"]: i for i in list_artifacts(CHAT)}
+        self.assertEqual((items["photo.jpg"]["width"], items["photo.jpg"]["height"]), (200, 400))
+        self.assertNotIn("width", items["plots/map.png"])  # not a readable image
+
     def test_a_rewritten_file_gets_a_new_etag(self):
         import os
 
