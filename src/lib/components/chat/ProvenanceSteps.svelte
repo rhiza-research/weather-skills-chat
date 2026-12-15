@@ -32,6 +32,9 @@
 		if (!input) return [];
 		return Array.isArray(input) ? input : [input];
 	};
+
+	// Flat history: step id -> its position, so an input can name the step that made it.
+	$: position = new Map(steps.map((s, i) => [s?.id, i]));
 </script>
 
 {#each steps as step, stepIdx}
@@ -74,8 +77,12 @@
 					</div>
 					<ul class="space-y-1">
 						{#each inputList(step.input) as inp}
+							{@const at = typeof inp?.node === 'string' ? position.get(inp.node) : undefined}
 							<li class="text-xs body">
 								<span class="font-mono break-all">{inp?.basename || '—'}</span>
+								{#if at !== undefined}
+									<span class="muted">← {at + 1}. {steps[at].skill}</span>
+								{/if}
 								{#if inp?.history?.length}
 									<div class="mt-0.5 pl-2 border-l border-line-strong">
 										<ProvenanceTree

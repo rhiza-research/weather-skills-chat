@@ -405,13 +405,30 @@ def sanitize_output_artifact_bytes(path_name: str, data: bytes) -> bytes:
     return _strip_provenance_from_zarr_json(path_name, data)
 
 
+def _main_line(steps: list[dict]) -> list[dict]:
+    """A flat history's steps from its last one back along each first input's node,
+    returned oldest first. A flat history lists every step it joined, too many for crumbs."""
+    by_id = {s["id"]: s for s in steps if isinstance(s.get("id"), str)}
+    line, step = [], steps[-1]
+    for _ in steps:  # bounds a node loop in a malformed file
+        line.append(step)
+        inp = step.get("input")
+        first = inp[0] if isinstance(inp, list) and inp else inp
+        node = first.get("node") if isinstance(first, dict) else None
+        step = by_id.get(node) if isinstance(node, str) else None
+        if step is None:
+            break
+    return line[::-1]
+
+
 def _skill_names_from_chain(chain) -> list[str]:
     names: list[str] = []
     if not isinstance(chain, list):
         return names
-    for entry in chain:
-        if not isinstance(entry, dict):
-            continue
+    entries = [entry for entry in chain if isinstance(entry, dict)]
+    if entries and "id" in entries[-1]:
+        entries = _main_line(entries)
+    for entry in entries:
         skill = entry.get("skill")
         if isinstance(skill, str) and skill.strip():
             names.append(skill.strip())
@@ -419,7 +436,8 @@ def _skill_names_from_chain(chain) -> list[str]:
 
 
 def _serialize_input_ref(inp) -> dict | list | None:
-    """Shrink input refs for the UI: basename + optional nested history."""
+    """Shrink input refs for the UI: basename, plus the node that made it (flat
+    history) or its own history (nested)."""
     if inp is None:
         return None
     if isinstance(inp, list):
@@ -434,6 +452,8 @@ def _serialize_input_ref(inp) -> dict | list | None:
         out["basename"] = Path(str(inp["path"])).name
     if "hash" in inp and inp["hash"] is not None:
         out["hash"] = inp["hash"]
+    if isinstance(inp.get("node"), str):
+        out["node"] = inp["node"]
     nested = inp.get("history")
     if isinstance(nested, list) and nested:
         out["history"] = _serialize_chain_steps(nested)
@@ -451,6 +471,8 @@ def _serialize_chain_steps(chain) -> list[dict]:
         if not isinstance(skill, str) or not skill.strip():
             continue
         step: dict = {"skill": skill.strip()}
+        if isinstance(entry.get("id"), str):
+            step["id"] = entry["id"]
         version = entry.get("version")
         if isinstance(version, str) and version:
             step["version"] = version
