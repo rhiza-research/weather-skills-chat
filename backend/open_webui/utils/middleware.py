@@ -1893,14 +1893,8 @@ async def process_chat_response(
 
     event_emitter = None
     event_caller = None
-    if (
-        "session_id" in metadata
-        and metadata["session_id"]
-        and "chat_id" in metadata
-        and metadata["chat_id"]
-        and "message_id" in metadata
-        and metadata["message_id"]
-    ):
+    # No session_id when the tab's socket is down: the reply must still run and be saved.
+    if metadata.get("chat_id") and metadata.get("message_id"):
         event_emitter = get_event_emitter(metadata)
         event_caller = get_event_call(metadata)
 
