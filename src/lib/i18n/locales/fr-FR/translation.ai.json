@@ -606,11 +606,6 @@
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-11-24T20:50:29Z"
 		},
-		"Chat Overview": {
-			"ai_generated": true,
-			"model": "claude-opus-5-5",
-			"translated_at": "2026-11-24T20:57:27Z"
-		},
 		"Chat Permissions": {
 			"ai_generated": true,
 			"model": "claude-opus-5-5",
@@ -2511,11 +2506,6 @@
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-11-24T20:50:29Z"
 		},
-		"Open artifacts": {
-			"ai_generated": true,
-			"model": "claude-opus-5-5",
-			"translated_at": "2026-11-24T20:50:29Z"
-		},
 		"Open in email app": {
 			"ai_generated": true,
 			"model": "claude-opus-5-5",
@@ -3012,11 +3002,6 @@
 			"translated_at": "2026-11-24T20:50:29Z"
 		},
 		"Schedule": {
-			"ai_generated": true,
-			"model": "claude-opus-5-5",
-			"translated_at": "2026-11-24T20:50:29Z"
-		},
-		"Schedule this chat…": {
 			"ai_generated": true,
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-11-24T20:50:29Z"
@@ -4337,11 +4322,6 @@
 			"translated_at": "2026-12-01T23:37:18Z"
 		},
 		"Ask for weather and climate analysis in plain language. The AI picks from weather skills, analysis steps built and reviewed by experts, and every file keeps a record of how it was made. You can skip this tour and open it again from the ? menu.": {
-			"ai_generated": true,
-			"model": "claude-opus-5-5",
-			"translated_at": "2026-12-01T23:37:18Z"
-		},
-		"Chats you start are private until you share them. Use a chat's ... menu to pin, tag, clone, archive or schedule it, or to share it with your organization or by link. Anyone you share with sees everything in the chat.": {
 			"ai_generated": true,
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-12-01T23:37:18Z"

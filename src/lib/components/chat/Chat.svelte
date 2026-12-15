@@ -29,7 +29,6 @@
 		showCallOverlay,
 		temporaryChatEnabled,
 		mobile,
-		showOverview,
 		chatTitle,
 		showArtifacts,
 		artifactCopy,
@@ -137,7 +136,6 @@
 	import Placeholder from './Placeholder.svelte';
 	import NotificationToast from '../NotificationToast.svelte';
 	import Spinner from '../common/Spinner.svelte';
-	import DocumentChartBar from '../icons/DocumentChartBar.svelte';
 
 	export let chatIdProp = '';
 
@@ -342,7 +340,6 @@
 		if (!stored || stored < 20 || stored > 45) {
 			localStorage.chatControlsSize = '30';
 		}
-		await showOverview.set(false);
 		await showCallOverlay.set(false);
 		if (!stillHere()) return;
 		await showArtifacts.set(true);
@@ -434,7 +431,6 @@
 		loading = true;
 		stopRequested = false;
 		chatId.set(id);
-		showOverview.set(false);
 		showCallOverlay.set(false);
 
 		queuedSends = readQueuedSends(id);
@@ -743,8 +739,7 @@
 		stopControlsWatch = showControls.subscribe(async (value) => {
 			await tick();
 			if (!chatAlive || get(showControls) !== value) return;
-			const panelShown =
-				get(showArtifacts) || get(showOverview) || get(showCallOverlay);
+			const panelShown = get(showArtifacts) || get(showCallOverlay);
 			if (controlPane && controlPaneComponent && !$mobile) {
 				try {
 					if (value && panelShown) {
@@ -763,7 +758,6 @@
 			if (!value && !get(showControls)) {
 				if (!chatAlive || leftNewChatScreen()) return;
 				showCallOverlay.set(false);
-				showOverview.set(false);
 				showArtifacts.set(false);
 			}
 		});
@@ -986,7 +980,6 @@
 		}
 
 		await showCallOverlay.set(false);
-		await showOverview.set(false);
 		if (!chatAlive || leftNewChatScreen()) return;
 
 		if ($page.url.pathname.includes('/c/')) {
@@ -2961,6 +2954,7 @@
 						user_id: chat?.user_id,
 						organization_id: chat?.organization_id,
 						visibility: chat?.visibility,
+						automation_id: chat?.automation_id,
 						chat: {
 							title: $chatTitle,
 							models: selectedModels,
@@ -3090,14 +3084,9 @@
 
 						<div class=" pb-4">
 							{#if !chatWritable}
-								<!-- In the composer's place, in its box. -->
-								<div
-									class="mx-auto w-full px-2.5 {($settings?.widescreenMode ?? null)
-										? 'max-w-full'
-										: 'max-w-[58rem]'}"
-								>
+								<div class="mx-auto w-full max-w-[58rem] px-2.5 mb-2">
 									<div
-										class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-3xl border border-line shadow-lg bg-white/90 dark:bg-gray-400/5 px-4 py-2.5 text-sm text-body"
+										class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-lg border border-line-strong bg-gray-50 dark:bg-gray-900 px-2.5 py-1.5 text-xs text-body"
 									>
 										<div class="min-w-0 flex-1 leading-snug">
 											{$i18n.t('Owned by')}
@@ -3105,7 +3094,7 @@
 											{$i18n.t('Clone to continue.')}
 										</div>
 										<button
-											class="btn-primary rounded-full shrink-0 flex items-center gap-1 px-3 py-1 text-sm disabled:opacity-70"
+											class="btn-primary rounded-lg shrink-0 flex items-center gap-1 px-2 py-0.5 text-xs disabled:opacity-70"
 											disabled={cloning}
 											aria-busy={cloning}
 											on:click={async () => {
@@ -3229,32 +3218,13 @@
 
 			<ChatControls
 				bind:this={controlPaneComponent}
-				bind:history
 				bind:files
 				bind:pane={controlPane}
 				chatId={$chatId}
 				modelId={selectedModelIds?.at(0) ?? null}
 				{submitPrompt}
 				{stopResponse}
-				{showMessage}
 				{eventTarget}
 			/>
 		</PaneGroup>
-
-		{#if !loading && $chatId && $chatId !== 'local' && !($showControls && $showArtifacts)}
-			<button
-				type="button"
-				class="hidden md:flex absolute right-0 top-1/2 -translate-y-1/2 z-40 flex-col items-center gap-1 rounded-l-xl border border-r-0 border-line-strong bg-white dark:bg-gray-800 px-1.5 py-3 shadow-md text-strong hover:bg-gray-50"
-				on:click={() => openArtifactsPanel()}
-				aria-label={$i18n.t('Open artifacts')}
-			>
-				<DocumentChartBar className="size-4" />
-				<span
-					class="text-xs font-semibold tracking-wide"
-					style="writing-mode: vertical-rl; text-orientation: mixed;"
-				>
-					{$i18n.t('Artifacts')}
-				</span>
-			</button>
-		{/if}
 </div>

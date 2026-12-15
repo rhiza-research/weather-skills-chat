@@ -249,7 +249,6 @@
 						{#each runs[task.id] as run (run.id)}
 							<ChatItem
 								id={run.chat_id}
-								automationId={task.id}
 								title={runTitle(run)}
 								isMine={run.chat_user_id === $user?.id}
 								visibility={run.chat_visibility ?? 'private'}

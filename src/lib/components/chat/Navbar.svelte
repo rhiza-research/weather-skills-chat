@@ -1,6 +1,6 @@
 <script lang="ts">
 	import EllipsisHorizontal from '$lib/components/icons/EllipsisHorizontal.svelte';
-	import { getContext, type ComponentType } from 'svelte';
+	import { getContext } from 'svelte';
 	import { toast } from 'svelte-sonner';
 
 	import {
@@ -9,12 +9,12 @@
 		chatId,
 		config,
 		mobile,
+		renamingChatId,
 		settings,
 		showArchivedChats,
 		showArtifacts,
 		showCallOverlay,
 		showControls,
-		showOverview,
 		showSidebar,
 		temporaryChatEnabled,
 		user
@@ -25,7 +25,7 @@
 
 	import ModelSelector from '../chat/ModelSelector.svelte';
 	import Tooltip from '../common/Tooltip.svelte';
-	import Menu from '$lib/components/layout/Navbar/Menu.svelte';
+	import ChatMenu from '$lib/components/layout/Sidebar/ChatMenu.svelte';
 	import UserMenu from '$lib/components/layout/Sidebar/UserMenu.svelte';
 	import MenuLines from '../icons/MenuLines.svelte';
 	import DocumentChartBar from '../icons/DocumentChartBar.svelte';
@@ -49,21 +49,6 @@
 	export let selectedModels;
 	export let showModelSelector = true;
 
-	let showDownloadChatModal = false;
-	let showShareChatModal = false;
-	let showCloneToOrgModal = false;
-	// Each modal loads when first opened and stays mounted, so it can animate closed.
-	let ShareChatModal: ComponentType | null = null;
-	let CloneToOrganizationModal: ComponentType | null = null;
-	$: if (showShareChatModal && !ShareChatModal) {
-		import('$lib/components/chat/ShareChatModal.svelte').then((m) => (ShareChatModal = m.default));
-	}
-	$: if (showCloneToOrgModal && !CloneToOrganizationModal) {
-		import('$lib/components/chat/CloneToOrganizationModal.svelte').then(
-			(m) => (CloneToOrganizationModal = m.default)
-		);
-	}
-
 	$: artifactsPanelOpen = $showControls && $showArtifacts;
 
 	const toggleArtifactsPanel = async () => {
@@ -76,24 +61,11 @@
 		if (!stored || stored < 20 || stored > 45) {
 			localStorage.chatControlsSize = '30';
 		}
-		await showOverview.set(false);
 		await showCallOverlay.set(false);
 		await showArtifacts.set(true);
 		await showControls.set(true);
 	};
 </script>
-
-{#if ShareChatModal}
-	<svelte:component this={ShareChatModal} bind:show={showShareChatModal} chatId={$chatId} />
-{/if}
-{#if CloneToOrganizationModal}
-	<svelte:component
-		this={CloneToOrganizationModal}
-		bind:show={showCloneToOrgModal}
-		chatId={$chatId}
-		title={chat?.chat?.title ?? ''}
-	/>
-{/if}
 
 <nav class="sticky top-0 z-30 w-full py-1.5 -mb-8 flex flex-col items-center drag-region">
 	<div class="flex items-center w-full px-1.5">
@@ -110,7 +82,7 @@
 				>
 					<button
 						id="sidebar-toggle-button"
-						class="cursor-pointer px-2 py-2 flex rounded-xl hover:bg-tint transition"
+						class="btn-ghost"
 						on:click={() => {
 							showSidebar.set(!$showSidebar);
 						}}
@@ -141,22 +113,23 @@
 					</div>
 					<!-- <div class="md:hidden flex self-center w-[1px] h-5 mx-2 bg-gray-300 dark:bg-gray-700" /> -->
 					{#if shareEnabled && chat && (chat.id || $temporaryChatEnabled)}
-						<Menu
+						<ChatMenu
+							chatId={chat.id}
+							title={chat.chat.title}
 							{chat}
-							{shareEnabled}
-							{onVisibilityChange}
-							shareHandler={() => {
-								showShareChatModal = true;
+							isMine={!chat.user_id || chat.user_id === $user?.id}
+							visibility={chat.visibility}
+							isPersonal={!chat.organization_id || chat.organization_id === $user?.id}
+							pinnable={false}
+							align="end"
+							renameHandler={() => {
+								showSidebar.set(true);
+								renamingChatId.set(chat.id);
 							}}
-							cloneToOrgHandler={() => {
-								showCloneToOrgModal = true;
-							}}
-							downloadHandler={() => {
-								showDownloadChatModal = !showDownloadChatModal;
-							}}
+							on:change={(e) => e.detail?.visibility && onVisibilityChange(e.detail.visibility)}
 						>
 							<button
-								class="flex cursor-pointer px-2 py-2 rounded-xl hover:bg-tint transition"
+								class="btn-ghost"
 								id="chat-context-menu-button"
 								aria-label={$i18n.t('Chat Menu')}
 							>
@@ -164,14 +137,12 @@
 									<EllipsisHorizontal className="size-5" />
 								</div>
 							</button>
-						</Menu>
+						</ChatMenu>
 					{/if}
 
 					<Tooltip content={artifactsPanelOpen ? $i18n.t('Hide artifacts') : $i18n.t('Show artifacts')}>
 						<button
-							class="btn-ghost {artifactsPanelOpen
-							? ''
-							: 'border border-line-strong bg-panel px-2.5 py-1.5 font-medium text-strong shadow-lg hover:bg-tint'}"
+							class="btn-ghost {artifactsPanelOpen ? 'bg-tint' : ''}"
 							on:click={toggleArtifactsPanel}
 							aria-label={$i18n.t('Artifacts')}
 							aria-pressed={artifactsPanelOpen}
@@ -187,9 +158,7 @@
 					<Tooltip content={$i18n.t('New Chat')}>
 						<button
 							id="new-chat-button"
-							class=" flex {$showSidebar
-								? 'md:hidden'
-								: ''} cursor-pointer px-2 py-2 rounded-xl text-gray-600 dark:text-gray-400 hover:bg-tint transition"
+							class="btn-ghost {$showSidebar ? 'md:hidden' : ''}"
 							on:click={() => {
 								initNewChat();
 							}}

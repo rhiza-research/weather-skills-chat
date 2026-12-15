@@ -1,6 +1,6 @@
 # Scheduled Tasks
 
-A scheduled task sends the same prompt as a new chat on a schedule, for example a weekly rainfall summary every Monday morning. Users manage scheduled tasks on the Scheduled tasks page, opened from the sidebar. A user can also schedule a chat from its menu with **Schedule this chat**, except a chat that a run made, which starts a new task with the chat's title, its requests as the prompt, its model, and its selected tools and features. In a chat, the model can also turn the current chat into a scheduled task, and list, change, or delete scheduled tasks, with the scheduled task tools on [[Built-in Tools]].
+A scheduled task sends the same prompt as a new chat on a schedule, for example a weekly rainfall summary every Monday morning. Users manage scheduled tasks on the Scheduled tasks page, opened from the sidebar. In a chat, the model can also turn the current chat into a scheduled task, and list, change, or delete scheduled tasks, with the scheduled task tools on [[Built-in Tools]].
 
 ## What a scheduled task holds
 

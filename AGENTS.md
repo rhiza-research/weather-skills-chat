@@ -42,6 +42,10 @@ Every PR that adds or changes UI text updates the locale files in the same PR:
 - Keys are sorted case-insensitively. Insert lines in place instead of re-serializing a file, since re-serializing rewrites some of them.
 - Do not run `npm run i18n:parse`. It rewrites every locale file.
 
+## UI styling
+
+Buttons, dropdown menus and form fields use the shared classes in `src/app.css`: `btn-primary`, `btn-secondary`, `btn-ghost`, `btn-tonal`, `menu-panel`, `menu-item`, `field`, `field-outline` and `field-select`. Add width or layout utilities next to a class, such as `menu-panel max-w-[180px]`. Do not hand-write their colors, padding, radius, hover or shadow. When a new pattern repeats, add a class there.
+
 ## Local development stack
 
 `scripts/preview.sh` builds a local stack from the current checkout, with staging's settings, models, skill packs, and sample chats. Each branch or worktree gets its own stack, so several can run side by side. It needs `gcloud` signed in with access to secrets in GCP project `sheerwater`, Tailscale connected, and Docker running.

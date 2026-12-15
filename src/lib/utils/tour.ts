@@ -140,7 +140,7 @@ export const startTour = async (t: (key: string, opts?: object) => string) => {
 			'[data-tour="chats"]',
 			t('Your chats'),
 			t(
-				"Chats you start are private until you share them. Use a chat's ... menu to pin, tag, clone, archive or schedule it, or to share it with your organization or by link. Anyone you share with sees everything in the chat."
+				"Chats you start are private until you share them. Use a chat's ... menu to pin, tag, clone or archive it, or to share it with your organization or by link. Anyone you share with sees everything in the chat."
 			),
 			'right'
 		],

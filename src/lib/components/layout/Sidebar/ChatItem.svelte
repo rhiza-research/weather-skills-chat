@@ -1,31 +1,23 @@
 <script lang="ts">
 	import EllipsisHorizontalSolid from '$lib/components/icons/EllipsisHorizontalSolid.svelte';
 	import { toast } from 'svelte-sonner';
-	import { goto } from '$app/navigation';
-	import {
-		onMount,
-		getContext,
-		createEventDispatcher,
-		tick,
-		onDestroy,
-		type ComponentType
-	} from 'svelte';
+	import { onMount, getContext, createEventDispatcher, tick, onDestroy } from 'svelte';
 	const i18n = getContext('i18n');
 
 	const dispatch = createEventDispatcher();
 
-	import {
-		archiveChatById,
-		cloneChatById,
-		deleteChatById,
-		getAllTags,
-		updateChatById
-	} from '$lib/apis/chats';
+	import { updateChatById } from '$lib/apis/chats';
 	import { putChatListRow } from '$lib/chat/listRow';
-	import { chatId, chatTitle as _chatTitle, dropTarget, mobile, showSidebar, tags } from '$lib/stores';
+	import {
+		chatId,
+		chatTitle as _chatTitle,
+		dropTarget,
+		mobile,
+		renamingChatId,
+		showSidebar
+	} from '$lib/stores';
 
 	import ChatMenu from './ChatMenu.svelte';
-	import DeleteConfirmDialog from '$lib/components/common/ConfirmDialog.svelte';
 	import Tooltip from '$lib/components/common/Tooltip.svelte';
 	import DragGhost from '$lib/components/common/DragGhost.svelte';
 	import Check from '$lib/components/icons/Check.svelte';
@@ -40,7 +32,6 @@
 	export let isMine = true;
 	export let visibility = 'private';
 	export let isPersonal = false;
-	export let automationId: string | null = null;
 
 	export let selected = false;
 	// Shown in a Pinned list: dragging it elsewhere unpins it.
@@ -70,51 +61,20 @@
 		}
 	};
 
-	const cloneChatHandler = async (id) => {
-		const res = await cloneChatById(
-			localStorage.token,
-			id,
-			$i18n.t('Clone of {{TITLE}}', {
-				TITLE: title
-			})
-		).catch((error) => {
-			toast.error(`${error}`);
-			return null;
-		});
+	const startRename = async () => {
+		chatTitle = title;
+		confirmEdit = true;
 
-		if (res) {
-			putChatListRow(res);
-			goto(`/c/${res.id}`);
-			dispatch('change');
+		await tick();
+		const input = document.getElementById(`chat-title-input-${id}`);
+		if (input) {
+			input.focus();
 		}
 	};
-
-	const deleteChatHandler = async (id) => {
-		const res = await deleteChatById(localStorage.token, id).catch((error) => {
-			toast.error(`${error}`);
-			return null;
-		});
-
-		if (res) {
-			putChatListRow({ id, removed: true });
-			// The server drops tags no other chat has.
-			tags.set(await getAllTags(localStorage.token));
-			if ($chatId === id) {
-				// Before leaving, or the new chat skips its model and tools.
-				await chatId.set('');
-				await goto('/');
-				await tick();
-			}
-
-			dispatch('change');
-		}
-	};
-
-	const archiveChatHandler = async (id) => {
-		putChatListRow(await archiveChatById(localStorage.token, id));
-		tags.set(await getAllTags(localStorage.token));
-		dispatch('change');
-	};
+	$: if ($renamingChatId === id) {
+		renamingChatId.set(null);
+		startRename();
+	}
 
 	const focusEdit = async (node: HTMLInputElement) => {
 		node.focus();
@@ -182,20 +142,7 @@
 		}
 	});
 
-	let showDeleteConfirm = false;
-	let showShareChatModal = false;
-	let showCloneToOrgModal = false;
-	// Each modal loads when first opened and stays mounted, so it can animate closed.
-	let ShareChatModal: ComponentType | null = null;
-	let CloneToOrganizationModal: ComponentType | null = null;
-	$: if (showShareChatModal && !ShareChatModal) {
-		import('$lib/components/chat/ShareChatModal.svelte').then((m) => (ShareChatModal = m.default));
-	}
-	$: if (showCloneToOrgModal && !CloneToOrganizationModal) {
-		import('$lib/components/chat/CloneToOrganizationModal.svelte').then(
-			(m) => (CloneToOrganizationModal = m.default)
-		);
-	}
+	let menu: ChatMenu;
 
 	const chatTitleInputKeydownHandler = (e) => {
 		if (e.key === 'Enter') {
@@ -210,30 +157,6 @@
 		}
 	};
 </script>
-
-{#if ShareChatModal}
-	<svelte:component this={ShareChatModal} bind:show={showShareChatModal} chatId={id} />
-{/if}
-{#if CloneToOrganizationModal}
-	<svelte:component
-		this={CloneToOrganizationModal}
-		bind:show={showCloneToOrgModal}
-		chatId={id}
-		{title}
-	/>
-{/if}
-
-<DeleteConfirmDialog
-	bind:show={showDeleteConfirm}
-	title={$i18n.t('Delete chat?')}
-	on:confirm={() => {
-		deleteChatHandler(id);
-	}}
->
-	<div class="text-sm text-muted flex-1 line-clamp-3">
-		{$i18n.t('This will delete')} <span class="  font-semibold">{title}</span>.
-	</div>
-</DeleteConfirmDialog>
 
 {#if dragged && x && y}
 	<DragGhost {x} {y}>
@@ -394,36 +317,13 @@
 		{:else}
 			<div class="flex self-center space-x-1 z-10">
 				<ChatMenu
+					bind:this={menu}
 					chatId={id}
+					{title}
 					{isMine}
 					{visibility}
 					{isPersonal}
-					schedulable={!automationId}
-					cloneChatHandler={() => {
-						cloneChatHandler(id);
-					}}
-					shareHandler={() => {
-						showShareChatModal = true;
-					}}
-					cloneToOrgHandler={() => {
-						showCloneToOrgModal = true;
-					}}
-					archiveChatHandler={() => {
-						archiveChatHandler(id);
-					}}
-					renameHandler={async () => {
-						chatTitle = title;
-						confirmEdit = true;
-
-						await tick();
-						const input = document.getElementById(`chat-title-input-${id}`);
-						if (input) {
-							input.focus();
-						}
-					}}
-					deleteHandler={() => {
-						showDeleteConfirm = true;
-					}}
+					renameHandler={startRename}
 					onClose={() => {
 						dispatch('unselect');
 					}}
@@ -450,9 +350,7 @@
 					<button
 						id="delete-chat-button"
 						class="hidden"
-						on:click={() => {
-							showDeleteConfirm = true;
-						}}
+						on:click={() => menu.confirmDelete()}
 					>
 						<EllipsisHorizontalSolid className="size-4" />
 					</button>
