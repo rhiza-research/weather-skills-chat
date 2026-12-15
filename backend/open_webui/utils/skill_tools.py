@@ -21,7 +21,7 @@ USAGE_LINE = re.compile(r"uv run \$\{CLAUDE_SKILL_DIR\}/scripts/\S+\.py ?([^\n]*
 READ_SKILL_SPEC = {
     "name": READ_SKILL,
     "description": (
-        "Read skills' instructions before running them. Every skill this chat has "
+        "Read skills' full instructions when their usage is not enough. Every skill this chat has "
         "is listed in the system prompt; name all the skills you need in one call."
     ),
     "parameters": {
@@ -112,7 +112,7 @@ def add_skill_tools(tools_dict: dict, messages: list[dict] = ()) -> set[str]:
     params = tools_dict[min(skills)]["spec"].get("parameters") or {}
     run_spec = {
         "name": RUN_SKILL,
-        "description": "Run a skill. Read its instructions with read_skill first; argv follows its usage.",
+        "description": "Run a skill; argv follows its usage. Read its instructions with read_skill only when the usage is not enough.",
         "parameters": {
             **params,
             "properties": {

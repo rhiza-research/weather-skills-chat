@@ -1471,7 +1471,7 @@ async def process_chat_payload(request, form_data, user, metadata, model):
                 # A skill not sent as a tool has no schema, so say what it does and how to run it.
                 if on_demand:
                     hints.append(
-                        "Skills, run with `run_skill` after reading them with `read_skill`: "
+                        "Skills, run with `run_skill` as their usage shows; `read_skill` only when the usage is not enough: "
                         + ", ".join(sorted(f"`{k}` ({' '.join((tools_dict[k].get('description') or '').split())}){usage(k, tools_dict[k])}" for k in on_demand))
                         + "."
                     )

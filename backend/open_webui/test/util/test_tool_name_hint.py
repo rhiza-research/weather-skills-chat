@@ -84,7 +84,7 @@ class ToolNameHintTest(unittest.IsolatedAsyncioTestCase):
             system = await self._system(tools)
 
         self.assertIn(HINT + "`list_artifacts`, `read_skill`, `run_skill`.", system)
-        self.assertIn("Skills, run with `run_skill` after reading them with `read_skill`: `plot` (Draw a figure.).", system)
+        self.assertIn("Skills, run with `run_skill` as their usage shows; `read_skill` only when the usage is not enough: `plot` (Draw a figure.).", system)
 
     async def test_no_line_when_no_tool_has_a_name(self):
         messages = await self._messages({"nameless": {"spec": {}}})
