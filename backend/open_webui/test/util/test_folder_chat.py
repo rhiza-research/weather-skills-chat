@@ -166,6 +166,22 @@ class PersonalFoldersTest(unittest.TestCase):
         Chats.update_chat_visibility(self.chat.id, "private")
         self.assertEqual(self._folder_chats(self.reader), {})
 
+    def test_someone_removed_from_the_organization_reads_nothing_in_their_folder(self):
+        self._file(self.reader, self.readers_folder.id)
+        Organizations.remove_member(self.org, self.reader)
+
+        chats = asyncio.run(
+            chats_router.get_chats_by_folder_id(
+                self.readers_folder.id, user=_user(self.reader)
+            )
+        )
+        self.assertEqual(chats, [])
+
+        Organizations.add_member(self.org, self.reader)
+        self.assertEqual(
+            self._folder_chats(self.reader), {self.readers_folder.id: [self.chat.id]}
+        )
+
     def test_deleting_a_shared_folder_unfiles_without_deleting_chats(self):
         self._file(self.reader, self.readers_folder.id)
         self.assertTrue(

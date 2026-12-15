@@ -1672,6 +1672,8 @@ class ChatTable:
                 )
                 query = query.filter_by(archived=False).order_by(Chat.updated_at.desc())
                 return [ChatModel.model_validate(chat) for chat in query.all()]
+            from open_webui.models.organizations import OrganizationMember
+
             rows = (
                 db.query(Chat, ChatFolder.folder_id)
                 .join(ChatFolder, ChatFolder.chat_id == Chat.id)
@@ -1681,6 +1683,11 @@ class ChatTable:
                     Chat.user_id != user_id,
                     Chat.archived == False,  # noqa: E712
                     or_(Chat.visibility == "organization", _shared_with(user_id)),
+                    # The folder and its filings outlive the user's membership.
+                    exists().where(
+                        OrganizationMember.organization_id == Chat.organization_id,
+                        OrganizationMember.user_id == user_id,
+                    ),
                 )
                 .order_by(Chat.updated_at.desc())
                 .all()
