@@ -103,7 +103,7 @@
 	bind:show={showDelete}
 	title={$i18n.t('Delete this workspace?')}
 	message={$i18n.t(
-		'Its files are deleted. Chats in it ({{CHATS}}) are archived and keep their messages, without the files. Scheduled tasks that use it ({{TASKS}}) have their scheduled runs turned off and no longer use a workspace.',
+		'Deleting this workspace permanently deletes its files. Its chats ({{CHATS}}) are archived and keep their messages but not the files, and its scheduled tasks ({{TASKS}}) are turned off.',
 		{ CHATS: deleting?.chats ?? 0, TASKS: deleting?.tasks ?? 0 }
 	) +
 		(deleting?.organization_access || deleting?.people
