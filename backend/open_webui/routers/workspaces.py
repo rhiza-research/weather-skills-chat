@@ -177,10 +177,12 @@ class WorkspaceSharingMember(BaseModel):
     user_id: str
     name: Optional[str] = None
     email: Optional[str] = None
+    profile_image_url: Optional[str] = None
 
 
 class WorkspaceSharingResponse(BaseModel):
     organization_name: str
+    organization_logo: Optional[str] = None
     # A personal organization has nobody to share with.
     personal: bool
     organization_access: Optional[str] = None
@@ -193,6 +195,7 @@ def _sharing(workspace: WorkspaceModel) -> dict:
     org = Organizations.get_organization_by_id(workspace.organization_id)
     return {
         "organization_name": org.name if org else "",
+        "organization_logo": org.logo if org else None,
         "personal": is_personal_org(workspace.organization_id),
         "organization_access": workspace.organization_access,
         "user_access": Workspaces.get_shared_access(workspace.id),

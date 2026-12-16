@@ -38,12 +38,18 @@ export type WorkspaceAccess = 'read' | 'write' | 'manage';
 
 export type WorkspaceSharing = {
 	organization_name: string;
+	organization_logo: string | null;
 	/** What every member of the workspace's organization may do; null for nothing. */
 	organization_access: WorkspaceAccess | null;
 	/** The members it is shared with by name, and what each may do. */
 	user_access: Record<string, WorkspaceAccess>;
 	/** The organization's other members. */
-	members: { user_id: string; name: string | null; email: string | null }[];
+	members: {
+		user_id: string;
+		name: string | null;
+		email: string | null;
+		profile_image_url: string | null;
+	}[];
 };
 
 /** Who a workspace is shared with. With `change`, sets everyone's access or the people first. */

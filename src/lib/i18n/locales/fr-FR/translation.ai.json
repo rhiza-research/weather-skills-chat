@@ -4636,17 +4636,7 @@
 			"model": "claude-fable-5-2",
 			"translated_at": "2026-12-11T18:00:00Z"
 		},
-		"General access": {
-			"ai_generated": true,
-			"model": "claude-fable-5-2",
-			"translated_at": "2026-12-11T18:00:00Z"
-		},
 		"My workspaces": {
-			"ai_generated": true,
-			"model": "claude-fable-5-2",
-			"translated_at": "2026-12-11T18:00:00Z"
-		},
-		"No access": {
 			"ai_generated": true,
 			"model": "claude-fable-5-2",
 			"translated_at": "2026-12-11T18:00:00Z"

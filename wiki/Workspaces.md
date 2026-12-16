@@ -8,10 +8,9 @@ A workspace is not the kind of organization called a workspace on [[Organization
 
 Any user can make a workspace. It belongs to them and to the organization they made it in, and only they can use it until they share it.
 
-It is shared with **Share** on the workspace's card on the **Workspaces** tab, which opens the **Share workspace** dialog:
+It is shared with **Share** on the workspace's card on the **Workspaces** tab, which opens the **Share workspace** dialog.
 
-- Under **People with access**, the organization's members are searched by name or email and added, each with **Read**, **Write**, or **Manage**. Each person is listed with their access, which can be changed, and a remove button.
-- Under **General access**, **Everyone in** the organization is given **Read**, **Write**, or **Manage**, or **No access**.
+Under **People with access**, a search finds the organization's members by name or email, and **Everyone in** the organization. Each is added with **Read**, **Write**, or **Manage**, and is then listed with that access, which can be changed, and a remove button.
 
 Someone with **Read** access can open the workspace's files. Someone with **Write** access can also work in it: start chats and scheduled tasks in it and upload files. Someone with **Manage** access can also share it: they open the same dialog and change anyone's access, their own included. A person named with one level while everyone has another gets the higher of the two. Only the owner renames or deletes the workspace, and the owner's access cannot be changed.
 
