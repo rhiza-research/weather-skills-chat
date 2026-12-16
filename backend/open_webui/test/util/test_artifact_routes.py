@@ -268,9 +268,7 @@ class ArtifactRoutesTest(unittest.TestCase):
         made = []
         url = self.url("/content?path=plots/chart.png&preview=1")
         avif = {"accept": "image/avif,image/*"}
-        with tempfile.TemporaryDirectory() as cache, patch(
-            "open_webui.config.CACHE_DIR", Path(cache)
-        ), patch.object(
+        with patch.object(
             artifacts_utils, "_preview_pool", SimpleNamespace(submit=lambda *a: made.append(a))
         ):
             first = self.client.get(url, headers=avif)
@@ -278,6 +276,8 @@ class ArtifactRoutesTest(unittest.TestCase):
             self.assertEqual(first.headers["vary"], "Accept")
             self.assertEqual(len(made), 1)
             artifacts_utils._make_preview(*made[0][1:])
+            # Kept with the chat's files, where deploys do not clear it.
+            self.assertEqual(made[0][2].parent, self.artifacts.resolve() / CHAT / ".previews")
             # The browser's PNG is stale once the copy exists.
             res = self.client.get(url, headers={**avif, "If-None-Match": first.headers["etag"]})
             self.assertEqual(res.status_code, 200)
@@ -315,6 +315,28 @@ class ArtifactRoutesTest(unittest.TestCase):
         items = {i["path"]: i for i in list_artifacts(CHAT)}
         self.assertEqual((items["photo.jpg"]["width"], items["photo.jpg"]["height"]), (200, 400))
         self.assertNotIn("width", items["plots/map.png"])  # not a readable image
+
+    def test_copies_of_deleted_or_rewritten_images_are_removed(self):
+        from open_webui.utils.artifacts import _preview_path, file_etag
+
+        target = self.artifacts.resolve() / CHAT / "plots" / "map.png"
+        copy = _preview_path(target, file_etag(target.stat()))
+        stale = copy.with_name("0" * 32 + "-old.avif")
+        copy.parent.mkdir()
+        copy.write_bytes(b"avif")
+        stale.write_bytes(b"avif")
+        with patch("open_webui.utils.artifacts.image_preview") as make:
+            listed = {i["path"] for i in list_artifacts(CHAT)}
+            make.assert_not_called()  # copies are made on first view
+            self.assertNotIn(".previews", listed)
+            self.assertTrue(copy.exists())
+            self.assertFalse(stale.exists())
+            # Only a listing of the whole sandbox sees every image.
+            target.unlink()
+            list_artifacts(CHAT, path="plots")
+            self.assertTrue(copy.exists())
+            list_artifacts(CHAT)
+            self.assertFalse(copy.exists())
 
     def test_a_rewritten_file_gets_a_new_etag(self):
         import os

@@ -769,6 +769,8 @@ def list_artifacts(
     or below the root, counted like depth. Deeper entries are listed without
     it; artifact_provenance reads one on request. None reads every level,
     which parses each file's whole history: seconds on a large chat.
+    A listing of the whole sandbox also deletes the AVIF copies of images
+    deleted or rewritten.
     """
     if depth is not None and depth < 1:
         raise ValueError("depth must be at least 1")
@@ -780,6 +782,7 @@ def list_artifacts(
     base = prefix.rstrip("/")
     base_levels = len(base.split("/")) if base else 0
     entries = []
+    copies = set()
 
     def walk(directory: Path):
         for path in sorted(directory.iterdir()):
@@ -804,6 +807,8 @@ def list_artifacts(
                 kind = "html"
             is_file = path.is_file()
             stat = path.stat() if is_file else None
+            if stat and path.suffix.lower() in PREVIEW_SUFFIXES:
+                copies.add(_preview_path(path, file_etag(stat)))
             item = {
                 "path": rel,
                 "name": path.name,
@@ -837,6 +842,10 @@ def list_artifacts(
                 walk(path)
 
     walk(root)
+    if not prefix and depth is None:
+        for copy in (root / PREVIEWS_DIRNAME).glob("*.avif"):
+            if copy not in copies:
+                copy.unlink(missing_ok=True)
     log_timing(
         "juicefs.list_artifacts",
         time.perf_counter() - t0,
@@ -1145,8 +1154,14 @@ def delete_sandbox(chat_id: str) -> bool:
 
 
 # Images in the chat show an AVIF copy at most PREVIEW_WIDTH wide; full screen
-# and downloads use the original. Copies are made in the background, a few at a
-# time, and the original is served until one is ready.
+# and downloads use the original, which is also served until the copy is ready.
+# - A copy is made in the background, a few at a time, on the image's first view.
+# - Copies live in the chat's hidden PREVIEWS_DIRNAME folder, one per image
+#   version, so they survive deploys and go to the trash with the chat. A
+#   listing of the chat's files removes copies of images deleted or rewritten.
+# - Browsers revalidate an image by file_etag. Image sizes for the chat's boxes
+#   come from _image_size, cached per file version.
+PREVIEWS_DIRNAME = ".previews"
 PREVIEW_SUFFIXES = IMAGE_SUFFIXES - {".gif", ".svg"}
 PREVIEW_WIDTH = 1280
 PREVIEW_MAX_PIXELS = 40_000_000
@@ -1155,15 +1170,23 @@ _preview_pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="preview")
 _previews_pending: set[Path] = set()
 
 
-def _preview_dir() -> Path:
-    from open_webui.config import CACHE_DIR
+def file_etag(stat) -> str:
+    """A file's version as its HTTP ETag, which also names its AVIF copy."""
+    return f'"{stat.st_mtime_ns:x}-{stat.st_size:x}"'
 
-    return CACHE_DIR / "artifact-previews"
+
+def _preview_path(source: Path, etag: str) -> Path:
+    """Where this version of a sandbox image keeps its AVIF copy."""
+    chat, *rel = source.relative_to(_artifacts_root(ARTIFACTS_DIR)).parts
+    name = hashlib.sha256("/".join(rel).encode()).hexdigest()[:32]
+    version = etag.strip('"')
+    folder = _artifacts_root(ARTIFACTS_DIR) / chat / PREVIEWS_DIRNAME
+    return folder / f"{name}-{version}.avif"
 
 
 def image_preview(source: Path, etag: str) -> Path | None:
     """The AVIF copy of source, or None while it is made or when there is none."""
-    out = _preview_dir() / f"{hashlib.sha256(f'{source}|{etag}'.encode()).hexdigest()}.avif"
+    out = _preview_path(source, etag)
     if out.is_file():
         return out
     if out not in _previews_pending:
@@ -1176,6 +1199,7 @@ def _make_preview(source: Path, out: Path) -> None:
     from PIL import Image
     from open_webui.utils.task_image import shrink_image
 
+    tmp = out.with_name(f"{out.name}.{os.getpid()}.tmp")
     try:
         with Image.open(source) as image:
             # 16-bit and float images, animations and very large images keep the original.
@@ -1189,23 +1213,18 @@ def _make_preview(source: Path, out: Path) -> None:
             box = (PREVIEW_WIDTH, max(image.size))
             data = shrink_image(image, box, "AVIF", **PREVIEW_AVIF)
         out.parent.mkdir(parents=True, exist_ok=True)
-        tmp = out.with_name(f"{out.name}.{os.getpid()}.tmp")
         tmp.write_bytes(data)
         os.replace(tmp, out)
     except Exception:
         log.debug("no preview for %s", source, exc_info=True)
+        tmp.unlink(missing_ok=True)
     finally:
         _previews_pending.discard(out)
 
 
 def empty_trash() -> int:
-    """Delete what has been in the trash, and image previews made, TRASH_DAYS ago;
-    how many trash folders went."""
+    """Delete what has been in the trash TRASH_DAYS; how many trash folders went."""
     cutoff = time.time() - TRASH_DAYS * 86400
-    for preview in _preview_dir().glob("*"):  # with any .tmp a failed write left
-        with contextlib.suppress(OSError):
-            if preview.stat().st_mtime <= cutoff:
-                preview.unlink()
     trash = ARTIFACTS_DIR.resolve() / TRASH_DIRNAME
     if not trash.is_dir():
         return 0
