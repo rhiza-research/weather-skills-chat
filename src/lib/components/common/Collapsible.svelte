@@ -52,7 +52,7 @@
 		imageAccept,
 		isHtmlArtifact
 	} from '$lib/apis/artifacts';
-	import { chatId } from '$lib/stores';
+	import { chatArtifactLists, chatId } from '$lib/stores';
 
 	export let open = false;
 
@@ -300,6 +300,38 @@
 		}
 	}
 
+	function startDisplayImageLoad(requestKey: string) {
+		if (!requestKey || requestKey === displayImageLoadedKey) return;
+		displayImageLoadedKey = requestKey;
+		const sep = requestKey.indexOf('::');
+		loadDisplayImageOnce(requestKey.slice(0, sep), requestKey.slice(sep + 2), requestKey);
+	}
+
+	// Start loading once the image nears the viewport, like a lazy <img>.
+	function whenNearViewport(node: HTMLElement, requestKey: string) {
+		let key = requestKey;
+		const observer = new IntersectionObserver(
+			(entries) => {
+				if (!entries.some((entry) => entry.isIntersecting)) return;
+				observer.disconnect();
+				startDisplayImageLoad(key);
+			},
+			{ rootMargin: '300px' }
+		);
+		observer.observe(node);
+		return {
+			update(nextKey: string) {
+				if (nextKey === key) return;
+				key = nextKey;
+				observer.disconnect();
+				observer.observe(node);
+			},
+			destroy() {
+				observer.disconnect();
+			}
+		};
+	}
+
 	function clearDisplayImage() {
 		if (displayImageSrc.startsWith('blob:')) {
 			URL.revokeObjectURL(displayImageSrc);
@@ -313,6 +345,11 @@
 	let cardChatId = '';
 	$: if (!cardChatId && $chatId) cardChatId = $chatId;
 	$: onCardChat = Boolean(cardChatId) && $chatId === cardChatId;
+	let displayImageFile: any = null;
+	$: displayImageFile =
+		cardChatId && displayImagePath
+			? $chatArtifactLists[cardChatId]?.find((entry) => entry.path === displayImagePath)
+			: null;
 
 	$: displayImageRequestKey =
 		showResultMedia &&
@@ -323,15 +360,10 @@
 			? `${cardChatId}::${displayImagePath}`
 			: '';
 
-	$: if (displayImageRequestKey) {
-		if (displayImageRequestKey !== displayImageLoadedKey) {
-			displayImageLoadedKey = displayImageRequestKey;
-			const sep = displayImageRequestKey.indexOf('::');
-			const cid = displayImageRequestKey.slice(0, sep);
-			const path = displayImageRequestKey.slice(sep + 2);
-			loadDisplayImageOnce(cid, path, displayImageRequestKey);
-		}
-	} else if (displayImageLoadedKey) {
+	$: if (
+		displayImageRequestKey !== displayImageLoadedKey &&
+		(displayImageSrc || !displayImageRequestKey)
+	) {
 		clearDisplayImage();
 	}
 
@@ -633,7 +665,17 @@
 						src={displayImageSrc}
 						fullSrc={displayImagePath ? getArtifactContentUrl(cardChatId, displayImagePath) : ''}
 						alt={displayImagePath ?? 'Image'}
+						width={displayImageFile?.width}
+						height={displayImageFile?.height}
 					/>
+				{:else if displayImageRequestKey}
+					<div
+						use:whenNearViewport={displayImageRequestKey}
+						class="w-full rounded-lg bg-surface"
+						style={displayImageFile?.width
+							? `aspect-ratio: ${displayImageFile.width} / ${displayImageFile.height}`
+							: 'min-height: 1px'}
+					></div>
 				{:else if typeof toolFiles === 'object' && Array.isArray(toolFiles)}
 					{#each toolFiles ?? [] as file, idx}
 						{#if typeof file === 'string' && file.startsWith('data:image/')}
