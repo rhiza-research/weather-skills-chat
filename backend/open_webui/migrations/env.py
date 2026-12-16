@@ -3,7 +3,8 @@ from logging.config import fileConfig
 from alembic import context
 from open_webui.models.auths import Auth
 from open_webui.env import DATABASE_URL
-from sqlalchemy import engine_from_config, pool
+from open_webui.internal.db import MIGRATION_LOCK_KEY
+from sqlalchemy import engine_from_config, pool, text
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
@@ -69,6 +70,15 @@ def run_migrations_online() -> None:
     )
 
     with connectable.connect() as connection:
+        if connection.dialect.name == "postgresql":
+            # Servers starting together migrate one at a time; the ones that
+            # waited then find nothing left to do. Held by the session, not
+            # the transaction, since a migration may commit part-way. Closing
+            # the connection releases it.
+            connection.execute(
+                text("SELECT pg_advisory_lock(:key)"), {"key": MIGRATION_LOCK_KEY}
+            )
+            connection.commit()
         context.configure(connection=connection, target_metadata=target_metadata)
 
         with context.begin_transaction():

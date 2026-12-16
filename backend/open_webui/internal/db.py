@@ -14,6 +14,7 @@ from open_webui.env import (
     DATABASE_POOL_SIZE,
     DATABASE_POOL_TIMEOUT,
 )
+from peewee import PostgresqlDatabase
 from peewee_migrate import Router
 from sqlalchemy import Dialect, create_engine, MetaData, types
 from sqlalchemy.ext.declarative import declarative_base
@@ -46,6 +47,12 @@ class JSONField(types.TypeDecorator):
         return decode_json_field(value)
 
 
+# The Postgres advisory lock a server holds while it runs the peewee
+# migrations (below) and the alembic ones (migrations/env.py), so servers
+# starting together migrate one at a time. Any fixed number no other lock uses.
+MIGRATION_LOCK_KEY = 0x77736D69  # "wsmi"
+
+
 # Workaround to handle the peewee migration
 # This is required to ensure the peewee migration is handled before the alembic migration
 def handle_peewee_migration(DATABASE_URL):
@@ -53,6 +60,9 @@ def handle_peewee_migration(DATABASE_URL):
     try:
         # Replace the postgresql:// with postgres:// to handle the peewee migration
         db = register_connection(DATABASE_URL.replace("postgresql://", "postgres://"))
+        if isinstance(db, PostgresqlDatabase):
+            # Held by the session; db.close() releases it.
+            db.execute_sql("SELECT pg_advisory_lock(%s)", (MIGRATION_LOCK_KEY,))
         migrate_dir = OPEN_WEBUI_DIR / "internal" / "migrations"
         router = Router(db, logger=log, migrate_dir=migrate_dir)
         router.run()
