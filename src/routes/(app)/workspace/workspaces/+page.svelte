@@ -13,6 +13,10 @@
 	import Badge from '$lib/components/common/Badge.svelte';
 	import ConfirmDialog from '$lib/components/common/ConfirmDialog.svelte';
 	import Spinner from '$lib/components/common/Spinner.svelte';
+	import Tooltip from '$lib/components/common/Tooltip.svelte';
+	import GarbageBin from '$lib/components/icons/GarbageBin.svelte';
+	import PencilLine from '$lib/components/icons/PencilLine.svelte';
+	import Share from '$lib/components/icons/Share.svelte';
 	import ShareWorkspaceModal from '$lib/components/workspace/ShareWorkspaceModal.svelte';
 
 	const i18n = getContext('i18n');
@@ -171,35 +175,47 @@
 								{#if workspace.access === 'owner' || workspace.access === 'manage'}
 									<div class="flex self-center gap-0.5 -mr-1 translate-y-1">
 										{#if !isPersonal}
-											<button
-												class="text-xs px-2 py-1.5 rounded-xl hover:bg-tint"
-												on:click={() => {
-													sharing = workspace;
-													showShare = true;
-												}}
-											>
-												{$i18n.t('Share')}
-											</button>
+											<Tooltip content={$i18n.t('Share')}>
+												<button
+													class="btn-ghost"
+													type="button"
+													aria-label={$i18n.t('Share')}
+													on:click={() => {
+														sharing = workspace;
+														showShare = true;
+													}}
+												>
+													<Share />
+												</button>
+											</Tooltip>
 										{/if}
 										{#if workspace.access === 'owner'}
-											<button
-												class="text-xs px-2 py-1.5 rounded-xl hover:bg-tint"
-												on:click={() => {
-													renaming = renaming === workspace.id ? null : workspace.id;
-													renameValue = workspace.name;
-												}}
-											>
-												{$i18n.t('Rename')}
-											</button>
-											<button
-												class="text-xs px-2 py-1.5 rounded-xl text-red-600 hover:bg-red-50 dark:hover:bg-red-950"
-												on:click={() => {
-													deleting = workspace;
-													showDelete = true;
-												}}
-											>
-												{$i18n.t('Delete')}
-											</button>
+											<Tooltip content={$i18n.t('Rename')}>
+												<button
+													class="btn-ghost"
+													type="button"
+													aria-label={$i18n.t('Rename')}
+													on:click={() => {
+														renaming = renaming === workspace.id ? null : workspace.id;
+														renameValue = workspace.name;
+													}}
+												>
+													<PencilLine className="size-4" />
+												</button>
+											</Tooltip>
+											<Tooltip content={$i18n.t('Delete')}>
+												<button
+													class="btn-ghost"
+													type="button"
+													aria-label={$i18n.t('Delete')}
+													on:click={() => {
+														deleting = workspace;
+														showDelete = true;
+													}}
+												>
+													<GarbageBin />
+												</button>
+											</Tooltip>
 										{/if}
 									</div>
 								{/if}
@@ -248,7 +264,7 @@
 
 	<div class="text-muted text-xs mt-1 mb-2">
 		ⓘ {$i18n.t(
-			'A workspace is a folder of files that is kept between chats. Chats and scheduled tasks started in it share its files. Choose one, or create one, under the message box of a new chat.'
+			'A workspace is a folder of files that is kept between chats. Chats and scheduled tasks started in it share its files. Choose one, or create one, in the message box of a new chat.'
 		)}
 		{#if !isPersonal}
 			{$i18n.t(

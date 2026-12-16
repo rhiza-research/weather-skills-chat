@@ -1267,6 +1267,8 @@
 													</button>
 												</Tooltip>
 											{/if}
+											<!-- Where the new-chat page puts its workspace picker. -->
+											<slot name="toolbar" />
 										</div>
 									</div>
 

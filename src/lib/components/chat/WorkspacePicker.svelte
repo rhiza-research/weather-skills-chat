@@ -18,7 +18,6 @@
 
 	let workspaces: any[] = [];
 	let show = false;
-	let naming = false;
 	let name = '';
 	let creating = false;
 
@@ -37,11 +36,6 @@
 	$: shared = workspaces.filter((w) => w.access !== 'owner');
 	$: selected = workspaces.find((w) => w.id === value);
 
-	const pick = (id: string) => {
-		value = id;
-		naming = false;
-	};
-
 	// A workspace made here is its maker's alone until they share it on the Workspaces tab.
 	const create = async () => {
 		if (!name.trim() || creating) return;
@@ -50,8 +44,8 @@
 			const created = await createWorkspace(localStorage.token, { name });
 			workspaces = [created, ...workspaces];
 			value = created.id;
-			naming = false;
 			name = '';
+			show = false;
 		} catch (error) {
 			toast.error(`${error}`);
 		} finally {
@@ -60,75 +54,77 @@
 	};
 </script>
 
-<div class="flex flex-wrap items-center gap-2 text-xs text-muted">
-	<Dropdown bind:show>
-		<div
-			class="flex items-center gap-1.5 rounded-full px-2 py-1 transition hover:bg-tint hover:text-strong"
+<!-- A button in the chat bar's row, styled as the buttons beside it. -->
+<Dropdown bind:show>
+	<div
+		class="px-1.5 @xl:px-2.5 py-1.5 flex gap-1.5 items-center text-sm rounded-full font-medium transition-colors duration-300 shrink-0 border border-transparent text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
+		aria-label={$i18n.t('Workspace')}
+	>
+		<FolderOpen className="size-5" strokeWidth="1.75" />
+		<span class="hidden @sm:block max-w-48 truncate translate-y-[0.5px]">
+			{selected?.name ?? $i18n.t('New workspace')}
+		</span>
+		<ChevronDown className="size-3 shrink-0" strokeWidth="2.5" />
+	</div>
+
+	<div slot="content">
+		<DropdownMenu.Content
+			class="w-full min-w-56 max-w-[420px] rounded-xl px-1 py-1 border border-line z-50 bg-panel dark:text-white shadow-lg"
+			sideOffset={6}
+			side="bottom"
+			align="start"
+			transition={flyAndScale}
 		>
-			<FolderOpen className="size-3.5" />
-			<span class="shrink-0">{$i18n.t('Workspace')}</span>
-			<span class="truncate max-w-64 {selected ? 'text-strong font-medium' : ''}">
-				{selected?.name ?? $i18n.t('None: this chat keeps its own files')}
-			</span>
-			<ChevronDown className="size-3 shrink-0" strokeWidth="2.5" />
-		</div>
-
-		<div slot="content">
-			<DropdownMenu.Content
-				class="w-full min-w-56 max-w-[420px] rounded-xl px-1 py-1 border border-line z-50 bg-panel dark:text-white shadow-lg"
-				sideOffset={6}
-				side="bottom"
-				align="start"
-				transition={flyAndScale}
-			>
-				<DropdownMenu.Item class="menu-item" on:click={() => pick('')}>
-					<div class="line-clamp-1">{$i18n.t('None: this chat keeps its own files')}</div>
-					{#if !value}<Check className="ml-auto size-3.5 shrink-0" />{/if}
-				</DropdownMenu.Item>
-				{#if mine.length > 0}
-					<div class="px-3 pt-2 pb-1 text-xs text-muted">{$i18n.t('My workspaces')}</div>
-					{#each mine as workspace (workspace.id)}
-						<DropdownMenu.Item class="menu-item" on:click={() => pick(workspace.id)}>
-							<div class="line-clamp-1">{workspace.name}</div>
-							{#if workspace.id === value}<Check className="ml-auto size-3.5 shrink-0" />{/if}
-						</DropdownMenu.Item>
-					{/each}
+			<DropdownMenu.Item class="menu-item" on:click={() => (value = '')}>
+				<div>
+					{$i18n.t('New workspace: a temporary workspace is created for this chat')}
+				</div>
+				{#if !value}<Check className="ml-auto size-3.5 shrink-0" />{/if}
+			</DropdownMenu.Item>
+			{#if mine.length > 0}
+				<div class="px-3 pt-2 pb-1 text-xs text-muted">{$i18n.t('My workspaces')}</div>
+				{#each mine as workspace (workspace.id)}
+					<DropdownMenu.Item class="menu-item" on:click={() => (value = workspace.id)}>
+						<div class="line-clamp-1">{workspace.name}</div>
+						{#if workspace.id === value}<Check className="ml-auto size-3.5 shrink-0" />{/if}
+					</DropdownMenu.Item>
+				{/each}
+			{/if}
+			{#if shared.length > 0}
+				<div class="px-3 pt-2 pb-1 text-xs text-muted">
+					{$i18n.t('Workspaces shared with me')}
+				</div>
+				{#each shared as workspace (workspace.id)}
+					<DropdownMenu.Item class="menu-item" on:click={() => (value = workspace.id)}>
+						<div class="line-clamp-1">{workspace.name}</div>
+						{#if workspace.id === value}<Check className="ml-auto size-3.5 shrink-0" />{/if}
+					</DropdownMenu.Item>
+				{/each}
+			{/if}
+			<hr class="border-line my-0.5" />
+			<!-- The name is typed here, in the list, and Enter creates the workspace. -->
+			<form class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm" on:submit|preventDefault={create}>
+				<Plus className="size-3.5 shrink-0" strokeWidth="2.5" />
+				<input
+					class="field-bare min-w-0 flex-1 text-sm"
+					bind:value={name}
+					maxlength="100"
+					autocomplete="off"
+					placeholder={$i18n.t('Create a workspace')}
+					aria-label={$i18n.t('Create a workspace')}
+				/>
+				{#if name.trim()}
+					<button
+						type="submit"
+						class="shrink-0 text-muted hover:text-strong disabled:opacity-40"
+						aria-label={$i18n.t('Create')}
+						title={$i18n.t('Create')}
+						disabled={creating}
+					>
+						<Check className="size-3.5" />
+					</button>
 				{/if}
-				{#if shared.length > 0}
-					<div class="px-3 pt-2 pb-1 text-xs text-muted">
-						{$i18n.t('Workspaces shared with me')}
-					</div>
-					{#each shared as workspace (workspace.id)}
-						<DropdownMenu.Item class="menu-item" on:click={() => pick(workspace.id)}>
-							<div class="line-clamp-1">{workspace.name}</div>
-							{#if workspace.id === value}<Check className="ml-auto size-3.5 shrink-0" />{/if}
-						</DropdownMenu.Item>
-					{/each}
-				{/if}
-				<hr class="border-line my-0.5" />
-				<DropdownMenu.Item class="menu-item" on:click={() => (naming = true)}>
-					<Plus className="size-3.5" strokeWidth="2.5" />
-					<div class="line-clamp-1">{$i18n.t('New workspace')}…</div>
-				</DropdownMenu.Item>
-			</DropdownMenu.Content>
-		</div>
-	</Dropdown>
-
-	{#if naming}
-		<form class="flex items-center gap-1.5" on:submit|preventDefault={create}>
-			<input
-				class="field w-48 min-w-0 py-1 text-xs"
-				bind:value={name}
-				maxlength="100"
-				placeholder={$i18n.t('Workspace name')}
-				aria-label={$i18n.t('Workspace name')}
-			/>
-			<button class="btn-secondary" type="submit" disabled={!name.trim() || creating}>
-				{$i18n.t('Create')}
-			</button>
-			<button class="btn-ghost px-2 py-1 text-xs" type="button" on:click={() => (naming = false)}>
-				{$i18n.t('Cancel')}
-			</button>
-		</form>
-	{/if}
-</div>
+			</form>
+		</DropdownMenu.Content>
+	</div>
+</Dropdown>

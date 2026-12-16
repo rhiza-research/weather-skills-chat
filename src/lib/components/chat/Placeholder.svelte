@@ -215,12 +215,13 @@
 					on:submit={(e) => {
 						dispatch('submit', e.detail);
 					}}
-				/>
-				{#if !$temporaryChatEnabled}
-					<div class="px-3 pt-2">
-						<WorkspacePicker bind:value={workspaceId} />
-					</div>
-				{/if}
+				>
+					<svelte:fragment slot="toolbar">
+						{#if !$temporaryChatEnabled}
+							<WorkspacePicker bind:value={workspaceId} />
+						{/if}
+					</svelte:fragment>
+				</MessageInput>
 			</div>
 		</div>
 	</div>

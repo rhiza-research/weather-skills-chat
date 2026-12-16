@@ -35,7 +35,7 @@ This makes a workspace a place to publish data: a scheduled task that writes or 
 
 ## Chats in a workspace
 
-On a new chat, **Workspace** under the message box lists the workspaces the user can write to. Choosing one starts the chat in that workspace when the first message is sent. **New workspace…** in that list asks for a name and creates a workspace owned by the user. The list is not shown for a temporary chat. A chat is put in a workspace only when it starts; it stays there, and a chat that was started outside a workspace cannot be moved into one. The chat is private, belongs to the person who started it, and is in the workspace's organization. Its files are not private when the workspace is shared: everyone the workspace is shared with can see what the chat writes there.
+On a new chat, the folder button in the message box reads **New workspace**: the chat is not put in a workspace and keeps its own files, which no other chat sees. The button opens a list of the workspaces the user can write to. Choosing one starts the chat in that workspace when the first message is sent, and the button then shows its name. Typing a name in **Create a workspace** at the bottom of the list creates a workspace owned by the user and chooses it. The button is not shown for a temporary chat. A chat is put in a workspace only when it starts; it stays there, and a chat that was started outside a workspace cannot be moved into one. The chat is private, belongs to the person who started it, and is in the workspace's organization. Its files are not private when the workspace is shared: everyone the workspace is shared with can see what the chat writes there.
 
 In that chat:
 
