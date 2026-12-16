@@ -350,6 +350,10 @@
 		cardChatId && displayImagePath
 			? $chatArtifactLists[cardChatId]?.find((entry) => entry.path === displayImagePath)
 			: null;
+	// The image's own size, capped to the chat's width, like Image's box.
+	$: displayBox = displayImageFile?.width
+		? [displayImageFile.width, displayImageFile.height]
+		: [600, 400];
 
 	$: displayImageRequestKey =
 		showResultMedia &&
@@ -367,15 +371,15 @@
 		clearDisplayImage();
 	}
 
-	// The shown image's crumbs load once it is on screen; its full lineage, which can
-	// run to megabytes, only when the row is opened.
+	// The shown image's crumbs load with the card, before the image itself, so the tour can
+	// point at them; its full lineage, which can run to megabytes, only when the row is opened.
 	let displayProvenance: Array<any> = [];
 	let displayProvenanceCrumbs: string[] = [];
 	let displayProvenanceOpen = false;
 	let displayProvenanceKey = '';
 	let displayProvenanceLoading = false;
 	$: displayProvenanceWant =
-		cardChatId && displayImagePath && (displayImageSrc || displayHtmlShown)
+		cardChatId && displayImagePath && (displayImageRequestKey || displayHtmlShown)
 			? `${cardChatId}::${displayImagePath}`
 			: '';
 	$: if (displayProvenanceWant !== displayProvenanceKey) {
@@ -671,8 +675,8 @@
 				{:else if displayImageRequestKey}
 					<div
 						use:whenNearViewport={displayImageRequestKey}
-						class="w-full rounded-lg bg-surface"
-						style="aspect-ratio: {displayImageFile?.width ?? 3} / {displayImageFile?.height ?? 2}"
+						class="max-w-full rounded-lg bg-surface"
+						style="width: {displayBox[0]}px; aspect-ratio: {displayBox[0]} / {displayBox[1]}"
 					></div>
 				{:else if typeof toolFiles === 'object' && Array.isArray(toolFiles)}
 					{#each toolFiles ?? [] as file, idx}

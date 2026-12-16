@@ -134,13 +134,14 @@
 	{:else if token.type === 'image'}
 		{@const path = artifactPathForChat(token.href ?? '', ownChatId)}
 		{#if path}
-			{@const file = $chatArtifactLists[ownChatId]?.find((entry) => entry.path === path)}
+			{@const listed = $chatArtifactLists[ownChatId]}
+			{@const file = listed?.find((entry) => entry.path === path)}
 			<div class="group/image relative flex w-fit">
 				<Image
 					src={getArtifactContentUrl(ownChatId, path, true)}
 					fullSrc={getArtifactContentUrl(ownChatId, path)}
 					alt={token.text}
-					lazy
+					lazy={!listed || !!file?.width}
 					width={file?.width}
 					height={file?.height}
 				/>
