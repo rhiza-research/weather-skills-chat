@@ -140,6 +140,7 @@
 					src={getArtifactContentUrl(ownChatId, path, true)}
 					fullSrc={getArtifactContentUrl(ownChatId, path)}
 					alt={token.text}
+					lazy
 					width={file?.width}
 					height={file?.height}
 				/>

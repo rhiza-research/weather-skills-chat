@@ -672,9 +672,7 @@
 					<div
 						use:whenNearViewport={displayImageRequestKey}
 						class="w-full rounded-lg bg-surface"
-						style={displayImageFile?.width
-							? `aspect-ratio: ${displayImageFile.width} / ${displayImageFile.height}`
-							: 'min-height: 1px'}
+						style="aspect-ratio: {displayImageFile?.width ?? 3} / {displayImageFile?.height ?? 2}"
 					></div>
 				{:else if typeof toolFiles === 'object' && Array.isArray(toolFiles)}
 					{#each toolFiles ?? [] as file, idx}

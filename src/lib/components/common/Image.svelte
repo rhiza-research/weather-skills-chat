@@ -6,13 +6,18 @@
 	export let alt = '';
 	// What full screen shows and downloads, when src is a smaller copy.
 	export let fullSrc = '';
-	// With a known size the image keeps its box until it loads, so it can load as it comes into view.
+	// Load as it comes into view. Until its size is known it holds a 3:2 box, so a reply
+	// does not collapse and bring every image near the screen.
+	export let lazy = false;
+	// With a known size the image keeps a box of that size until it loads.
 	export let width: number | undefined = undefined;
 	export let height: number | undefined = undefined;
 	// One already loaded in this tab shows at once; one that loads fades in over its box.
 	let image: HTMLImageElement;
 	let loaded = false;
 	$: if (image?.complete) loaded = true;
+	$: boxWidth = width ?? (lazy && !loaded ? 600 : undefined);
+	$: boxHeight = height ?? (lazy && !loaded ? 400 : undefined);
 
 	export let className = ' w-full outline-hidden focus:outline-hidden';
 	export let imageClassName = 'rounded-lg';
@@ -30,7 +35,7 @@
 
 <button
 	class="{className} rounded-lg transition-[background-color] delay-200"
-	class:bg-surface={width && !loaded}
+	class:bg-surface={boxWidth && !loaded}
 	on:click={(e) => {
 		// A pointer click keeps no focus, so closing the viewer with Escape shows no ring.
 		if (e.detail) e.currentTarget.blur();
@@ -42,11 +47,11 @@
 		bind:this={image}
 		src={_src}
 		{alt}
-		{width}
-		{height}
-		loading={width ? 'lazy' : undefined}
+		width={boxWidth}
+		height={boxHeight}
+		loading={lazy ? 'lazy' : undefined}
 		class="{imageClassName} transition-opacity duration-200"
-		class:opacity-0={width && !loaded}
+		class:opacity-0={boxWidth && !loaded}
 		on:load={() => (loaded = true)}
 		draggable="false"
 		data-cy="image"
