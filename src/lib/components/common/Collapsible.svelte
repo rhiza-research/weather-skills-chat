@@ -49,10 +49,9 @@
 		getArtifactContentUrl,
 		getArtifactProvenance,
 		getArtifactViewUrl,
-		imageAccept,
 		isHtmlArtifact
 	} from '$lib/apis/artifacts';
-	import { chatId } from '$lib/stores';
+	import { chatArtifactLists, chatId } from '$lib/stores';
 
 	export let open = false;
 
@@ -269,50 +268,13 @@
 			.trim()
 			.startsWith('Showing');
 
-	let displayImageSrc = '';
-	let displayImageLoadedKey = '';
-
-	async function loadDisplayImageOnce(cid: string, path: string, requestKey: string) {
-		const delays = [0, 400, 800, 1600];
-		for (const delay of delays) {
-			if (delay) {
-				await new Promise((resolve) => setTimeout(resolve, delay));
-			}
-			if (requestKey !== displayImageLoadedKey) return;
-			try {
-				const res = await fetch(getArtifactContentUrl(cid, path, true), {
-					headers: { authorization: `Bearer ${localStorage.token}`, accept: await imageAccept() }
-				});
-				if (!res.ok) continue;
-				const type = (res.headers.get('content-type') || '').split(';')[0].trim();
-				if (!type.startsWith('image/')) continue;
-				const blob = await res.blob();
-				if (blob.size < 24) continue;
-				if (requestKey !== displayImageLoadedKey) return;
-				if (displayImageSrc.startsWith('blob:')) {
-					URL.revokeObjectURL(displayImageSrc);
-				}
-				displayImageSrc = URL.createObjectURL(blob);
-				return;
-			} catch (err) {
-				console.error('display_image load failed', err);
-			}
-		}
-	}
-
-	function clearDisplayImage() {
-		if (displayImageSrc.startsWith('blob:')) {
-			URL.revokeObjectURL(displayImageSrc);
-		}
-		displayImageSrc = '';
-		displayImageLoadedKey = '';
-	}
-
 	// The transcript remounts for each chat, so the first chat a card sees is its own.
 	// $chatId switches before the old chat's cards unmount; they must not load from the new one.
 	let cardChatId = '';
 	$: if (!cardChatId && $chatId) cardChatId = $chatId;
 	$: onCardChat = Boolean(cardChatId) && $chatId === cardChatId;
+	$: displayImageListed = $chatArtifactLists[cardChatId];
+	$: displayImageFile = displayImageListed?.find((entry) => entry.path === displayImagePath);
 
 	$: displayImageRequestKey =
 		showResultMedia &&
@@ -323,27 +285,15 @@
 			? `${cardChatId}::${displayImagePath}`
 			: '';
 
-	$: if (displayImageRequestKey) {
-		if (displayImageRequestKey !== displayImageLoadedKey) {
-			displayImageLoadedKey = displayImageRequestKey;
-			const sep = displayImageRequestKey.indexOf('::');
-			const cid = displayImageRequestKey.slice(0, sep);
-			const path = displayImageRequestKey.slice(sep + 2);
-			loadDisplayImageOnce(cid, path, displayImageRequestKey);
-		}
-	} else if (displayImageLoadedKey) {
-		clearDisplayImage();
-	}
-
-	// The shown image's crumbs load once it is on screen; its full lineage, which can
-	// run to megabytes, only when the row is opened.
+	// The shown image's crumbs load with the card, before the image itself, so the tour can
+	// point at them; its full lineage, which can run to megabytes, only when the row is opened.
 	let displayProvenance: Array<any> = [];
 	let displayProvenanceCrumbs: string[] = [];
 	let displayProvenanceOpen = false;
 	let displayProvenanceKey = '';
 	let displayProvenanceLoading = false;
 	$: displayProvenanceWant =
-		cardChatId && displayImagePath && (displayImageSrc || displayHtmlShown)
+		cardChatId && displayImagePath && (displayImageRequestKey || displayHtmlShown)
 			? `${cardChatId}::${displayImagePath}`
 			: '';
 	$: if (displayProvenanceWant !== displayProvenanceKey) {
@@ -472,7 +422,6 @@
 	$: if (displayProvenanceOpen && !ProvenanceView) part('ProvenanceView', (c) => (ProvenanceView = c));
 
 	onDestroy(() => {
-		clearDisplayImage();
 		if (toolElapsedTimer) {
 			clearInterval(toolElapsedTimer);
 			toolElapsedTimer = null;
@@ -627,12 +576,15 @@
 						downloadUrl={getArtifactContentUrl(cardChatId, displayHtmlPath)}
 						title={displayHtmlPath}
 					/>
-				{:else if displayImageSrc}
+				{:else if displayImageRequestKey}
 					<Image
 						id={`${collapsibleId}-tool-calls-${attributes?.id}-display-image`}
-						src={displayImageSrc}
-						fullSrc={displayImagePath ? getArtifactContentUrl(cardChatId, displayImagePath) : ''}
+						src={getArtifactContentUrl(cardChatId, displayImagePath, true)}
+						fullSrc={getArtifactContentUrl(cardChatId, displayImagePath)}
 						alt={displayImagePath ?? 'Image'}
+						lazy={!displayImageListed || !!displayImageFile?.width}
+						width={displayImageFile?.width}
+						height={displayImageFile?.height}
 					/>
 				{:else if typeof toolFiles === 'object' && Array.isArray(toolFiles)}
 					{#each toolFiles ?? [] as file, idx}

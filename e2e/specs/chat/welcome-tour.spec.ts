@@ -50,6 +50,8 @@ test('the example chat shows the parts the tour points at', async ({ page }) => 
 	// scripts/build_welcome_chat.py and run it again.
 	await expect(page.locator('[data-tour="skill-steps"]').first()).toBeVisible({ timeout: 15_000 });
 	await expect(page.locator('[data-tour="provenance"]')).toBeVisible({ timeout: 15_000 });
+	// The map loads as it comes into view, as when the tour points at its provenance.
+	await page.locator('[data-tour="provenance"]').scrollIntoViewIfNeeded();
 	await expect(page.locator(`img[alt="${MAP}"]`)).toBeVisible({ timeout: 15_000 });
 
 	// A tour cut short leaves the copy, and the next tour reuses it.

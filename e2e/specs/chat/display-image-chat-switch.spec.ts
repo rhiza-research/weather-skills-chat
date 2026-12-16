@@ -49,7 +49,7 @@ test('a chat never loads its files from the chat opened after it', async ({ page
 	await openSidebar(page);
 	await page.locator(`a[href="/c/${other.id}"]`).click();
 	await expect(page.getByText('No images here.')).toBeVisible();
-	// Past the cards' last retry (0.4 + 0.8 + 1.6 s).
+	// Time for a late request from the first chat to show up.
 	await page.waitForTimeout(3_500);
 	expect(wrongChat).toEqual([]);
 });
