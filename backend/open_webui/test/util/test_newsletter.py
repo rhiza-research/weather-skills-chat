@@ -285,19 +285,9 @@ class ScheduleTest(unittest.TestCase):
             lambda: scheduler.get_job("newsletter-sync")
             and scheduler.remove_job("newsletter-sync")
         )
-        with (
-            patch.object(scheduler, "start"),
-            patch.object(newsletter, "get_provider", return_value=provider),
-            patch.object(
-                automation_scheduler.AutomationRuns, "mark_interrupted", return_value=[]
-            ),
-            patch.object(
-                automation_scheduler.Automations,
-                "get_enabled_scheduled",
-                return_value=[],
-            ),
-        ):
-            automation_scheduler.start_scheduler(app=None)
+        # What a server does when it starts scheduling.
+        with patch.object(newsletter, "get_provider", return_value=provider):
+            automation_scheduler._add_upkeep_jobs()
         return scheduler.get_job("newsletter-sync")
 
     def test_nothing_is_scheduled_when_the_sync_is_off(self):

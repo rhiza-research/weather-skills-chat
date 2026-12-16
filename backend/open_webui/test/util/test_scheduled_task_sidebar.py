@@ -242,10 +242,10 @@ class StartupSweepTest(_Tasks):
         # Another server may still be running this one.
         alive = AutomationRuns.insert_run(task.id, status="running")
         done = AutomationRuns.insert_run(task.id, status="success")
-        with patch.object(automation_scheduler.scheduler, "start"), patch.object(
-            automation_scheduler.Automations, "get_enabled_scheduled", return_value=[]
-        ):
-            automation_scheduler.start_scheduler(app=None)
+        # What the scheduling server reads on each tick.
+        self.addCleanup(automation_scheduler._release_lock)
+        _, dead, _ = automation_scheduler._read_tick()
+        self.assertLessEqual({stuck.id, unstamped.id}, {run.id for _, run in dead})
         for run in (stuck, unstamped):
             run = AutomationRuns.get_run_by_id(run.id)
             self.assertEqual(run.status, "error")

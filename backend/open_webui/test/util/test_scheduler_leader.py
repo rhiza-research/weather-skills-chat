@@ -24,10 +24,9 @@ class _Scheduler(unittest.TestCase):
         # Never started: its jobs wait as pending, which is all these read.
         sched.scheduler.remove_all_jobs()
         self.addCleanup(sched.scheduler.remove_all_jobs)
-        for name, value in (("_leading", False), ("_edits", 0)):
-            p = patch.object(sched, name, value)
-            p.start()
-            self.addCleanup(p.stop)
+        p = patch.object(sched, "_leading", False)
+        p.start()
+        self.addCleanup(p.stop)
 
     def _jobs(self):
         return {job.id: job.name for job in sched.scheduler.get_jobs()}
@@ -36,7 +35,6 @@ class _Scheduler(unittest.TestCase):
 class LeadingTest(_Scheduler):
     def test_a_server_that_does_not_lead_schedules_nothing(self):
         sched._apply_tick(False, [_task()])
-        sched.sync_automation_job(_task())
         self.assertEqual(self._jobs(), {})
 
     def test_the_leader_schedules_the_tasks_and_the_upkeep(self):
@@ -70,21 +68,16 @@ class RereadTest(_Scheduler):
         self.assertIn("automation:t2", self._jobs())
         self.assertIn("share-link-cleanup", self._jobs())
 
-    def test_a_change_made_here_applies_at_once(self):
-        sched.sync_automation_job(_task(cron="15 9 * * *"))
-        self.assertEqual(self._jobs()["automation:t1"], "15 9 * * * UTC")
-        sched.sync_automation_job(_task(enabled=False))
-        self.assertNotIn("automation:t1", self._jobs())
+    def test_the_tick_loop_reads_then_schedules(self):
+        async def one_tick():
+            ticking = asyncio.create_task(sched._keep_ticking())
+            await asyncio.sleep(0.2)
+            ticking.cancel()
 
-    def test_a_tick_that_read_before_a_change_does_not_undo_it(self):
-        def read_then_change():
-            # What the tick read is the old schedule; the change lands after.
-            sched.sync_automation_job(_task(cron="15 9 * * *"))
-            return True, [], [_task()]
-
-        with patch.object(sched, "_read_tick", read_then_change):
-            asyncio.run(sched._tick())
-        self.assertEqual(self._jobs()["automation:t1"], "15 9 * * * UTC")
+        read = (True, [], [_task(id="t3")])
+        with patch.object(sched, "_read_tick", return_value=read):
+            asyncio.run(one_tick())
+        self.assertEqual(list(self._jobs()), ["share-link-cleanup", "automation:t3"])
 
 
 @unittest.skipUnless(DATABASE_URL.startswith("postgresql"), "advisory locks need Postgres")

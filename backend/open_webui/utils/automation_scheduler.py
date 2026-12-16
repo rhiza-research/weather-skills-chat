@@ -33,25 +33,19 @@ log.setLevel(SRC_LOG_LEVELS["MAIN"])
 scheduler = AsyncIOScheduler()
 _app = None
 
-# How often a server checks the lock, and the scheduling one re-reads the
-# tasks. A task changed on another server is rescheduled within this long,
-# and so is a takeover after the scheduling server stops.
+# How often a server asks for the lock, and the scheduling one re-reads the
+# tasks. A changed task is rescheduled within this long, and so is a takeover
+# after the scheduling server stops.
 TICK_SECONDS = 10
 # The Postgres advisory lock the scheduling server holds. Any fixed number no
 # other lock uses.
 SCHEDULER_LOCK_KEY = 0x77737363  # "wssc"
-# The connection holding the lock. The lock lasts as long as its session, so
-# it frees by itself when this server dies.
-_lock_engine = None
+# No pool: closing the connection must end its session, which frees the lock.
+_lock_engine = create_engine(SQLALCHEMY_DATABASE_URL, poolclass=NullPool)
 _lock_conn = None
 # Whether this server is the one scheduling.
 _leading = False
-_tick_task: Optional[asyncio.Task] = None
-# Counts task changes made on this server, so a tick that read the tasks
-# before a change does not undo it.
-_edits = 0
-# Tasks whose schedule could not be read, by the schedule already reported.
-_invalid: dict[str, str] = {}
+_ticking: Optional[asyncio.Task] = None
 
 
 def _job_id(automation_id: str) -> str:
@@ -99,14 +93,10 @@ def cron_trigger(cron: str, timezone=None) -> CronTrigger:
 
 
 def _schedule(automation) -> None:
-    """Make the task's job match its schedule."""
+    """Give the task a job for its schedule, unless it has one."""
     job_id = _job_id(automation.id)
-    job = scheduler.get_job(job_id)
-    if not automation.enabled or not automation.cron:
-        if job:
-            scheduler.remove_job(job_id)
-        return
     schedule = f"{automation.cron} {automation.timezone or 'UTC'}"
+    job = scheduler.get_job(job_id)
     # Replacing a job as it comes due would skip that run.
     if job and job.name == schedule:
         return
@@ -115,40 +105,16 @@ def _schedule(automation) -> None:
     try:
         trigger = cron_trigger(automation.cron, timezone=automation.timezone or "UTC")
     except Exception:
-        if _invalid.get(automation.id) != schedule:
-            _invalid[automation.id] = schedule
-            log.exception("Invalid cron for automation %s: %s", automation.id, automation.cron)
+        log.exception("Invalid cron for automation %s: %s", automation.id, automation.cron)
         return
-    _invalid.pop(automation.id, None)
     scheduler.add_job(
         _run_job,
         trigger=trigger,
         id=job_id,
         name=schedule,
         args=[automation.id],
-        replace_existing=True,
         misfire_grace_time=300,
     )
-
-
-def sync_automation_job(automation) -> None:
-    """A task was created or changed on this server.
-
-    The scheduling server applies it at once; made on another server, it is
-    picked up by the scheduling one's next tick.
-    """
-    global _edits
-    _edits += 1
-    if _leading:
-        _schedule(automation)
-
-
-def remove_automation_job(automation_id: str) -> None:
-    global _edits
-    _edits += 1
-    job_id = _job_id(automation_id)
-    if scheduler.get_job(job_id):
-        scheduler.remove_job(job_id)
 
 
 async def _sync_newsletter() -> None:
@@ -191,30 +157,24 @@ def _release_lock() -> None:
 
 
 def _holds_lock() -> bool:
-    """Whether this server holds the scheduler lock, taking it when it is free."""
-    global _lock_engine, _lock_conn
+    """Ask for the scheduler lock. True while this server has it.
+
+    The lock belongs to the connection's session: it frees when the server
+    dies, and a server whose connection dropped no longer has it.
+    """
+    global _lock_conn
     if engine.dialect.name != "postgresql":
         return True
     try:
-        if _lock_conn is not None:
-            # The lock lives and dies with this connection.
-            _lock_conn.execute(text("SELECT 1"))
-            _lock_conn.commit()
-            return True
-        if _lock_engine is None:
-            # Its own engine with no pool: closing the connection must end the
-            # session, and the lock is not one of the app's pooled connections.
-            _lock_engine = create_engine(SQLALCHEMY_DATABASE_URL, poolclass=NullPool)
-        conn = _lock_engine.connect()
-        taken = conn.execute(
+        if _lock_conn is None:
+            _lock_conn = _lock_engine.connect()
+        # The holder asking again is given it again, so this one statement
+        # both takes the lock and finds out whether it is still held.
+        held = _lock_conn.execute(
             text("SELECT pg_try_advisory_lock(:key)"), {"key": SCHEDULER_LOCK_KEY}
         ).scalar()
-        conn.commit()
-        if not taken:
-            conn.close()
-            return False
-        _lock_conn = conn
-        return True
+        _lock_conn.commit()
+        return bool(held)
     except Exception:
         log.warning("Scheduler lock check failed", exc_info=True)
         _release_lock()
@@ -222,18 +182,19 @@ def _holds_lock() -> bool:
 
 
 def _read_tick():
-    """The database half of a tick: whether this server schedules, and if so
-    the runs it found dead and the tasks to schedule."""
+    """The database half of a tick, run off the event loop: whether this
+    server schedules, and if so the runs it found dead and the tasks."""
     if not _holds_lock():
         return False, [], []
-    dead = []
-    for run in AutomationRuns.mark_interrupted(int(time.time()) - RUN_STALE_SECONDS):
-        dead.append((Automations.get_automation_by_id(run.automation_id), run))
+    dead = [
+        (Automations.get_automation_by_id(run.automation_id), run)
+        for run in AutomationRuns.mark_interrupted(int(time.time()) - RUN_STALE_SECONDS)
+    ]
     return True, dead, Automations.get_enabled_scheduled()
 
 
 def _apply_tick(leading: bool, automations: list) -> None:
-    """The scheduler half of a tick. Runs on the event loop."""
+    """The scheduler half of a tick: make the jobs match the tasks."""
     global _leading
     if leading and not _leading:
         log.info("This server now runs the scheduled tasks")
@@ -253,28 +214,19 @@ def _apply_tick(leading: bool, automations: list) -> None:
         _schedule(automation)
 
 
-async def _tick() -> None:
-    edits = _edits
-    leading, dead, automations = await asyncio.to_thread(_read_tick)
-    if dead:
-        log.info("Marked %d interrupted automation runs as errors", len(dead))
-    for automation, run in dead:
-        if automation is not None:
-            await notify_run(automation, run)
-    if leading and edits != _edits:
-        # A task changed here while the tasks were being read: what was read
-        # may be older than what is scheduled. The next tick reads again.
-        return
-    _apply_tick(leading, automations)
-
-
 async def _keep_ticking() -> None:
     while True:
-        await asyncio.sleep(TICK_SECONDS)
         try:
-            await _tick()
+            leading, dead, automations = await asyncio.to_thread(_read_tick)
+            _apply_tick(leading, automations)
+            if dead:
+                log.info("Marked %d interrupted automation runs as errors", len(dead))
+            for automation, run in dead:
+                if automation is not None:
+                    await notify_run(automation, run)
         except Exception:
             log.exception("Scheduler tick failed")
+        await asyncio.sleep(TICK_SECONDS)
 
 
 def _add_upkeep_jobs() -> None:
@@ -305,29 +257,19 @@ def _add_upkeep_jobs() -> None:
 
 
 def start_scheduler(app) -> None:
-    global _app, _leading, _tick_task
+    global _app, _leading, _ticking
     _app = app
     _leading = False
     if not scheduler.running:
         scheduler.start()
-    # The first tick runs here, so a lone server has its tasks scheduled
-    # before it takes requests.
-    leading, dead, automations = _read_tick()
-    if dead:
-        log.info("Marked %d interrupted automation runs as errors", len(dead))
-    _apply_tick(leading, automations)
-    try:
-        _tick_task = asyncio.get_running_loop().create_task(_keep_ticking())
-    except RuntimeError:
-        # No event loop (a script or a test): nothing to keep in step.
-        _tick_task = None
+    _ticking = asyncio.get_running_loop().create_task(_keep_ticking())
 
 
 def shutdown_scheduler() -> None:
-    global _leading, _tick_task
-    if _tick_task is not None:
-        _tick_task.cancel()
-        _tick_task = None
+    global _leading, _ticking
+    if _ticking is not None:
+        _ticking.cancel()
+        _ticking = None
     _leading = False
     if scheduler.running:
         scheduler.shutdown(wait=False)

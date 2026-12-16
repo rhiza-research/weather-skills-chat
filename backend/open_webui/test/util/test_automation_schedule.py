@@ -75,10 +75,10 @@ class ScheduleTimezoneTest(unittest.TestCase):
         task = type(
             "Task", (), {"id": "t1", "enabled": True, "cron": "0 6 * * 1", "timezone": timezone}
         )()
-        with patch.object(automation_scheduler, "_leading", True), patch.object(
-            automation_scheduler.scheduler, "get_job", return_value=None
-        ), patch.object(automation_scheduler.scheduler, "add_job") as add_job:
-            automation_scheduler.sync_automation_job(task)
+        with patch.object(automation_scheduler.scheduler, "get_job", return_value=None), patch.object(
+            automation_scheduler.scheduler, "add_job"
+        ) as add_job:
+            automation_scheduler._schedule(task)
         return str(add_job.call_args.kwargs["trigger"].timezone)
 
     def test_a_task_runs_in_its_time_zone(self):

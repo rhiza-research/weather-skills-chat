@@ -25,8 +25,6 @@ class TaskAuthorshipTest(unittest.IsolatedAsyncioTestCase):
         patches = [
             patch.object(router.Users, "get_user_by_id", side_effect=self.users.get),
             patch.object(builtin_tools.Users, "get_user_by_id", side_effect=self.users.get),
-            patch.object(router, "sync_automation_job"),
-            patch.object(builtin_tools, "sync_automation_job"),
             patch.object(router, "is_member", return_value=True),
             patch("open_webui.utils.organizations.is_member", return_value=True),
             patch(
