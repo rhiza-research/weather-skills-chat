@@ -1674,7 +1674,6 @@
 	"Works together with top-k. A higher value (e.g., 0.95) will lead to more diverse text, while a lower value (e.g., 0.5) will generate more focused and conservative text.": "与 top-k 配合使用。较高的值（例如 0.95）将产生更加多样化的文本，而较低的值（例如 0.5）将产生更加集中和保守的文本。",
 	"Workspace": "工作空间",
 	"Workspace name": "",
-	"Workspace: {{NAME}}": "",
 	"Workspaces": "",
 	"Workspaces shared with me": "",
 	"Write": "写作",

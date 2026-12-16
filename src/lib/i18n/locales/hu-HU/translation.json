@@ -1674,7 +1674,6 @@
 	"Works together with top-k. A higher value (e.g., 0.95) will lead to more diverse text, while a lower value (e.g., 0.5) will generate more focused and conservative text.": "A top-k-val együtt működik. Magasabb érték (pl. 0,95) változatosabb szöveget eredményez, alacsonyabb érték (pl. 0,5) fókuszáltabb és konzervatívabb szöveget generál.",
 	"Workspace": "Munkaterület",
 	"Workspace name": "",
-	"Workspace: {{NAME}}": "",
 	"Workspaces": "",
 	"Workspaces shared with me": "",
 	"Write": "Írás",

@@ -452,9 +452,7 @@
 						placement="bottom"
 					>
 						<span class="truncate text-xs font-normal text-muted">
-							{$chatWorkspaceName
-								? $i18n.t('Workspace: {{NAME}}', { NAME: $chatWorkspaceName })
-								: $i18n.t('In a workspace')}
+							{$chatWorkspaceName || $i18n.t('In a workspace')}
 						</span>
 					</Tooltip>
 				{/if}
