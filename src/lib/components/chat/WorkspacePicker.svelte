@@ -62,7 +62,7 @@
 	>
 		<FolderOpen className="size-5" strokeWidth="1.75" />
 		<span class="hidden @sm:block max-w-48 truncate translate-y-[0.5px]">
-			{selected?.name ?? $i18n.t('New workspace')}
+			{selected?.name ?? $i18n.t('No workspace')}
 		</span>
 		<ChevronDown className="size-3 shrink-0" strokeWidth="2.5" />
 	</div>
@@ -77,7 +77,8 @@
 		>
 			<DropdownMenu.Item class="menu-item" on:click={() => (value = '')}>
 				<div>
-					{$i18n.t('New workspace: a temporary workspace is created for this chat')}
+					{$i18n.t('No workspace')}
+					<div class="text-xs text-muted">{$i18n.t('Files stay with this chat')}</div>
 				</div>
 				{#if !value}<Check className="ml-auto size-3.5 shrink-0" />{/if}
 			</DropdownMenu.Item>
