@@ -65,7 +65,7 @@
 
 	// A newer release took over while this page was in use (src/app.html): switch on the next move.
 	beforeNavigate(({ willUnload, to }) => {
-		if (window.__wscBoot?.stale && !willUnload && to?.url) location.href = to.url.href;
+		if (window.__wscBoot?.stale && !willUnload && to?.url) window.__wscBoot.switchRelease(to.url.href);
 	});
 
 	const BREAKPOINT = 768;

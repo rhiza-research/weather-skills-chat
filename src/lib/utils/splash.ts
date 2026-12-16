@@ -2,10 +2,12 @@ import { startShellSnapshots } from './shellSnapshot';
 
 let revealed = false;
 
-/** Fade from the placeholder to the app; no animation when reduced motion is preferred. */
+/** Fade from the placeholder to the app; no animation when reduced motion is preferred, or when
+ * the previous release's last frame fades into the app instead (src/app.html). */
 const fadeOut = (remove: () => void) => {
 	const splash = document.getElementById('splash-screen');
-	if (!splash || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+	const held = document.documentElement.classList.contains('boot-held');
+	if (!splash || held || matchMedia('(prefers-reduced-motion: reduce)').matches) {
 		remove();
 		return;
 	}
@@ -53,6 +55,7 @@ export const revealApp = () => {
 				document.documentElement.classList.remove(
 					'boot-shell',
 					'boot-auth',
+					'boot-held',
 					'shell-sidebar',
 					'shell-chat',
 					'shell-page',

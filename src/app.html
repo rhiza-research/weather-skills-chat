@@ -104,6 +104,11 @@
 				background: var(--splash-bg, #fff);
 			}
 
+			/* Only a switch to a new release keeps it (boot.switchRelease). */
+			@view-transition {
+				navigation: auto;
+			}
+
 			/* App shell: signed-in pages paint their layout while the app loads, in its theme colors. */
 			html {
 				--shell-page: #fff;
@@ -583,13 +588,47 @@
 				const routes = JSON.parse(document.getElementById('wsc-boot-routes')?.textContent || 'null');
 				if (!routes) return;
 
+				// Opens url in the current release. The new page keeps this page's last frame up until
+				// it has revealed, then fades into it, so the placeholder does not flash in between.
+				let switching = false;
+				boot.switchRelease = (url) => {
+					const target = new URL(url, location.href);
+					// This page with a fragment would only scroll to it; a reload loads it, without the fade.
+					if (target.hash && target.href.split('#')[0] === location.href.split('#')[0]) {
+						history.replaceState(history.state, '', target);
+						return location.reload();
+					}
+					switching = true;
+					location.assign(target);
+				};
+				addEventListener('pageswap', ({ viewTransition }) => {
+					if (!switching) viewTransition?.skipTransition();
+				});
+				addEventListener('pagereveal', ({ viewTransition }) => {
+					viewTransition?.ready.then(() => {
+						let held = document
+							.getAnimations()
+							.filter((animation) => animation.effect?.pseudoElement?.startsWith('::view-transition'));
+						held.forEach((animation) => animation.pause());
+						// The app fades in from this frame, so the placeholder goes without its own fade.
+						document.documentElement.classList.add('boot-held');
+						const play = () => {
+							held.forEach((animation) => animation.play());
+							held = [];
+						};
+						// Once the app shows (src/lib/utils/splash.ts), or a slow load's backstop.
+						addEventListener('wsc:reveal', play, { once: true });
+						setTimeout(play, 4000);
+					}, () => {});
+				});
+
 				// A page from the service worker's cache may be the previous release. The worker
-				// fetches a new one in the background and takes over once it is ready: reload into it,
+				// fetches a new one in the background and takes over once it is ready: switch to it,
 				// or, once the page has been used, on its next navigation (src/routes/+layout.svelte).
 				if (navigator.serviceWorker?.controller) {
 					navigator.serviceWorker.addEventListener('controllerchange', () => {
 						if (navigator.userActivation?.hasBeenActive) boot.stale = true;
-						else location.reload();
+						else boot.switchRelease(location.href);
 					});
 				}
 				// A file loaded on demand that a deploy removed: open the current release, at most
@@ -598,7 +637,7 @@
 					if (Number(sessionStorage.wscReloadedAt) > Date.now() - 10000) return;
 					sessionStorage.wscReloadedAt = Date.now();
 					event.preventDefault();
-					location.reload();
+					boot.switchRelease(location.href);
 				});
 
 				const path = location.pathname;
