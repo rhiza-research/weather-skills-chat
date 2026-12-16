@@ -42,6 +42,7 @@ The chart lives in the repository under `charts/weather-skills-chat`. Its [READM
 - `sandbox.isolation` chooses how skills are isolated: `off` (the default), `auto` or `sandlock` or `landlock_only` for confinement on the chat server (see [[Skill Packs]]), or `k8s` for a [[Tool Runner]]. Staging and production both use `k8s`.
 - `skillVenvs.enabled` gives each pod its own volume for skill environments, and `skillVenvs.maxBytes` sets how much of it skills may use. See [[Skill Packs]].
 - `langfuse.enabled` turns [[Tracing]] on or off.
+- With more than one app process, a setting saved in the admin settings reaches the other processes within seconds. A setting given as an environment variable is fixed for every process.
 
 Chat and [[Tool Runner]] container logs go to Cloud Logging in the cluster project.
 
