@@ -461,28 +461,30 @@ RUNNER_FAILURE_GUIDANCE = (
 # request_tool_runner's result or from the next user message
 # (chat_turns.runner_size_note).
 RUNNER_RESOURCES_GUIDANCE = (
-    "The tool runner has {cpus} and {memory} of memory, shared by all tool "
-    "calls running at once. Please split and/or parallelize work as "
-    "appropriate to fit within those limits."
+    "The default tool runner has {cpus} and {memory} of memory, shared by "
+    "all tool calls running at once."
 )
 # Added to the out-of-memory message when the cluster has a larger size. The
 # system prompt lists the sizes this chat's organization may use.
 RUNNER_OOM_LARGER_HINT = (
-    " If the work cannot be split and a larger size is listed for this chat, "
-    "switch to it with request_tool_runner."
+    " If a larger size is listed for this chat, you can instead switch to it "
+    "with request_tool_runner and retry the same work."
 )
 # Added to the system prompt when the chat can switch sizes.
 RUNNER_SIZES_GUIDANCE = (
-    "Tool runner sizes this chat can use: {sizes}. The chat starts on "
-    "{default}, the size with the limits above. "
-    "When work needs more memory or CPU than its runner has, for example "
-    "after a skill ran out of memory and the work cannot be split, call "
-    "request_tool_runner to switch, by itself and before the skills that "
-    "need it. Sizes marked as needing approval ask the user first and can "
+    "Available tool runner sizes are {sizes}. The chat starts on "
+    "{default} with the limits above. "
+    "When work needs more CPU or memory than its runner has, for example "
+    "after a skill ran out of memory or when a request is clearly too large "
+    "for the current limits, switch to a larger size with "
+    "request_tool_runner, called by itself and before the skills that need "
+    "it. Sizes marked as needing approval ask the user first and can "
     "take a few minutes to start. Switch back to a smaller size once the "
     "heavy work is done. The chat returns to {default} on its own after its "
     "runner idles out, and the user can switch sizes too: the next user "
-    "message after a change says which size is now in use."
+    "message after a change says which size is now in use. If you cannot "
+    "fit work on an available size you may consider splitting or "
+    "parallelizing work as appropriate."
 )
 RUNTIME_PROBE_TIMEOUT_SEC = 2
 # A start that failed this recently is returned to new callers instead of

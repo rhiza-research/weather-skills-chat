@@ -1979,9 +1979,8 @@ class RunnerResourcesGuidanceTest(IsolatedAsyncioTestCase):
         text = await self._guidance(k8s_mock)
         self.assertEqual(
             text,
-            "The tool runner has 3 CPU cores and 8 GiB of memory, shared by all tool "
-            "calls running at once. Please split and/or parallelize work as "
-            "appropriate to fit within those limits.",
+            "The default tool runner has 3 CPU cores and 8 GiB of memory, shared by "
+            "all tool calls running at once.",
         )
         path = k8s_mock.await_args.args[1]
         self.assertTrue(path.endswith("/sandboxtemplates/weather-skills-standard-runner"), path)

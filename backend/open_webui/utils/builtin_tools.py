@@ -2153,8 +2153,9 @@ REQUEST_TOOL_RUNNER_SPEC = {
     "description": (
         "Switch this chat's tool runner (where skills run) to another size. "
         "Use it when work needs more memory or CPU than the current runner, "
-        "for example after a skill ran out of memory and the work cannot be "
-        "split, and to switch back to a smaller size once heavy work is done. "
+        "for example after a skill ran out of memory or when a request is too "
+        "large for the current limits, and to switch back to a smaller size "
+        "once heavy work is done. "
         "Call it by itself, before the skills that need the new size. Sizes "
         "that need approval ask the user first. The system prompt lists the "
         "sizes this chat can use."
