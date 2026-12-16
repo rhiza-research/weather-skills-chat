@@ -45,6 +45,7 @@ from open_webui.utils.artifacts import (
     HTML_SUFFIXES,
     IMAGE_SUFFIXES,
     PREVIEW_SUFFIXES,
+    file_etag,
     image_preview,
     artifact_copy_state,
     artifact_provenance,
@@ -258,7 +259,7 @@ def get_artifact_content(
     # browser keeps a copy and asks before each use, and an unchanged file
     # answers 304 with no body.
     st = target.stat()
-    etag = f'"{st.st_mtime_ns:x}-{st.st_size:x}"'
+    etag = file_etag(st)
     last_modified = formatdate(st.st_mtime, usegmt=True)
     headers = {
         "Cache-Control": "private, no-cache",
