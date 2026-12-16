@@ -19,6 +19,10 @@ log.setLevel(SRC_LOG_LEVELS["MODELS"])
 # task may set.
 DEFAULT_RUN_TIMEOUT_MINUTES = 60
 MAX_RUN_TIMEOUT_MINUTES = 24 * 60
+# The server running a run stamps it this often. A running run whose stamp is
+# older than RUN_STALE_SECONDS has lost its server and will never finish.
+RUN_HEARTBEAT_SECONDS = 30
+RUN_STALE_SECONDS = 120
 
 
 class Automation(Base):
@@ -77,6 +81,8 @@ class AutomationRun(Base):
     started_at = Column(BigInteger)
     finished_at = Column(BigInteger)
     triggered_by = Column(Text, nullable=True)
+    # When the server running it last said it still was. See RUN_STALE_SECONDS.
+    heartbeat_at = Column(BigInteger, nullable=True)
 
 
 class AutomationUserState(Base):
@@ -330,6 +336,7 @@ class AutomationRunTable:
                 started_at=now,
                 finished_at=None if status == "running" else now,
                 triggered_by=triggered_by,
+                heartbeat_at=now,
             )
             db.add(run)
             db.commit()
@@ -409,26 +416,38 @@ class AutomationRunTable:
                 row.automation_id: AutomationRunModel.model_validate(row) for row in rows
             }
 
-    def mark_interrupted(self) -> int:
-        """End every run still marked running as an error.
-
-        Only safe while one process runs tasks: at its startup, nothing else
-        can be running them.
-        """
+    def touch_run(self, id: str) -> None:
+        """The server running this run is still running it."""
         with get_db() as db:
-            count = (
-                db.query(AutomationRun)
-                .filter(AutomationRun.status == "running")
-                .update(
-                    {
-                        "status": "error",
-                        "error": "Interrupted by a server restart",
-                        "finished_at": int(time.time()),
-                    }
-                )
+            db.query(AutomationRun).filter_by(id=id, status="running").update(
+                {"heartbeat_at": int(time.time())}
             )
             db.commit()
-            return count
+
+    def mark_interrupted(self, stale_before: int) -> list[AutomationRunModel]:
+        """End as errors the running runs last stamped before stale_before,
+        and return them. Their server stopped, so they will never finish.
+
+        A run from before runs were stamped has no stamp and counts as stale.
+        """
+        with get_db() as db:
+            rows = (
+                db.query(AutomationRun)
+                .filter(
+                    AutomationRun.status == "running",
+                    or_(
+                        AutomationRun.heartbeat_at.is_(None),
+                        AutomationRun.heartbeat_at < stale_before,
+                    ),
+                )
+                .all()
+            )
+            for row in rows:
+                row.status = "error"
+                row.error = "Interrupted by a server restart"
+                row.finished_at = int(time.time())
+            db.commit()
+            return [AutomationRunModel.model_validate(row) for row in rows]
 
     def clear_chat_id(self, chat_id: str) -> None:
         with get_db() as db:

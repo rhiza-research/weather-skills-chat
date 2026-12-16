@@ -225,19 +225,42 @@ class RunChatsTest(_Tasks, unittest.IsolatedAsyncioTestCase):
 
 
 class StartupSweepTest(_Tasks):
-    def test_runs_left_running_become_errors(self):
+    def _stamp(self, run, heartbeat_at):
+        with get_db() as db:
+            db.query(AutomationRun).filter_by(id=run.id).update(
+                {"heartbeat_at": heartbeat_at}
+            )
+            db.commit()
+
+    def test_runs_whose_server_stopped_become_errors(self):
         task = self._task()
         stuck = AutomationRuns.insert_run(task.id, status="running")
+        self._stamp(stuck, stuck.started_at - 10 * 60)
+        # From before runs were stamped.
+        unstamped = AutomationRuns.insert_run(task.id, status="running")
+        self._stamp(unstamped, None)
+        # Another server may still be running this one.
+        alive = AutomationRuns.insert_run(task.id, status="running")
         done = AutomationRuns.insert_run(task.id, status="success")
         with patch.object(automation_scheduler.scheduler, "start"), patch.object(
             automation_scheduler.Automations, "get_enabled_scheduled", return_value=[]
         ):
             automation_scheduler.start_scheduler(app=None)
-        stuck = AutomationRuns.get_run_by_id(stuck.id)
-        self.assertEqual(stuck.status, "error")
-        self.assertTrue(stuck.error)
-        self.assertIsNotNone(stuck.finished_at)
+        for run in (stuck, unstamped):
+            run = AutomationRuns.get_run_by_id(run.id)
+            self.assertEqual(run.status, "error")
+            self.assertTrue(run.error)
+            self.assertIsNotNone(run.finished_at)
+        self.assertEqual(AutomationRuns.get_run_by_id(alive.id).status, "running")
         self.assertEqual(AutomationRuns.get_run_by_id(done.id).status, "success")
+
+    def test_a_stamped_run_is_not_taken_for_dead(self):
+        task = self._task()
+        run = AutomationRuns.insert_run(task.id, status="running")
+        self._stamp(run, run.started_at - 10 * 60)
+        AutomationRuns.touch_run(run.id)
+        self.assertEqual(AutomationRuns.mark_interrupted(run.started_at - 60), [])
+        self.assertEqual(AutomationRuns.get_run_by_id(run.id).status, "running")
 
 
 class RunEventsTest(_Tasks, unittest.IsolatedAsyncioTestCase):

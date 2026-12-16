@@ -289,7 +289,7 @@ class ScheduleTest(unittest.TestCase):
             patch.object(scheduler, "start"),
             patch.object(newsletter, "get_provider", return_value=provider),
             patch.object(
-                automation_scheduler.AutomationRuns, "mark_interrupted", return_value=0
+                automation_scheduler.AutomationRuns, "mark_interrupted", return_value=[]
             ),
             patch.object(
                 automation_scheduler.Automations,

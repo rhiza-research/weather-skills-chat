@@ -94,6 +94,14 @@ The model is told to report, when it finishes, whether it did what the prompt as
 
 The model's summary is shown with the run, next to a success or failure.
 
+## Running several replicas
+
+With more than one app replica on Postgres, one replica starts the scheduled runs and the app's clean-up jobs, so each scheduled run starts once. When that replica stops, another takes over within seconds. A run that falls due during those seconds is skipped.
+
+- A task created or changed through another replica reaches the schedule within seconds.
+- A manual run happens on the replica that received Run now.
+- A run whose replica stopped is recorded as an error a few minutes later, not at once.
+
 Messages sent later in a run's chat are ordinary chat replies. They cannot report or change the run's result.
 
 ## Picture
