@@ -278,7 +278,7 @@
 									</span>
 									<div class="flex shrink-0 items-center gap-1">
 										<select
-											class="field-outline w-28 py-1 focus:border-gray-500"
+											class="field-bare w-24 cursor-pointer pr-6 text-right text-sm"
 											aria-label={$i18n.t('Access')}
 											value={sharing.organization_access}
 											on:change={(e) => setEveryone(e.currentTarget.value)}
@@ -318,7 +318,7 @@
 									</span>
 									<div class="flex shrink-0 items-center gap-1">
 										<select
-											class="field-outline w-28 py-1 focus:border-gray-500"
+											class="field-bare w-24 cursor-pointer pr-6 text-right text-sm"
 											aria-label={$i18n.t('Access')}
 											value={sharing.user_access[member.user_id]}
 											on:change={(e) => setPerson(member.user_id, e.currentTarget.value)}
