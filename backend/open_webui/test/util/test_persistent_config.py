@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import os
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from open_webui import config
@@ -16,6 +17,7 @@ from open_webui.config import (
     persistent_config_env_is_set,
 )
 from open_webui.internal.db import get_db
+from open_webui.utils.auth import get_admin_user
 
 
 class PersistentConfigEnvIsSetTest(unittest.TestCase):
@@ -147,6 +149,12 @@ class SeveralServersTest(unittest.TestCase):
         config.refresh_config()
         self.assertEqual(self.app.ONE, "theirs")
         self.assertEqual(self.app.TWO, "default")
+
+    def test_an_admin_request_reads_what_was_saved_elsewhere_first(self):
+        self.app.ONE = "mine"
+        self._another_server_saves("several.one", "theirs")
+        get_admin_user(user=SimpleNamespace(role="admin"))
+        self.assertEqual(self.app.ONE, "theirs")
 
     def test_saving_keeps_what_another_server_saved(self):
         self.app.ONE = "mine"
