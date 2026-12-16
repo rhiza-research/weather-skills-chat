@@ -604,12 +604,14 @@
 							.getAnimations()
 							.filter((animation) => animation.effect?.pseudoElement?.startsWith('::view-transition'));
 						held.forEach((animation) => animation.pause());
+						// The app fades in from this frame, so the placeholder goes without its own fade.
+						document.documentElement.classList.add('boot-held');
 						const play = () => {
 							held.forEach((animation) => animation.play());
 							held = [];
 						};
-						// After the placeholder's fade (src/lib/utils/splash.ts), or a slow load's backstop.
-						addEventListener('wsc:reveal', () => setTimeout(play, 220), { once: true });
+						// Once the app shows (src/lib/utils/splash.ts), or a slow load's backstop.
+						addEventListener('wsc:reveal', play, { once: true });
 						setTimeout(play, 4000);
 					}, () => {});
 				});
