@@ -4,7 +4,7 @@ Weather Skills Chat runs as one container image, usually on Kubernetes with the 
 
 ## Container image
 
-The image is published as `ghcr.io/rhiza-research/weather-skills-chat` for `linux/amd64`. Images are built from the `main` and `dev` branches and from release tags shaped like `vX.Y.Z` or `vX.Y.Z-<suffix>`. Each image is tagged with its branch or release version and with its commit, and builds of `main`, the default branch, are also tagged `latest`.
+The image is published as `ghcr.io/rhiza-research/weather-skills-chat` for `linux/amd64`. Images are built from the `main` and `dev` branches, from pull requests, and from release tags shaped like `vX.Y.Z` or `vX.Y.Z-<suffix>`. Each image is tagged with its branch, pull request, or release version and with its commit, and builds of `main`, the default branch, are also tagged `latest`.
 
 The image includes Python and the `git` and `uv` tools that [[Skill Packs]] need. The speech, embedding, and tokenizer models are built into the image outside the data directory, so mounting a data volume does not hide them.
 
@@ -28,6 +28,16 @@ The build arguments `USE_EMBEDDING_MODEL`, `WHISPER_MODEL`, and `USE_TIKTOKEN_EN
 - A browser that has opened the app before opens it from its cache. After a deploy, the previous version appears first and the page switches to the new one once it has downloaded. In browsers that support view transitions, the previous version stays on screen until the new one is ready and then fades into it. If the person has already started using the page by then, it switches to the new version when they next move to another page.
 - The workflow owns the `staging` and `prod` branches. Anything committed to them directly is overwritten.
 - This wiki is published from `dev`, so it describes what is on staging.
+
+## Pull request previews
+
+Adding the label `preview` to a pull request gives it a preview at `https://chat-pr-<number>.<tailnet>.ts.net`, which only the tailnet can reach. Each pull request gets its own address, and any number can run at once.
+
+A preview shows the pull request's frontend with the staging backend: staging's accounts, chats, models, and skill packs. Anything done in a preview changes staging's data. Changes the pull request makes to the backend are not in its preview.
+
+The preview follows each push to the pull request a few minutes after its image is built. It is removed when the label is removed or the pull request is merged or closed.
+
+Signing in with Google finishes on staging, not on the preview. To sign in to a preview with a Google account, sign in to staging, run `copy(localStorage.token)` in its browser console, then run `localStorage.token = '<pasted>'; location.reload()` in the preview's console. Email and password sign-in works on the preview itself.
 
 ## Helm chart
 

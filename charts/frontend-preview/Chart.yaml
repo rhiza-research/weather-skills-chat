@@ -1,0 +1,5 @@
+apiVersion: v2
+name: frontend-preview
+description: A pull request's frontend, served beside the staging backend
+type: application
+version: 0.1.0

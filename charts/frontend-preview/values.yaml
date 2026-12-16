@@ -1,0 +1,9 @@
+# Image whose /app/build is served. The ApplicationSet sets the pull request's sha- tag.
+image:
+  repository: ghcr.io/rhiza-research/weather-skills-chat
+  tag: ""
+caddyImage: caddy:2-alpine
+# Staging's in-cluster service. API, websocket and sign-in requests go there.
+backend: http://weather-skills-chat-staging.weather-skills-chat-staging.svc:80
+# Tailscale name, e.g. chat-pr-123.<tailnet>.ts.net.
+host: ""
