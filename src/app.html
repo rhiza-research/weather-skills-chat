@@ -592,8 +592,14 @@
 				// it has revealed, then fades into it, so the placeholder does not flash in between.
 				let switching = false;
 				boot.switchRelease = (url) => {
+					const target = new URL(url, location.href);
+					// This page with a fragment would only scroll to it; a reload loads it, without the fade.
+					if (target.hash && target.href.split('#')[0] === location.href.split('#')[0]) {
+						history.replaceState(history.state, '', target);
+						return location.reload();
+					}
 					switching = true;
-					location.assign(url);
+					location.assign(target);
 				};
 				addEventListener('pageswap', ({ viewTransition }) => {
 					if (!switching) viewTransition?.skipTransition();
