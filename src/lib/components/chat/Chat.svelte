@@ -32,6 +32,8 @@
 		chatTitle,
 		showArtifacts,
 		chatWorkspace,
+		chatWorkspaceAddress,
+		chatWorkspaceName,
 		artifactCopy,
 		tools,
 		toolServers,
@@ -107,6 +109,7 @@
 	import { switchOrganization } from '$lib/utils/organizationContext';
 	import { createOpenAITextStream } from '$lib/apis/streaming';
 	import { getAndUpdateUserLocation, getUserById } from '$lib/apis/users';
+	import { getWorkspaceById } from '$lib/apis/workspaces';
 	import {
 		generateQueries,
 		chatAction,
@@ -255,6 +258,18 @@
 	// again each time one of its chats is opened.
 	$: chatWorkspace.set((chat?.id === $chatId && chat?.workspace_id) || null);
 	$: if ($chatWorkspace) refreshArtifacts(localStorage.token, $chatId).catch(console.error);
+	// Named when the viewer can work in the workspace; a reader of a shared
+	// chat in a private workspace cannot.
+	const nameWorkspace = async (id: string | null) => {
+		chatWorkspaceName.set('');
+		chatWorkspaceAddress.set(null);
+		if (!id) return;
+		const workspace = await getWorkspaceById(localStorage.token, id).catch(() => null);
+		if (id !== $chatWorkspace) return;
+		chatWorkspaceName.set(workspace?.name ?? '');
+		chatWorkspaceAddress.set(workspace?.address || null);
+	};
+	$: nameWorkspace($chatWorkspace);
 	let chatOwnerName = '';
 	let cloning = false;
 	$: chatWritable =

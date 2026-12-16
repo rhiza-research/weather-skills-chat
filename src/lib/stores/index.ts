@@ -94,6 +94,8 @@ export const chatWorkspace = writable<string | null>(null);
 // That workspace's readable address, when the viewer can work in it: copied
 // links and code use it, as it outlives the chat.
 export const chatWorkspaceAddress = writable<string | null>(null);
+// Its name, likewise.
+export const chatWorkspaceName = writable('');
 // The share link the page is showing; its files load from the public share API.
 export const sharedChatId: Writable<string | null> = writable(null);
 export const showCallOverlay = writable(false);

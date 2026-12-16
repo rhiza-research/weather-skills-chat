@@ -10,11 +10,10 @@
 		showControls,
 		chatArtifactLists,
 		chatWorkspace,
-		chatWorkspaceAddress,
+		chatWorkspaceName,
 		artifactCopy,
 		revealArtifact
 	} from '$lib/stores';
-	import { getWorkspaceById } from '$lib/apis/workspaces';
 	import {
 		getArtifactContentUrl,
 		getArtifactProvenance,
@@ -44,20 +43,6 @@
 
 	// A share link's frozen files: browse and download only.
 	export let readOnly = false;
-	// Named when the viewer can work in the workspace; a reader of a shared
-	// chat in a private workspace cannot.
-	let workspaceName = '';
-	const nameWorkspace = async (id: string | null) => {
-		workspaceName = '';
-		chatWorkspaceAddress.set(null);
-		if (!id) return;
-		const workspace = await getWorkspaceById(localStorage.token, id).catch(() => null);
-		if (id !== $chatWorkspace) return;
-		workspaceName = workspace?.name ?? '';
-		chatWorkspaceAddress.set(workspace?.address || null);
-	};
-	$: nameWorkspace($chatWorkspace);
-
 	let files: any[] = [];
 	let selectedImage: string | null = null;
 	let previewUrl: string | null = null;
@@ -467,8 +452,8 @@
 						placement="bottom"
 					>
 						<span class="truncate text-xs font-normal text-muted">
-							{workspaceName
-								? $i18n.t('Workspace: {{NAME}}', { NAME: workspaceName })
+							{$chatWorkspaceName
+								? $i18n.t('Workspace: {{NAME}}', { NAME: $chatWorkspaceName })
 								: $i18n.t('In a workspace')}
 						</span>
 					</Tooltip>
