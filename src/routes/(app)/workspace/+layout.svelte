@@ -57,6 +57,15 @@
 						class="flex gap-1 scrollbar-none overflow-x-auto w-fit text-center text-sm font-medium rounded-full bg-transparent touch-auto pointer-events-auto"
 					>
 						<a
+							class="tab {$page.url.pathname.includes('/workspace/workspaces')
+								? ''
+								: 'text-muted hover:text-strong'}"
+							href="/workspace/workspaces"
+						>
+							{$i18n.t('Workspaces')}
+						</a>
+
+						<a
 							class="tab {$page.url.pathname.includes(
 								'/workspace/models'
 							)
@@ -92,15 +101,6 @@
 							href="/workspace/preferences"
 						>
 							{$i18n.t('Preferences')}
-						</a>
-
-						<a
-							class="tab {$page.url.pathname.includes('/workspace/workspaces')
-								? ''
-								: 'text-muted hover:text-strong'}"
-							href="/workspace/workspaces"
-						>
-							{$i18n.t('Workspaces')}
 						</a>
 					</div>
 				</div>
