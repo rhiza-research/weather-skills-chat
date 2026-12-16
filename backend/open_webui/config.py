@@ -225,9 +225,7 @@ def save_config_value(config_path: str, value) -> None:
 def refresh_config() -> None:
     """Pick up settings another server saved."""
     with _config_lock:
-        config = get_config()
-        if config != CONFIG_DATA:
-            _take_config(config)
+        _take_config(get_config())
 
 
 async def keep_config_fresh() -> None:

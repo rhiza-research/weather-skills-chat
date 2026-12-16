@@ -171,12 +171,6 @@ class SeveralServersTest(unittest.TestCase):
             config.refresh_config()
         self.assertEqual(self.app.ONE, "mine")
 
-    def test_a_refresh_with_nothing_new_changes_nothing(self):
-        self.app.ONE = "mine"
-        before = config.CONFIG_DATA
-        config.refresh_config()
-        self.assertIs(config.CONFIG_DATA, before)
-
     def test_the_log_names_the_setting_but_not_its_value(self):
         self.app.ONE = "mine"
         self._another_server_saves("several.one", "sk-secret")

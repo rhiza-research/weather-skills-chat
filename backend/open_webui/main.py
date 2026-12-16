@@ -590,7 +590,7 @@ async def lifespan(app: FastAPI):
 
     asyncio.create_task(periodic_usage_pool_cleanup())
     # Settings saved through another server reach this one.
-    config_refresh = asyncio.create_task(keep_config_fresh())
+    asyncio.create_task(keep_config_fresh())
     from open_webui.utils.automation_scheduler import (
         shutdown_scheduler,
         start_scheduler,
@@ -611,7 +611,6 @@ async def lifespan(app: FastAPI):
     # chat turn.
     await asyncio.to_thread(get_langfuse_client)
     yield
-    config_refresh.cancel()
     shutdown_langfuse()
     shutdown_scheduler()
     if watchdog:
