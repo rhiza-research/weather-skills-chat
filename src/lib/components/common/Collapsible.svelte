@@ -49,7 +49,6 @@
 		getArtifactContentUrl,
 		getArtifactProvenance,
 		getArtifactViewUrl,
-		imageAccept,
 		isHtmlArtifact
 	} from '$lib/apis/artifacts';
 	import { chatArtifactLists, chatId } from '$lib/stores';
@@ -269,91 +268,13 @@
 			.trim()
 			.startsWith('Showing');
 
-	let displayImageSrc = '';
-	let displayImageLoadedKey = '';
-
-	async function loadDisplayImageOnce(cid: string, path: string, requestKey: string) {
-		const delays = [0, 400, 800, 1600];
-		for (const delay of delays) {
-			if (delay) {
-				await new Promise((resolve) => setTimeout(resolve, delay));
-			}
-			if (requestKey !== displayImageLoadedKey) return;
-			try {
-				const res = await fetch(getArtifactContentUrl(cid, path, true), {
-					headers: { authorization: `Bearer ${localStorage.token}`, accept: await imageAccept() }
-				});
-				if (!res.ok) continue;
-				const type = (res.headers.get('content-type') || '').split(';')[0].trim();
-				if (!type.startsWith('image/')) continue;
-				const blob = await res.blob();
-				if (blob.size < 24) continue;
-				if (requestKey !== displayImageLoadedKey) return;
-				if (displayImageSrc.startsWith('blob:')) {
-					URL.revokeObjectURL(displayImageSrc);
-				}
-				displayImageSrc = URL.createObjectURL(blob);
-				return;
-			} catch (err) {
-				console.error('display_image load failed', err);
-			}
-		}
-	}
-
-	function startDisplayImageLoad(requestKey: string) {
-		if (!requestKey || requestKey === displayImageLoadedKey) return;
-		displayImageLoadedKey = requestKey;
-		const sep = requestKey.indexOf('::');
-		loadDisplayImageOnce(requestKey.slice(0, sep), requestKey.slice(sep + 2), requestKey);
-	}
-
-	// Start loading once the image nears the viewport, like a lazy <img>.
-	function whenNearViewport(node: HTMLElement, requestKey: string) {
-		let key = requestKey;
-		const observer = new IntersectionObserver(
-			(entries) => {
-				if (!entries.some((entry) => entry.isIntersecting)) return;
-				observer.disconnect();
-				startDisplayImageLoad(key);
-			},
-			{ rootMargin: '300px' }
-		);
-		observer.observe(node);
-		return {
-			update(nextKey: string) {
-				if (nextKey === key) return;
-				key = nextKey;
-				observer.disconnect();
-				observer.observe(node);
-			},
-			destroy() {
-				observer.disconnect();
-			}
-		};
-	}
-
-	function clearDisplayImage() {
-		if (displayImageSrc.startsWith('blob:')) {
-			URL.revokeObjectURL(displayImageSrc);
-		}
-		displayImageSrc = '';
-		displayImageLoadedKey = '';
-	}
-
 	// The transcript remounts for each chat, so the first chat a card sees is its own.
 	// $chatId switches before the old chat's cards unmount; they must not load from the new one.
 	let cardChatId = '';
 	$: if (!cardChatId && $chatId) cardChatId = $chatId;
 	$: onCardChat = Boolean(cardChatId) && $chatId === cardChatId;
-	let displayImageFile: any = null;
-	$: displayImageFile =
-		cardChatId && displayImagePath
-			? $chatArtifactLists[cardChatId]?.find((entry) => entry.path === displayImagePath)
-			: null;
-	// The image's own size, capped to the chat's width, like Image's box.
-	$: displayBox = displayImageFile?.width
-		? [displayImageFile.width, displayImageFile.height]
-		: [600, 400];
+	$: displayImageListed = $chatArtifactLists[cardChatId];
+	$: displayImageFile = displayImageListed?.find((entry) => entry.path === displayImagePath);
 
 	$: displayImageRequestKey =
 		showResultMedia &&
@@ -363,13 +284,6 @@
 		attributes?.done === 'true'
 			? `${cardChatId}::${displayImagePath}`
 			: '';
-
-	$: if (
-		displayImageRequestKey !== displayImageLoadedKey &&
-		(displayImageSrc || !displayImageRequestKey)
-	) {
-		clearDisplayImage();
-	}
 
 	// The shown image's crumbs load with the card, before the image itself, so the tour can
 	// point at them; its full lineage, which can run to megabytes, only when the row is opened.
@@ -508,7 +422,6 @@
 	$: if (displayProvenanceOpen && !ProvenanceView) part('ProvenanceView', (c) => (ProvenanceView = c));
 
 	onDestroy(() => {
-		clearDisplayImage();
 		if (toolElapsedTimer) {
 			clearInterval(toolElapsedTimer);
 			toolElapsedTimer = null;
@@ -663,21 +576,16 @@
 						downloadUrl={getArtifactContentUrl(cardChatId, displayHtmlPath)}
 						title={displayHtmlPath}
 					/>
-				{:else if displayImageSrc}
+				{:else if displayImageRequestKey}
 					<Image
 						id={`${collapsibleId}-tool-calls-${attributes?.id}-display-image`}
-						src={displayImageSrc}
-						fullSrc={displayImagePath ? getArtifactContentUrl(cardChatId, displayImagePath) : ''}
+						src={getArtifactContentUrl(cardChatId, displayImagePath, true)}
+						fullSrc={getArtifactContentUrl(cardChatId, displayImagePath)}
 						alt={displayImagePath ?? 'Image'}
+						lazy={!displayImageListed || !!displayImageFile?.width}
 						width={displayImageFile?.width}
 						height={displayImageFile?.height}
 					/>
-				{:else if displayImageRequestKey}
-					<div
-						use:whenNearViewport={displayImageRequestKey}
-						class="max-w-full rounded-lg bg-surface"
-						style="width: {displayBox[0]}px; aspect-ratio: {displayBox[0]} / {displayBox[1]}"
-					></div>
 				{:else if typeof toolFiles === 'object' && Array.isArray(toolFiles)}
 					{#each toolFiles ?? [] as file, idx}
 						{#if typeof file === 'string' && file.startsWith('data:image/')}
