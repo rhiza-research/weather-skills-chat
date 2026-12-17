@@ -3,7 +3,8 @@
 	import { toast } from 'svelte-sonner';
 	import { chatId, chatRunner, config, temporaryChatEnabled } from '$lib/stores';
 	import { getToolRunner, getToolRunnerSizes, setToolRunnerSize } from '$lib/apis/chats';
-	import { fmtCpu, fmtMemGib, runnerResourcesLine } from '$lib/chat/runnerResources';
+	import { fmtCpu, fmtMemGib } from '$lib/chat/runnerResources';
+	import Tooltip from '$lib/components/common/Tooltip.svelte';
 
 	const i18n = getContext('i18n');
 
@@ -203,7 +204,6 @@
 			.join(' · ');
 
 	$: latest = samples[samples.length - 1];
-	$: resources = runnerResourcesLine(latest, cpuLimit, memLimitBytes);
 	$: statusLabel =
 		state === 'ready'
 			? $i18n.t('Weather skills runner ready')
@@ -217,53 +217,54 @@
 	$: inSwap = Boolean(latest?.swap);
 	// Named only when the chat is on another size than the default.
 	$: sizeName = size && !size.default ? size.display_name : '';
-	$: detailLine = [sizeName, state === 'ready' || state === 'starting' ? resources : '']
-		.filter(Boolean)
-		.join(' · ');
+	$: tip = [statusLabel, sizeName].filter(Boolean).join(' · ');
 </script>
 
 <svelte:window on:pointerdown={closeOnOutside} on:keydown={closeOnEscape} />
 
 {#if visible && state !== 'hidden'}
 	<div class="relative" bind:this={root}>
-		<button
-			type="button"
-			class="btn-ghost h-9 py-0"
-			on:click={toggle}
-			title={statusLabel}
-			aria-expanded={open}
-			aria-haspopup="true"
-		>
-			{#if state === 'starting'}
+		<Tooltip content={tip}>
+			<button
+				type="button"
+				class="btn-ghost h-9"
+				on:click={toggle}
+				aria-label={tip}
+				aria-expanded={open}
+				aria-haspopup="true"
+			>
 				<span
-					class="inline-block size-2 shrink-0 border-2 border-gray-400 border-t-transparent rounded-full animate-spin"
+					class="size-2.5 shrink-0 rounded-full {state === 'starting'
+						? 'animate-spin border-2 border-gray-400 border-t-transparent'
+						: state === 'paused'
+							? 'bg-gray-400 dark:bg-gray-500'
+							: state === 'degraded'
+								? 'bg-red-500'
+								: 'tool-runner-dot bg-green-500'}"
 				></span>
-			{:else if state === 'paused'}
-				<span class="inline-block size-2 shrink-0 rounded-full bg-gray-400 dark:bg-gray-500"
-				></span>
-			{:else if state === 'degraded'}
-				<span class="inline-block size-2 shrink-0 rounded-full bg-red-500"></span>
-			{:else}
-				<span class="tool-runner-dot inline-block size-2 shrink-0 rounded-full bg-green-500"
-				></span>
-			{/if}
-			<div class="flex flex-col leading-tight min-w-0 text-left">
-				<span
-					class="text-xs whitespace-nowrap {state === 'degraded'
-						? 'text-red-600 dark:text-red-400'
-						: 'text-muted'}">{statusLabel}</span
-				>
-				{#if detailLine}
-					<span class="text-xs text-muted whitespace-nowrap"
-						>{detailLine}</span
-					>
-				{/if}
-			</div>
-		</button>
+				<span class="flex w-5 flex-col gap-1" aria-hidden="true">
+					{#each [cpuPct, memPct] as pct, i}
+						<span class="h-1 overflow-hidden rounded-full bg-tint-strong">
+							<span
+								class="block h-full rounded-full {i === 1 && inSwap ? 'bg-red-500' : 'bg-body'}"
+								style="width: {state === 'ready' ? pct : 0}%"
+							></span>
+						</span>
+					{/each}
+				</span>
+			</button>
+		</Tooltip>
 		{#if open}
 			<div
 				class="absolute right-0 top-full mt-1 z-40 w-72 rounded-lg border border-line-strong bg-page p-2.5 text-xs shadow-lg"
 			>
+				<div
+					class="mb-2 font-medium {state === 'degraded'
+						? 'text-red-600 dark:text-red-400'
+						: 'text-strong'}"
+				>
+					{statusLabel}
+				</div>
 				{#if state === 'ready'}
 					<div class="mb-1 text-muted">
 						{$i18n.t('CPU')} ({fmtCpu(latest?.cpu ?? 0)}{cpuLimit ? ` / ${fmtCpu(cpuLimit)}` : ''}
@@ -335,8 +336,6 @@
 					<div class="mt-1.5 text-xs text-muted">
 						{$i18n.t('A larger size goes back to the default after its runner has been idle.')}
 					</div>
-				{:else if state !== 'ready'}
-					<div class="text-muted">{statusLabel}</div>
 				{/if}
 			</div>
 		{/if}
