@@ -3096,7 +3096,6 @@
 										<div class="min-w-0 flex-1 leading-snug">
 											{$i18n.t('Owned by')}
 											<span class="font-medium">{chatOwnerName || $i18n.t('a teammate')}</span>.
-											{$i18n.t('Clone to continue.')}
 										</div>
 										<button
 											class="btn-primary rounded-full shrink-0 flex items-center gap-1 px-3 py-1 text-sm disabled:opacity-70"
