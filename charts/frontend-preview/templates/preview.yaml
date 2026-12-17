@@ -1,0 +1,93 @@
+{{- $labels := dict "app.kubernetes.io/name" .Chart.Name "app.kubernetes.io/instance" .Release.Name }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}
+  labels: {{- toYaml $labels | nindent 4 }}
+data:
+  Caddyfile: {{ .Files.Get "Caddyfile" | quote }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+  labels: {{- toYaml $labels | nindent 4 }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {{- toYaml $labels | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- toYaml $labels | nindent 8 }}
+      annotations:
+        checksum/caddyfile: {{ .Files.Get "Caddyfile" | sha256sum }}
+    spec:
+      initContainers:
+        - name: build
+          image: "{{ .Values.image.repository }}:{{ required "image.tag is required" .Values.image.tag }}"
+          command: ["cp", "-r", "/app/build/.", "/srv/"]
+          volumeMounts:
+            - name: build
+              mountPath: /srv
+      containers:
+        - name: caddy
+          image: {{ .Values.caddyImage }}
+          env:
+            - name: BACKEND
+              value: {{ .Values.backend | quote }}
+          ports:
+            - name: http
+              containerPort: 8080
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - name: build
+              mountPath: /srv
+              readOnly: true
+            - name: caddyfile
+              mountPath: /etc/caddy
+              readOnly: true
+      volumes:
+        - name: build
+          emptyDir: {}
+        - name: caddyfile
+          configMap:
+            name: {{ .Release.Name }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}
+  labels: {{- toYaml $labels | nindent 4 }}
+spec:
+  selector: {{- toYaml $labels | nindent 4 }}
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ .Release.Name }}
+  labels: {{- toYaml $labels | nindent 4 }}
+spec:
+  ingressClassName: tailscale
+  tls:
+    - hosts:
+        - {{ required "host is required" .Values.host | quote }}
+  rules:
+    - host: {{ .Values.host | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .Release.Name }}
+                port:
+                  name: http

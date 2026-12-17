@@ -1,0 +1,26 @@
+# Serves a pull request's frontend build from /srv and sends every path the backend
+# answers to BACKEND, the staging service. Paths follow the routes in backend/open_webui/main.py.
+:8080 {
+	root * /srv
+	@backend {
+		path /api/* /openai/* /ws/* /oauth/* /static/* /cache/* /pyodide/* /health /health/* /manifest.json /opensearch.xml
+		# The backend serves the build's static files from a copy; only the rest of /static is its own.
+		not {
+			path /static/*
+			file
+		}
+	}
+	handle @backend {
+		reverse_proxy {$BACKEND}
+	}
+
+	handle {
+		# Pages have no extension and get the app; a missing asset stays a 404.
+		@page not path_regexp \.[^/]+$
+		header @page Cache-Control no-cache
+		rewrite @page /index.html
+		file_server {
+			precompressed br gzip
+		}
+	}
+}
