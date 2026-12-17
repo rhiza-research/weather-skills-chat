@@ -228,7 +228,7 @@
 	<div class="relative" bind:this={root}>
 		<button
 			type="button"
-			class="flex items-center gap-1.5 px-1.5 py-0.5 mr-0.5 rounded-xl hover:bg-tint"
+			class="btn-ghost py-1"
 			on:click={toggle}
 			title={statusLabel}
 			aria-expanded={open}

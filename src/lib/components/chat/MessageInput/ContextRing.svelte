@@ -26,15 +26,16 @@
 
 {#if shown}
 	<Dropdown>
+		<div class="btn-ghost size-9 justify-center">
 		{#if compacting}
-			<div class="mr-3" role="img" aria-label={$i18n.t('Compacting conversation')}>
-				<Spinner className="size-[19.2px]" />
+			<div role="img" aria-label={$i18n.t('Compacting conversation')}>
+				<Spinner className="size-5" />
 			</div>
 		{:else}
 			<!-- r = 100/2π so the circumference is 100 and the dash length is the percent -->
 			<svg
 				viewBox="0 0 36 36"
-				class="block size-[19.2px] -rotate-90 mr-3"
+				class="block size-5 -rotate-90"
 				role="img"
 				aria-label={$i18n.t('Context usage')}
 			>
@@ -57,6 +58,7 @@
 				/>
 			</svg>
 		{/if}
+		</div>
 
 		<div slot="content">
 			<DropdownMenu.Content

@@ -218,7 +218,7 @@
 							}}
 						>
 							<button
-								class="select-none flex rounded-xl p-1.5 w-full hover:bg-tint transition"
+								class="btn-ghost select-none p-1.5"
 								aria-label={$i18n.t('User Menu')}
 							>
 								<div class=" self-center">
