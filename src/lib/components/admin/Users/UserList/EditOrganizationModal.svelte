@@ -4,6 +4,7 @@
 	import { createEventDispatcher, getContext } from 'svelte';
 
 	import { updateOrganizationById } from '$lib/apis/organizations';
+	import { ORG_FLAGS } from '$lib/utils/catalog';
 	import Modal from '$lib/components/common/Modal.svelte';
 	import Textarea from '$lib/components/common/Textarea.svelte';
 
@@ -17,6 +18,7 @@
 	let description = '';
 	let unlimited = false;
 	let limitUsd = 300;
+	let flags = {};
 	let loading = false;
 	let initialized = false;
 
@@ -25,6 +27,7 @@
 	$: if (show && selectedOrg && !initialized) {
 		name = selectedOrg.name ?? '';
 		description = selectedOrg.description ?? '';
+		flags = Object.fromEntries(ORG_FLAGS.map(([key]) => [key, !!selectedOrg[key]]));
 		if (selectedOrg.monthly_limit_usd == null) {
 			unlimited = true;
 			limitUsd = 300;
@@ -55,7 +58,8 @@
 		loading = true;
 		try {
 			const payload = {
-				monthly_limit_usd: monthlyLimit
+				monthly_limit_usd: monthlyLimit,
+				...flags
 			};
 			if (!isPersonal) {
 				payload.name = name.trim();
@@ -137,6 +141,15 @@
 							/>
 						</div>
 					{/if}
+				</div>
+
+				<div class="flex flex-col gap-1.5 mt-3">
+					{#each ORG_FLAGS as [key, label]}
+						<label class="flex items-center gap-2 text-sm">
+							<input type="checkbox" bind:checked={flags[key]} />
+							{$i18n.t(label)}
+						</label>
+					{/each}
 				</div>
 
 				<div class="flex justify-end pt-4">

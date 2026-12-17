@@ -22,9 +22,9 @@
 		addOrganizationMember,
 		deleteOrganizationById,
 		removeOrganizationMember,
-		getAllOrganizations,
-		updateOrganizationById
+		getAllOrganizations
 	} from '$lib/apis/organizations';
+	import { ORG_FLAGS } from '$lib/utils/catalog';
 	import { formatTokenCount, formatUsd, remainingUsd, tokenUsageLabel, tokenUsageTooltip } from '$lib/utils/usage';
 
 	import Pagination from '$lib/components/common/Pagination.svelte';
@@ -166,51 +166,13 @@
 		activating = '';
 	};
 
-	const toggleLargeRunners = async (row) => {
-		const next = !row.can_use_large_runners;
-		try {
-			await updateOrganizationById(localStorage.token, row.id, {
-				can_use_large_runners: next
-			});
-			await loadOrgs();
-			toast.success(
-				next
-					? $i18n.t('{{name}} can now use large tool runners', { name: row.displayName })
-					: $i18n.t('{{name}} can no longer use large tool runners', { name: row.displayName })
-			);
-		} catch (error) {
-			toast.error(`${error}`);
-		}
-	};
-
-	const toggleCanAdd = async (row, key) => {
-		const next = !row[key];
-		const kind =
-			key === 'can_add_models'
-				? $i18n.t('models')
-				: key === 'can_add_skills'
-					? $i18n.t('skills')
-					: $i18n.t('knowledge');
-		try {
-			await updateOrganizationById(localStorage.token, row.id, {
-				[key]: next
-			});
-			await loadOrgs();
-			toast.success(
-				next
-					? $i18n.t('{{name}} can now add {{kind}}', {
-							name: row.displayName,
-							kind
-						})
-					: $i18n.t('{{name}} can no longer add {{kind}}', {
-							name: row.displayName,
-							kind
-						})
-			);
-		} catch (error) {
-			toast.error(`${error}`);
-		}
-	};
+	const editTip = (title, row) =>
+		[
+			title,
+			...ORG_FLAGS.map(
+				([key, label]) => `${$i18n.t(label)}: ${row[key] ? $i18n.t('On') : $i18n.t('Off')}`
+			)
+		].join('<br> ');
 
 	$: userById = Object.fromEntries((users ?? []).map((item) => [item.id, item]));
 
@@ -595,10 +557,6 @@
 					<span>{$i18n.t('Tokens')}</span>
 				</Tooltip>
 			</div>
-			<div class="text-center leading-tight">{$i18n.t('Allow adding models')}</div>
-			<div class="text-center leading-tight">{$i18n.t('Allow adding skills')}</div>
-			<div class="text-center leading-tight">{$i18n.t('Allow adding knowledge')}</div>
-			<div class="text-center leading-tight">{$i18n.t('Allow large runners')}</div>
 			<div></div>
 		</div>
 		<hr class="border-line my-2 mt-0.5" />
@@ -747,55 +705,6 @@
 				</Tooltip>
 				{/if}
 
-				<div class="flex justify-center">
-					{#if row.kind !== 'platform' && row.kind !== 'invite'}
-						<input
-							type="checkbox"
-							class="cursor-pointer"
-							checked={!!row.can_add_models}
-							aria-label={$i18n.t('Allow adding models')}
-							on:click|stopPropagation
-							on:change={() => toggleCanAdd(row, 'can_add_models')}
-						/>
-					{/if}
-				</div>
-				<div class="flex justify-center">
-					{#if row.kind !== 'platform' && row.kind !== 'invite'}
-						<input
-							type="checkbox"
-							class="cursor-pointer"
-							checked={!!row.can_add_skills}
-							aria-label={$i18n.t('Allow adding skills')}
-							on:click|stopPropagation
-							on:change={() => toggleCanAdd(row, 'can_add_skills')}
-						/>
-					{/if}
-				</div>
-				<div class="flex justify-center">
-					{#if row.kind !== 'platform' && row.kind !== 'invite'}
-						<input
-							type="checkbox"
-							class="cursor-pointer"
-							checked={!!row.can_add_knowledge}
-							aria-label={$i18n.t('Allow adding knowledge')}
-							on:click|stopPropagation
-							on:change={() => toggleCanAdd(row, 'can_add_knowledge')}
-						/>
-					{/if}
-				</div>
-				<div class="flex justify-center">
-					{#if row.kind !== 'platform' && row.kind !== 'invite'}
-						<input
-							type="checkbox"
-							class="cursor-pointer"
-							checked={!!row.can_use_large_runners}
-							aria-label={$i18n.t('Allow large runners')}
-							on:click|stopPropagation
-							on:change={() => toggleLargeRunners(row)}
-						/>
-					{/if}
-				</div>
-
 				<div class="flex justify-end items-center gap-1 shrink-0 flex-wrap">
 					{#if row.kind === 'invite' && (fullAdmin || row.invite.role !== 'admin')}
 						<button
@@ -847,7 +756,7 @@
 						{/if}
 
 						{#if fullAdmin || !platformMemberIds.has(row.person.id)}
-						<Tooltip content={$i18n.t('Edit User')}>
+						<Tooltip content={editTip($i18n.t('Edit User'), row)}>
 							<button
 								class="btn-ghost"
 								on:click={() => {
@@ -874,7 +783,7 @@
 							</Tooltip>
 						{/if}
 					{:else}
-						<Tooltip content={$i18n.t('Edit Organization')}>
+						<Tooltip content={editTip($i18n.t('Edit Organization'), row)}>
 							<button
 								class="btn-ghost"
 								on:click={() => {
@@ -1036,7 +945,7 @@
 <style>
 	.org-table {
 		width: 100%;
-		min-width: 77.5rem;
+		min-width: 55.75rem;
 	}
 
 	.org-table-row {
@@ -1048,10 +957,6 @@
 			5.5rem
 			5rem
 			minmax(6rem, 1fr)
-			4rem
-			5rem
-			5.5rem
-			4.25rem
 			6.5rem;
 	}
 

@@ -31,26 +31,6 @@
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-11-24T20:50:29Z"
 		},
-		"{{name}} can no longer add {{kind}}": {
-			"ai_generated": true,
-			"model": "claude-opus-5-5",
-			"translated_at": "2026-11-24T20:57:27Z"
-		},
-		"{{name}} can no longer use large tool runners": {
-			"ai_generated": true,
-			"model": "claude-opus-5-5",
-			"translated_at": "2026-11-24T20:50:29Z"
-		},
-		"{{name}} can now add {{kind}}": {
-			"ai_generated": true,
-			"model": "claude-opus-5-5",
-			"translated_at": "2026-11-24T20:57:27Z"
-		},
-		"{{name}} can now use large tool runners": {
-			"ai_generated": true,
-			"model": "claude-opus-5-5",
-			"translated_at": "2026-11-24T20:50:29Z"
-		},
 		"{{name}} Knowledge": {
 			"ai_generated": true,
 			"model": "claude-opus-5-5",
@@ -1946,11 +1926,6 @@
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-11-24T20:50:29Z"
 		},
-		"knowledge": {
-			"ai_generated": true,
-			"model": "claude-opus-5-5",
-			"translated_at": "2026-11-24T20:57:27Z"
-		},
 		"Knowledge catalog": {
 			"ai_generated": true,
 			"model": "claude-opus-5-5",
@@ -2202,11 +2177,6 @@
 			"translated_at": "2026-11-24T20:50:29Z"
 		},
 		"Modelfile Content": {
-			"ai_generated": true,
-			"model": "claude-opus-5-5",
-			"translated_at": "2026-11-24T20:57:27Z"
-		},
-		"models": {
 			"ai_generated": true,
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-11-24T20:57:27Z"
@@ -3315,11 +3285,6 @@
 			"ai_generated": true,
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-11-24T20:50:29Z"
-		},
-		"skills": {
-			"ai_generated": true,
-			"model": "claude-opus-5-5",
-			"translated_at": "2026-11-24T20:57:27Z"
 		},
 		"Skills": {
 			"ai_generated": true,
