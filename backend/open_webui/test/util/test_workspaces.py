@@ -232,6 +232,26 @@ class WorkspaceTest(unittest.TestCase):
         # The chat is still theirs to read, with the workspace's files.
         require_chat_files_read(chat.id, user(self.member))
 
+    def test_someone_revoked_loses_the_files_of_their_chat_too(self):
+        self._share(people={self.member: "write"})
+        chat = self._new_chat(self.member)
+        # Lowered to reading, they keep reading and sharing what they can read.
+        self._share(people={self.member: "read"})
+        require_chat_files_read(chat.id, user(self.member))
+        chats_router._require_writable_chat(chat.id, user(self.member))
+
+        self._share(people={})
+        self._refused(401, require_chat_files_read, chat.id, user(self.member))
+        self._refused(
+            401, asyncio.run, chats_router.share_chat_by_id(chat.id, user=user(self.member))
+        )
+        # The chat itself is still theirs.
+        self.assertIsNotNone(Chats.get_chat_by_id(chat.id))
+
+        # Others who can read the chat still read its files.
+        Chats.update_chat_visibility(chat.id, "organization")
+        require_chat_files_read(chat.id, user(self.other))
+
     def test_leaving_the_organization_ends_the_share_for_good(self):
         self._share(people={self.member: "write"})
         Organizations.remove_member(self.org, self.member)

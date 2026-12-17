@@ -46,6 +46,7 @@ class FilesHttpBase(unittest.TestCase):
         (self.root / "link").symlink_to(self.root / ".cache")
         self.chats = MagicMock()
         self.chats.is_live_share.return_value = False
+        self.chats.get_workspace_id.return_value = None
         self.chats.get_chat_access_row.return_value = ChatAccessRow(
             id=CHAT, user_id="u1", organization_id="u1", visibility="private"
         )

@@ -206,7 +206,9 @@ def require_chat_files_read(chat_id: str, user: UserModel) -> None:
     # A workspace's files are served under its own id, like a chat's.
     if chat is None and workspace_access(user, Workspaces.get_workspace_by_id(chat_id)):
         return
-    if not can_read_chat(user, chat):
+    if not can_read_chat(user, chat) or (
+        chat.user_id == user.id and lost_chat_workspace(user, chat_id, write=False)
+    ):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail=ERROR_MESSAGES.NOT_FOUND
         )
@@ -238,13 +240,17 @@ def can_share_workspace(user: UserModel, workspace) -> bool:
     return workspace_access(user, workspace) in ("owner", "manage")
 
 
-def lost_chat_workspace(user: UserModel, chat_id: str) -> bool:
-    """Whether the chat works in a workspace the user may no longer write to:
-    its owner stopped sharing it with them, or lowered them to reading."""
+def lost_chat_workspace(user: UserModel, chat_id: str, write: bool = True) -> bool:
+    """Whether the chat works in a workspace the user may no longer write to
+    (read, with write=False): its owner stopped sharing it with them, lowered
+    them to reading, or they left the organization."""
     workspace_id = Chats.get_workspace_id(chat_id)
-    return bool(workspace_id) and not can_write_workspace(
-        user, Workspaces.get_workspace_by_id(workspace_id)
-    )
+    if not workspace_id:
+        return False
+    workspace = Workspaces.get_workspace_by_id(workspace_id)
+    if write:
+        return not can_write_workspace(user, workspace)
+    return not workspace_access(user, workspace)
 
 
 def require_chat_files_write(chat_id: str, user: UserModel) -> None:

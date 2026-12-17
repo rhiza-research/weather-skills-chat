@@ -37,6 +37,7 @@ from open_webui.utils.organizations import (
     get_active_organization_id,
     is_member,
     is_personal_org,
+    require_chat_files_read,
     require_chat_read,
     require_chat_write,
     resolve_visibility,
@@ -1103,6 +1104,8 @@ async def share_chat_by_id(
     user=Depends(get_verified_user),
 ):
     chat = _require_writable_chat(id, user)
+    # A share link copies the chat's files, as sharing the chat shows them.
+    await asyncio.to_thread(require_chat_files_read, id, user)
     if chat:
         days = (form_data or ShareChatForm()).expires_in_days
         shared_chat = await asyncio.to_thread(
@@ -1207,6 +1210,7 @@ async def update_chat_sharing_by_id(
     """Who in the chat's organization can read it: named people, everyone, or
     both. Share links are made and deleted one at a time, by their own routes."""
     chat = await asyncio.to_thread(require_chat_write, id, user)
+    await asyncio.to_thread(require_chat_files_read, id, user)
     if is_personal_org(chat.organization_id):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
