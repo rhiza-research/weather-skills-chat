@@ -208,8 +208,9 @@ class WorkspaceTable:
         """Delete the workspace row, archive its chats and turn off its tasks'
         scheduled runs. Returns the tasks' ids, whose jobs the caller removes.
 
-        The chats and tasks are detached, so they never resolve to the deleted
-        folder again.
+        The chats are detached, so they never resolve to the deleted folder
+        again. The tasks keep their workspace_id, so a run fails instead of
+        starting on files of its own.
         """
         from open_webui.models.automations import Automation
         from open_webui.models.chats import Chat
@@ -222,7 +223,7 @@ class WorkspaceTable:
                 {"archived": True, "workspace_id": None}, synchronize_session=False
             )
             db.query(Automation).filter_by(workspace_id=id).update(
-                {"enabled": False, "workspace_id": None}, synchronize_session=False
+                {"enabled": False}, synchronize_session=False
             )
             db.query(WorkspaceShare).filter_by(workspace_id=id).delete()
             db.query(Workspace).filter_by(id=id).delete()

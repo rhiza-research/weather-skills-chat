@@ -291,7 +291,8 @@ class WorkspaceTest(unittest.TestCase):
         self.assertIsNone(chat.workspace_id)
         task = Automations.get_automation_by_id(task.id)
         self.assertFalse(task.enabled)
-        self.assertIsNone(task.workspace_id)
+        # It keeps pointing at the deleted workspace, so a run fails.
+        self.assertEqual(task.workspace_id, self.workspace.id)
         self.assertFalse(self.folder.exists())
         self.assertTrue((self.root / artifacts.TRASH_DIRNAME / self.workspace.id).exists())
         # The archived chat no longer resolves to the deleted folder.
@@ -442,6 +443,13 @@ class TaskRunWorkspaceTest(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(kwargs["workspace_id"], self.workspace.id)
         artifacts.copy_sandbox.assert_not_called()
+
+    async def test_a_run_fails_when_its_workspace_was_deleted(self):
+        Workspaces.delete_workspace(self.workspace.id)
+
+        with self.assertRaisesRegex(ValueError, "workspace was deleted"):
+            await self._run("schedule")
+        self.runner.Chats.insert_new_chat.assert_not_called()
 
     async def test_a_run_by_someone_who_can_only_read_works_on_a_copy(self):
         Workspaces.update_workspace(self.workspace.id, {"organization_access": "read"})

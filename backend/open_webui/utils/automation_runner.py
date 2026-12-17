@@ -425,6 +425,8 @@ async def execute_automation(
         from open_webui.utils.organizations import can_write_workspace
 
         workspace = Workspaces.get_workspace_by_id(automation.workspace_id)
+        if workspace is None:
+            raise ValueError("This task's workspace was deleted.")
         in_workspace = can_write_workspace(user, workspace)
 
     run = AutomationRuns.insert_run(

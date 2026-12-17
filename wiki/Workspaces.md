@@ -72,7 +72,7 @@ People who work in a workspace share everything in it: a file one person's chat 
 
 - The workspace's files are deleted, in the way a deleted chat's are on [[Chat Artifacts]].
 - Its chats are archived. They keep their messages, are no longer in a workspace, and have no files.
-- Its scheduled tasks have their scheduled runs turned off and no longer use a workspace. Turning one back on runs it with files of its own each time.
+- Its scheduled tasks have their scheduled runs turned off. Turning one back on makes its runs fail until the task is given another workspace or none.
 
 ## Size
 
