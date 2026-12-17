@@ -874,7 +874,7 @@
 					<div class="absolute z-40 w-full h-full flex justify-center"></div>
 				{/if}
 
-				<div class="nest flex-1 min-h-0">
+				<div class="flex flex-col flex-1 min-h-0">
 				{#if !search && myPinned.length > 0}
 					<div class="flex flex-col space-y-1 rounded-xl">
 						<Folder
@@ -1075,7 +1075,7 @@
 						}
 					}}
 				>
-					<div class="nest flex-1 min-h-0">
+					<div class="flex flex-col flex-1 min-h-0">
 						{#if !search && sharedPinned.length > 0}
 							<div class="flex flex-col space-y-1 rounded-xl">
 								<Folder

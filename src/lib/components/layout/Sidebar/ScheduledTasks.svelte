@@ -187,9 +187,7 @@
 			</Dropdown>
 		</div>
 
-		<div
-			class="nest max-h-48 overflow-y-auto"
-		>
+		<div class="flex flex-col max-h-48 overflow-y-auto">
 			{#each pinned as task (task.id)}
 				{@const dot = taskDot(task, now)}
 				{@const current = task.last_run?.chat_id && task.last_run.chat_id === $chatId}
