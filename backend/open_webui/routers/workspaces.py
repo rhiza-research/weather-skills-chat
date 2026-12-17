@@ -19,6 +19,7 @@ from open_webui.utils.auth import get_verified_user
 from pydantic import BaseModel
 
 from open_webui.utils.organizations import (
+    delete_workspace_and_files,
     get_active_organization_id,
     is_member,
     can_share_workspace,
@@ -250,16 +251,6 @@ def update_workspace_sharing(
 def delete_workspace(id: str, user=Depends(get_verified_user)):
     """Move the workspace's files to the trash, archive its chats and turn
     off its tasks' scheduled runs."""
-    from open_webui.utils.artifacts import _sandbox_dirnames, delete_sandbox
-    from open_webui.utils.automation_scheduler import remove_automation_job
-
     _owned(id, user)
-    for task_id in Workspaces.delete_workspace(id):
-        remove_automation_job(task_id)
-    # Its chats now resolve to their own, empty folders.
-    _sandbox_dirnames.clear()
-    try:
-        delete_sandbox(id)
-    except Exception:
-        log.exception("Failed to delete the files of workspace %s", id)
+    delete_workspace_and_files(id)
     return True

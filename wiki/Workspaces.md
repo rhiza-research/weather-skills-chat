@@ -14,7 +14,7 @@ Under **People with access**, a search finds the organization's members by name 
 
 Someone with **Read** access can open the workspace's files. Someone with **Write** access can also work in it: start chats and scheduled tasks in it and upload files. Someone with **Manage** access can also share it: they open the same dialog and change anyone's access, their own included. A person named with one level while everyone has another gets the higher of the two. Only the owner renames or deletes the workspace, and the owner's access cannot be changed.
 
-A workspace in a personal organization cannot be shared. Someone removed from the organization loses the workspaces shared with them by name, and does not get them back if they are added again.
+A workspace in a personal organization cannot be shared. Someone removed from the organization loses the workspaces shared with them by name, and does not get them back if they are added again. When its owner leaves the organization or is deleted, the workspace goes to whoever it was shared with first to manage, else first to write. With no one, it is deleted with its files.
 
 ## Where workspaces are
 

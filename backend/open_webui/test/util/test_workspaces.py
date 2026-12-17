@@ -260,6 +260,46 @@ class WorkspaceTest(unittest.TestCase):
         Organizations.add_member(self.org, self.member)
         self.assertEqual(self._files(self.member), [])
 
+    def _theirs(self, **access):
+        """A workspace the member owns, shared by name with these people."""
+        workspace = Workspaces.insert_new_workspace(self.member, "Theirs", self.org)
+        artifacts.chat_sandbox(workspace.id)
+        Workspaces.set_shared_access(
+            workspace.id, {getattr(self, who): level for who, level in access.items()}
+        )
+        return workspace
+
+    def test_a_workspace_goes_to_a_manager_when_its_owner_leaves(self):
+        workspace = self._theirs(other="write", owner="manage")
+
+        Organizations.remove_member(self.org, self.member)
+
+        # Managing outranks writing; the new owner no longer needs a share.
+        workspace = Workspaces.get_workspace_by_id(workspace.id)
+        self.assertEqual(workspace.user_id, self.owner)
+        self.assertIsNone(Workspaces.get_share_access(workspace.id, self.owner))
+        self.assertEqual(Workspaces.get_share_access(workspace.id, self.other), "write")
+        self.assertIsNone(router.workspace_access(user(self.member), workspace))
+        self.assertTrue((self.root / workspace.id).exists())
+
+    def test_a_workspace_nobody_can_take_over_is_deleted_when_its_owner_leaves(self):
+        shared = self._theirs(other="read")
+        mine = self._theirs()
+
+        Organizations.remove_member(self.org, self.member)
+
+        for workspace in (shared, mine):
+            self.assertIsNone(Workspaces.get_workspace_by_id(workspace.id))
+            self.assertFalse((self.root / workspace.id).exists())
+            self.assertTrue((self.root / artifacts.TRASH_DIRNAME / workspace.id).exists())
+
+    def test_a_workspace_goes_to_a_writer_when_its_owner_is_deleted(self):
+        workspace = self._theirs(other="write")
+
+        Organizations.delete_private_workspace_resources(self.member)
+
+        self.assertEqual(Workspaces.get_workspace_by_id(workspace.id).user_id, self.other)
+
     def test_deleting_archives_chats_turns_off_tasks_and_trashes_the_files(self):
         chat = self._new_chat(self.owner)
         task = Automations.insert_new_automation(

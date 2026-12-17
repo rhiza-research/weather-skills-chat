@@ -232,6 +232,28 @@ def workspace_access(user: UserModel, workspace) -> Optional[str]:
     return next((level for level in ("manage", "write", "read") if level in levels), None)
 
 
+def delete_workspace_and_files(id: str) -> None:
+    """Delete the workspace, move its files to the trash, archive its chats and
+    turn off its tasks' scheduled runs."""
+    from open_webui.utils.artifacts import _sandbox_dirnames, delete_sandbox
+    from open_webui.utils.automation_scheduler import remove_automation_job
+
+    for task_id in Workspaces.delete_workspace(id):
+        remove_automation_job(task_id)
+    # Its chats now resolve to their own, empty folders.
+    _sandbox_dirnames.clear()
+    try:
+        delete_sandbox(id)
+    except Exception:
+        log.exception("Failed to delete the files of workspace %s", id)
+
+
+def hand_over_workspaces(user_id: str, organization_id: Optional[str] = None) -> None:
+    """Hand a departing member's workspaces on, and delete those with no one."""
+    for id in Workspaces.hand_over(user_id, organization_id):
+        delete_workspace_and_files(id)
+
+
 def can_write_workspace(user: UserModel, workspace) -> bool:
     return workspace_access(user, workspace) in ("owner", "manage", "write")
 

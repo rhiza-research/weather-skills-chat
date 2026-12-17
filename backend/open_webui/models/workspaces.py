@@ -204,6 +204,33 @@ class WorkspaceTable:
                 "tasks": db.query(Automation).filter_by(workspace_id=id).count(),
             }
 
+    def hand_over(self, user_id: str, organization_id: Optional[str] = None) -> list[str]:
+        """Give each workspace the user owns to the first person it was shared
+        with to manage, else the first to write. Returns the ids with no one."""
+        orphans = []
+        with get_db() as db:
+            owned = db.query(Workspace).filter_by(user_id=user_id)
+            if organization_id:
+                owned = owned.filter_by(organization_id=organization_id)
+            for workspace in owned.all():
+                shares = (
+                    db.query(WorkspaceShare)
+                    .filter_by(workspace_id=workspace.id)
+                    .order_by(WorkspaceShare.created_at)
+                    .all()
+                )
+                heir = next(
+                    (s for level in ("manage", "write") for s in shares if s.access == level),
+                    None,
+                )
+                if heir:
+                    workspace.user_id = heir.user_id
+                    db.delete(heir)
+                else:
+                    orphans.append(workspace.id)
+            db.commit()
+        return orphans
+
     def delete_workspace(self, id: str) -> list[str]:
         """Delete the workspace row, archive its chats and turn off its tasks'
         scheduled runs. Returns the tasks' ids, whose jobs the caller removes.
