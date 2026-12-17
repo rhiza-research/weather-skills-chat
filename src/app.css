@@ -126,7 +126,7 @@ textarea::placeholder {
 	}
 
 	.btn-tonal {
-		@apply w-full rounded-full bg-tint py-2.5 text-sm font-medium text-body transition hover:bg-black/10 dark:hover:bg-white/10;
+		@apply w-full rounded-full bg-tint py-2.5 text-sm font-medium text-body transition hover:bg-tint-strong;
 	}
 
 	.menu-item {

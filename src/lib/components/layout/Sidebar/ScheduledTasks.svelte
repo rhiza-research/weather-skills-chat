@@ -193,8 +193,8 @@
 				{@const current = task.last_run?.chat_id && task.last_run.chat_id === $chatId}
 				<div
 					class="group flex items-center gap-1 rounded-xl px-2 py-1.5 text-sm {current
-						? 'bg-gray-100 dark:bg-gray-900'
-						: 'hover:bg-gray-100 dark:hover:bg-gray-900'}"
+						? 'bg-tint-strong'
+						: 'hover:bg-tint'}"
 				>
 					<button
 						class="shrink-0 p-0.5 rounded text-muted hover:text-gray-900 dark:hover:text-white"

@@ -29,6 +29,7 @@
 	--color-line-strong: var(--line-strong);
 	--color-surface: var(--surface);
 	--color-tint: var(--tint);
+	--color-tint-strong: var(--tint-strong);
 	--color-panel: var(--panel);
 	--color-page: var(--page);
 	--color-inverse: var(--inverse);
@@ -44,6 +45,7 @@
 		--line-strong: var(--color-gray-200);
 		--surface: var(--color-gray-50);
 		--tint: rgb(0 0 0 / 0.05);
+		--tint-strong: rgb(0 0 0 / 0.1);
 		--panel: white;
 		--page: white;
 		--inverse: var(--color-gray-900);
@@ -58,6 +60,7 @@
 		--line-strong: var(--color-gray-700);
 		--surface: var(--color-gray-850);
 		--tint: rgb(255 255 255 / 0.05);
+		--tint-strong: rgb(255 255 255 / 0.1);
 		--panel: var(--color-gray-850);
 		--page: var(--color-gray-900);
 		--inverse: white;

@@ -185,10 +185,10 @@
 		<div
 			class=" w-full flex justify-between rounded-xl px-2 py-1.5 {id === $chatId ||
 			confirmEdit
-				? 'bg-gray-200 dark:bg-gray-900'
+				? 'bg-tint-strong'
 				: selected
-					? 'bg-gray-100 dark:bg-gray-950'
-					: 'group-hover:bg-gray-100 dark:group-hover:bg-gray-950'}  whitespace-nowrap text-ellipsis"
+					? 'bg-tint'
+					: 'group-hover:bg-tint'}  whitespace-nowrap text-ellipsis"
 		>
 			<input
 				use:focusEdit
@@ -202,10 +202,10 @@
 		<a
 			class=" w-full flex justify-between rounded-xl px-2 py-1.5 {id === $chatId ||
 			confirmEdit
-				? 'bg-gray-200 dark:bg-gray-900'
+				? 'bg-tint-strong'
 				: selected
-					? 'bg-gray-100 dark:bg-gray-950'
-					: ' group-hover:bg-gray-100 dark:group-hover:bg-gray-950'}  whitespace-nowrap text-ellipsis"
+					? 'bg-tint'
+					: 'group-hover:bg-tint'}  whitespace-nowrap text-ellipsis"
 			href="/c/{id}"
 			on:click={() => {
 				dispatch('select');
