@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as zarr from 'zarrita';
-import { boundsOf, coordinates, labelFor, openZarr } from './zarrMap';
+import { boundsOf, climOf, coordinates, labelFor, openZarr } from './zarrMap';
 
 const json = (o: object) => new TextEncoder().encode(JSON.stringify(o));
 const array3 = (dims: string[]) => ({
@@ -184,5 +184,23 @@ describe('labelFor', () => {
 	it('shows other coordinates with their units', () => {
 		expect(labelFor({ units: 'hPa' })(500)).toBe('500 hPa');
 		expect(labelFor()(3)).toBe('3');
+	});
+});
+
+describe('climOf', () => {
+	it('starts at the data, not at zero, for values far from zero such as pressure', () => {
+		const pressure = Array.from({ length: 1000 }, (_, i) => 95000 + i * 10);
+		const [lo, hi] = climOf(pressure);
+		expect(lo).toBeGreaterThan(95000);
+		expect(hi).toBeLessThanOrEqual(105000);
+	});
+
+	it('starts at zero when many values are zero, as with rain', () => {
+		const rain = [...Array(500).fill(0), ...Array.from({ length: 500 }, (_, i) => i / 10)];
+		expect(climOf(rain)[0]).toBe(0);
+	});
+
+	it('rounds both ends', () => {
+		expect(climOf([-8.79704761505127, 1, 2, 3, 38.123456])).toEqual([-8.8, 38.1]);
 	});
 });

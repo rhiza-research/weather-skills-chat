@@ -80,16 +80,16 @@ export const boundsOf = (lat: number[], lon: number[]) => {
 	return [west, south, east, north];
 };
 
-// 2nd to 98th percentile, from zero when nothing is negative.
+// 2nd to 98th percentile, to 3 significant digits.
 export const climOf = (values: ArrayLike<number>): [number, number] => {
 	const vals = Array.from(values)
 		.filter(Number.isFinite)
 		.sort((a, b) => a - b);
 	if (!vals.length) return [0, 1];
 	const at = (q: number) => vals[Math.min(vals.length - 1, Math.floor(vals.length * q))];
-	const lo = vals[0] >= 0 ? 0 : at(0.02);
+	const lo = at(0.02);
 	const hi = at(0.98) > lo ? at(0.98) : vals[vals.length - 1] || lo + 1;
-	return [lo, +hi.toPrecision(2)];
+	return [lo, hi].map((v) => +v.toPrecision(3)) as [number, number];
 };
 
 // Values of a selection with scale, offset and fill value applied.
