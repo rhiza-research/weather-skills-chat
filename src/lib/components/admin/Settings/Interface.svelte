@@ -311,7 +311,7 @@
 
 										<div slot="content">
 											<DropdownMenu.Content
-												class="rounded-lg p-1 z-50 bg-panel shadow-lg flex flex-col gap-1"
+												class="menu-panel flex flex-col gap-1"
 												sideOffset={4}
 												align="start"
 											>

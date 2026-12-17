@@ -69,7 +69,7 @@
 	</DropdownMenu.Trigger>
 
 	<DropdownMenu.Content
-		class="z-40 min-w-64 max-w-[calc(100vw-1rem)] rounded-xl bg-panel dark:text-white shadow-lg outline-hidden"
+		class="menu-panel z-40 min-w-64 max-w-[calc(100vw-1rem)] p-0 outline-hidden"
 		transition={flyAndScale}
 		side="bottom"
 		align="start"

@@ -87,7 +87,7 @@
 
 	<div slot="content">
 		<DropdownMenu.Content
-			class="w-full max-w-80 rounded-lg px-1 py-1.5 border border-line z-50 bg-panel dark:text-white shadow-lg"
+			class="menu-panel max-w-80"
 			sideOffset={8}
 			side="bottom"
 			align="start"

@@ -347,9 +347,9 @@
 	</DropdownMenu.Trigger>
 
 	<DropdownMenu.Content
-		class="z-40 {$mobile
+		class="menu-panel z-40 {$mobile
 			? `w-full`
-			: `${className}`} max-w-[calc(100vw-1rem)] justify-start rounded-xl bg-panel dark:text-white shadow-lg outline-hidden"
+			: `${className}`} max-w-[calc(100vw-1rem)] justify-start p-0 outline-hidden"
 		transition={flyAndScale}
 		side={$mobile ? 'bottom' : 'bottom-start'}
 		sideOffset={3}

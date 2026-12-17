@@ -5,6 +5,7 @@
 	import { getToolRunner, getToolRunnerSizes, setToolRunnerSize } from '$lib/apis/chats';
 	import { fmtCpu, fmtMemGib } from '$lib/chat/runnerResources';
 	import Tooltip from '$lib/components/common/Tooltip.svelte';
+	import Check from '$lib/components/icons/Check.svelte';
 
 	const i18n = getContext('i18n');
 
@@ -256,7 +257,7 @@
 		</Tooltip>
 		{#if open}
 			<div
-				class="absolute right-0 top-full mt-1 z-40 w-72 rounded-lg border border-line-strong bg-page p-2.5 text-xs shadow-lg"
+				class="menu-panel absolute right-0 top-full mt-1 w-72 p-3 text-xs"
 			>
 				<div
 					class="mb-2 font-medium {state === 'degraded'
@@ -270,17 +271,17 @@
 						{$i18n.t('CPU')} ({fmtCpu(latest?.cpu ?? 0)}{cpuLimit ? ` / ${fmtCpu(cpuLimit)}` : ''}
 						{$i18n.t('cores')})
 					</div>
-					<div class="h-2 w-full rounded bg-gray-200 dark:bg-gray-700">
-						<div class="h-2 rounded bg-blue-500" style="width: {cpuPct}%"></div>
+					<div class="h-2 w-full rounded bg-tint-strong">
+						<div class="h-2 rounded bg-body" style="width: {cpuPct}%"></div>
 					</div>
 					<div class="mt-2 mb-1 text-muted">
 						{$i18n.t('Memory')} ({fmtMemGib(latest?.memory ?? 0)}{memLimitBytes
 							? ` / ${fmtMemGib(memLimitBytes)}`
 							: ''} GB)
 					</div>
-					<div class="h-2 w-full rounded bg-gray-200 dark:bg-gray-700">
+					<div class="h-2 w-full rounded bg-tint-strong">
 						<div
-							class="h-2 rounded {inSwap ? 'bg-red-500' : 'bg-blue-500'}"
+							class="h-2 rounded {inSwap ? 'bg-red-500' : 'bg-body'}"
 							style="width: {memPct}%"
 						></div>
 					</div>
@@ -288,7 +289,7 @@
 					<div class="flex gap-0.5 h-8 items-end">
 						{#each samples as s}
 							<div
-								class="flex-1 min-w-px {s.swap ? 'bg-red-500' : 'bg-blue-400'}"
+								class="flex-1 min-w-px {s.swap ? 'bg-red-500' : 'bg-body'}"
 								style="height: {memLimitBytes ? Math.max(8, (s.memory / memLimitBytes) * 100) : 8}%"
 								title="{fmtMemGib(s.memory)} GB{s.swap ? ` · ${$i18n.t('swap')}` : ''}"
 							></div>
@@ -303,7 +304,7 @@
 				{#if sizes.length > 1}
 					<div
 						class="{state === 'ready'
-							? 'mt-3 pt-2.5 border-t border-line'
+							? 'mt-3 pt-2.5 border-t border-line-strong'
 							: ''} mb-1.5 text-muted"
 					>
 						{$i18n.t('Runner size')}
@@ -316,15 +317,18 @@
 								aria-checked={option.type === size?.type}
 								class="flex flex-col items-start rounded-xl px-2 py-1.5 text-left border {option.type ===
 								size?.type
-									? 'border-blue-500 bg-blue-50 dark:bg-blue-950/40'
-									: 'border-line hover:bg-gray-50 dark:hover:bg-gray-850'} disabled:opacity-60"
+									? 'border-line-strong bg-tint-strong'
+									: 'border-line-strong hover:bg-tint'} disabled:opacity-60"
 								disabled={!!switching}
 								on:click={() => pickSize(option)}
 							>
 								<span class="flex w-full items-center justify-between gap-2">
-									<span class="font-medium text-strong"
-										>{option.display_name}{switching === option.type ? '…' : ''}</span
-									>
+									<span class="flex items-center gap-1 font-medium text-strong">
+										{option.display_name}{switching === option.type ? '…' : ''}
+										{#if option.type === size?.type}
+											<Check className="size-3.5 shrink-0" strokeWidth="2.5" />
+										{/if}
+									</span>
 									<span class="text-muted tabular-nums">{sizeLimits(option)}</span>
 								</span>
 								{#if option.description}

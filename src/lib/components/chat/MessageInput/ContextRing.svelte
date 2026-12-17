@@ -62,7 +62,7 @@
 
 		<div slot="content">
 			<DropdownMenu.Content
-				class="rounded-xl px-3 py-2 border border-line z-50 bg-panel dark:text-white shadow-lg text-sm"
+				class="menu-panel w-auto px-3 py-2 text-sm"
 				sideOffset={10}
 				side="bottom"
 				align="end"
