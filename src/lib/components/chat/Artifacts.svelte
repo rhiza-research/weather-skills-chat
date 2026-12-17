@@ -164,6 +164,9 @@
 		}
 	};
 
+	// The open file and its provenance belong to one chat: close them when the chat changes.
+	$: $chatId, clearPreview(), closeProvenance();
+
 	$: if ($revealArtifact) {
 		openImage($revealArtifact);
 		revealArtifact.set(null);
