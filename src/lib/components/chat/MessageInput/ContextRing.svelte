@@ -44,7 +44,7 @@
 						cy="18"
 						r="15.9155"
 						fill="none"
-						stroke-width="2.7"
+						stroke-width="4"
 						class="stroke-tint-strong"
 					/>
 					<circle
@@ -52,7 +52,7 @@
 						cy="18"
 						r="15.9155"
 						fill="none"
-						stroke-width="2.7"
+						stroke-width="4"
 						stroke-dasharray="{percent} 100"
 						stroke="currentColor"
 					/>
