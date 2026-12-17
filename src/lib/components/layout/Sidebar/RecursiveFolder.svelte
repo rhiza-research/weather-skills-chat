@@ -387,7 +387,7 @@
 				</div>
 			</div>
 			{#if $dropTarget}
-				<div class="text-[11px] text-white/70 line-clamp-1">
+				<div class="text-xs text-white/70 line-clamp-1">
 					{$i18n.t('Move to {{name}}', { name: $dropTarget.name })}
 				</div>
 			{/if}
@@ -491,7 +491,7 @@
 		<div slot="content" class="w-full">
 			{#if (folders[folderId]?.childrenIds ?? []).length > 0 || (folders[folderId].items?.chats ?? []).length > 0}
 				<div
-					class="ml-3 pl-1 mt-px flex flex-col overflow-y-auto scrollbar-hidden border-s border-line"
+					class="nest overflow-y-auto scrollbar-hidden"
 				>
 					{#if folders[folderId]?.childrenIds}
 						{@const children = folders[folderId]?.childrenIds

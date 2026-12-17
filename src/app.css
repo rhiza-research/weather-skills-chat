@@ -137,6 +137,10 @@ textarea::placeholder {
 		@apply flex items-center gap-3 rounded-xl p-2 transition hover:bg-tint;
 	}
 
+	.nest {
+		@apply mt-px ml-3 flex flex-col border-s border-line pl-1;
+	}
+
 	.tab {
 		@apply min-w-fit rounded-full p-1.5 transition;
 	}

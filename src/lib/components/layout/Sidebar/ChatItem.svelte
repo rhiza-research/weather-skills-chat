@@ -162,13 +162,13 @@
 	<DragGhost {x} {y}>
 		<div class=" bg-black/80 backdrop-blur-2xl px-2 py-1 rounded-lg w-fit max-w-40">
 			<div class="flex items-center gap-1">
-				<Document className=" size-[18px]" strokeWidth="2" />
+				<Document className=" size-4.5" strokeWidth="2" />
 				<div class=" text-xs text-white line-clamp-1">
 					{title}
 				</div>
 			</div>
 			{#if $dropTarget}
-				<div class="text-[11px] text-white/70 line-clamp-1">
+				<div class="text-xs text-white/70 line-clamp-1">
 					{$i18n.t('Move to {{name}}', { name: $dropTarget.name })}
 				</div>
 			{/if}
@@ -183,7 +183,7 @@
 >
 	{#if confirmEdit}
 		<div
-			class=" w-full flex justify-between rounded-xl px-3 py-1.5 {id === $chatId ||
+			class=" w-full flex justify-between rounded-xl px-2 py-1.5 {id === $chatId ||
 			confirmEdit
 				? 'bg-gray-200 dark:bg-gray-900'
 				: selected
@@ -200,7 +200,7 @@
 		</div>
 	{:else}
 		<a
-			class=" w-full flex justify-between rounded-xl px-3 py-1.5 {id === $chatId ||
+			class=" w-full flex justify-between rounded-xl px-2 py-1.5 {id === $chatId ||
 			confirmEdit
 				? 'bg-gray-200 dark:bg-gray-900'
 				: selected
