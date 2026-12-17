@@ -1224,8 +1224,8 @@
 							<div class=" self-center">
 								<img
 									src={$user?.profile_image_url}
-									class=" max-w-[30px] object-cover rounded-full"
-									alt="User profile"
+									class="size-7 object-cover rounded-full"
+									alt=""
 								/>
 							</div>
 							<div class="self-center font-medium min-w-0 flex-1 text-left">
