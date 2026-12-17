@@ -386,7 +386,7 @@
 				</div>
 			{/if}
 
-			<div class="px-3 max-h-64 overflow-y-auto scrollbar-hidden group relative">
+			<div class="px-3 pb-2 max-h-64 overflow-y-auto scrollbar-hidden group relative">
 				{#if tags && items.filter((item) => !(item.model?.info?.meta?.hidden ?? false)).length > 0}
 					<div
 						class="flex w-full sticky top-0 z-10 bg-panel overflow-x-auto scrollbar-none"
@@ -773,8 +773,6 @@
 						</div>
 					</button>
 				</div>
-			{:else if filteredItems.length === 0}
-				<div class="mb-3"></div>
 			{/if}
 
 			<div class="hidden w-[42rem]" />

@@ -236,22 +236,22 @@
 		>
 			{#if state === 'starting'}
 				<span
-					class="inline-block size-2.5 shrink-0 border-2 border-gray-400 border-t-transparent rounded-full animate-spin"
+					class="inline-block size-2 shrink-0 border-2 border-gray-400 border-t-transparent rounded-full animate-spin"
 				></span>
 			{:else if state === 'paused'}
-				<span class="inline-block size-2.5 shrink-0 rounded-full bg-gray-400 dark:bg-gray-500"
+				<span class="inline-block size-2 shrink-0 rounded-full bg-gray-400 dark:bg-gray-500"
 				></span>
 			{:else if state === 'degraded'}
-				<span class="inline-block size-2.5 shrink-0 rounded-full bg-red-500"></span>
+				<span class="inline-block size-2 shrink-0 rounded-full bg-red-500"></span>
 			{:else}
-				<span class="tool-runner-dot inline-block size-2.5 shrink-0 rounded-full bg-green-500"
+				<span class="tool-runner-dot inline-block size-2 shrink-0 rounded-full bg-green-500"
 				></span>
 			{/if}
 			<div class="flex flex-col leading-tight min-w-0 text-left">
 				<span
-					class="text-xs font-medium whitespace-nowrap {state === 'degraded'
+					class="text-xs whitespace-nowrap {state === 'degraded'
 						? 'text-red-600 dark:text-red-400'
-						: 'text-gray-700 dark:text-gray-200'}">{statusLabel}</span
+						: 'text-muted'}">{statusLabel}</span
 				>
 				{#if detailLine}
 					<span class="text-xs text-muted whitespace-nowrap"
