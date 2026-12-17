@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as zarr from 'zarrita';
-import { boundsOf, coordinates, openZarr } from './zarrMap';
+import { boundsOf, coordinates, labelFor, openZarr } from './zarrMap';
 
 const json = (o: object) => new TextEncoder().encode(JSON.stringify(o));
 const array3 = (dims: string[]) => ({
@@ -172,5 +172,17 @@ describe('boundsOf', () => {
 	it('handles axes too long to spread into Math.min', () => {
 		const lon = Array.from({ length: 500_000 }, (_, i) => -180 + i / 1000);
 		expect(boundsOf([0, 1], lon)).toEqual([-180, 0, lon[lon.length - 1], 1]);
+	});
+});
+
+describe('labelFor', () => {
+	it('shows CF times as dates', () => {
+		expect(labelFor({ units: 'hours since 1959-01-01' })(36)).toBe('1959-01-02 12:00');
+		expect(labelFor({ units: 'days since 2026-01-01 06:00:00' })(1)).toBe('2026-01-02 06:00');
+	});
+
+	it('shows other coordinates with their units', () => {
+		expect(labelFor({ units: 'hPa' })(500)).toBe('500 hPa');
+		expect(labelFor()(3)).toBe('3');
 	});
 });

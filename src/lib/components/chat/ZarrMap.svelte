@@ -13,13 +13,13 @@
 	// Light to dark blue, then purple for the heaviest values.
 	const COLORMAP = ['#deebf7', '#c6dbef', '#9ecae1', '#6baed6', '#4292c6', '#2171b5', '#08519c', '#6a51a3', '#ae017e', '#f768a1'];
 	const SPATIAL = /^(lat|lon|latitude|longitude|x|y)$/;
-	const MS = { seconds: 1e3, minutes: 6e4, hours: 36e5, days: 864e5, nanoseconds: 1e-6, microseconds: 1e-3, milliseconds: 1 };
 	const SPEEDS = [1, 2, 4, 0.5];
 	const TIME = /time|date|month|day|hour|year|step|lead/i;
 
 	let container: HTMLDivElement;
 	let map: any, layer: any, ZarrLayerClass: any, util: typeof import('$lib/utils/zarrMap'), store: any;
 	let version: 2 | 3;
+	let coarse: ((name: string) => Promise<any>) | undefined;
 	// A newer view or an unmount bumps `run` or `pointer`, so older async steps stop.
 	let run = 0, pointer = 0;
 	// Data reads run while the basemap loads; only adding the layer waits for it.
@@ -27,7 +27,9 @@
 	let arrays: Record<string, any> = {};
 	let variables: string[] = [];
 	let variable = '';
-	let dims: { name: string; labels: string[] }[] = [];
+	let dims: { name: string; size: number }[] = [];
+	// Slider labels load after the layer starts; until then a slider shows its index.
+	let labelers: Record<string, (i: number) => string> = {};
 	let index: Record<string, number> = {};
 	let units = '';
 	let clim: [number, number] = [0, 1];
@@ -44,19 +46,6 @@
 	const iconButton = 'p-1 rounded-md muted hover:text-gray-800 dark:hover:text-gray-200 hover:bg-tint';
 	const headers = () => ({ Authorization: `Bearer ${localStorage.token}` });
 
-	// CF times ("days since 2026-01-01") as dates, other coordinates as numbers with their units.
-	const labelsFor = (values: any[], attrs: Record<string, any> = {}) => {
-		const [, unit, since] = /^(\w+?)s?(?: since (.+))?$/.exec(attrs.units ?? '') ?? [];
-		const scale = MS[`${unit}s` as keyof typeof MS];
-		return values.map((n) => {
-			if (scale && since) {
-				const base = Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(since) ? since : `${since.replace(' ', 'T')}Z`);
-				return new Date(base + n * scale).toISOString().slice(0, 16).replace('T', ' ');
-			}
-			return attrs.units ? `${n} ${attrs.units}` : String(n);
-		});
-	};
-
 	const isMap = (name: string) =>
 		(arrays[name].dimensionNames ?? []).filter((d: string) => SPATIAL.test(d)).length === 2;
 	const dimOf = (re: RegExp): string => arrays[variable].dimensionNames.find((d: string) => re.test(d));
@@ -64,21 +53,26 @@
 	const selector = () =>
 		Object.fromEntries(dims.map((d) => [d.name, { selected: index[d.name], type: 'index' }]));
 
-	// Colour range from the shown slice, read from the layer's own chunks: 2nd to 98th
-	// percentile, from zero when nothing is negative.
+	// A pyramid's smallest level is a cheap overview; otherwise the layer's own chunks give the range.
 	const climFor = async (): Promise<[number, number]> => {
+		if (coarse) {
+			const array = await coarse(variable);
+			const pick = array.dimensionNames.map((d: string) => (SPATIAL.test(d) ? null : index[d]));
+			return util.climOf(await util.valuesOf(array, pick));
+		}
 		const [w, s, e, n] = bbox;
 		const r = await layer.queryData(
 			{ type: 'Polygon', coordinates: [[[w, s], [e, s], [e, n], [w, n], [w, s]]] },
 			undefined,
 			{ includeSpatialCoordinates: false }
 		);
-		const vals = Array.from((r?.[variable] ?? []) as number[]).filter(Number.isFinite).sort((a, b) => a - b);
-		if (!vals.length) return [0, 1];
-		const at = (q: number) => vals[Math.min(vals.length - 1, Math.floor(vals.length * q))];
-		const lo = vals[0] >= 0 ? 0 : at(0.02);
-		const hi = at(0.98) > lo ? at(0.98) : vals[vals.length - 1] || lo + 1;
-		return [lo, +hi.toPrecision(2)];
+		return util.climOf(r?.[variable] ?? []);
+	};
+
+	const loadLabels = async (name: string) => {
+		const format = util.labelFor(arrays[name]?.attrs);
+		const coord = await util.coordinates(arrays, name).catch(() => null);
+		labelers = { ...labelers, [name]: (i) => format(coord ? coord[i] : i) };
 	};
 
 	const showVariable = async () => {
@@ -86,16 +80,15 @@
 		loading = true;
 		const arr = arrays[variable];
 		units = arr.attrs.units ?? '';
-		const found: typeof dims = [];
-		for (const name of arr.dimensionNames.filter((d: string) => !SPATIAL.test(d))) {
-			const coord = arrays[name]
-				? await util.coordinates(arrays, name)
-				: Array.from({ length: arr.shape[arr.dimensionNames.indexOf(name)] }, (_, i) => i);
-			found.push({ name, labels: labelsFor(coord, arrays[name]?.attrs) });
+		dims = arr.dimensionNames
+			.map((name: string, i: number) => ({ name, size: arr.shape[i] }))
+			.filter((d: { name: string }) => !SPATIAL.test(d.name));
+		for (const { name } of dims) {
 			index[name] ??= 0;
+			loadLabels(name);
 		}
-		if (mine !== run) return;
-		dims = found;
+		// The overview read does not need the layer, so it runs while the basemap loads.
+		const range = coarse && climFor();
 		await loaded;
 		if (mine !== run) return;
 		if (layer) map.removeLayer(layer.id);
@@ -114,9 +107,9 @@
 			}
 		});
 		map.addLayer(layer, map.getStyle().layers.find((l: any) => l.type === 'symbol')?.id);
-		const range = await climFor();
+		const lim = await (range ?? climFor());
 		if (mine !== run) return;
-		layer.setClim((clim = range));
+		layer.setClim((clim = lim));
 		layer.setOpacity(0.85);
 	};
 
@@ -136,17 +129,18 @@
 	};
 
 	// Playback steps the chosen slider and loops at its end; it starts on a time-like one.
-	$: sliders = dims.filter((d) => d.labels.length > 1);
+	$: sliders = dims.filter((d) => d.size > 1);
 	$: if (!sliders.some((d) => d.name === animate))
 		animate = (sliders.find((d) => TIME.test(d.name)) ?? sliders[0])?.name ?? '';
+	$: label = (name: string, i: number) => (labelers[name] ?? String)(i);
 	// Fixed width for the value column, so the sliders do not resize as the labels change.
-	$: labelCh = Math.max(1, ...sliders.flatMap((d) => d.labels.map((l) => String(l).length)));
+	$: labelCh = Math.max(1, ...sliders.flatMap((d) => [0, d.size - 1].map((i) => label(d.name, i).length)));
 	const restart = () => {
 		clearInterval(player);
 		if (playing)
 			player = setInterval(() => {
 				const d = dims.find((d) => d.name === animate);
-				if (d) setIndex(d.name, (index[d.name] + 1) % d.labels.length);
+				if (d) setIndex(d.name, (index[d.name] + 1) % d.size);
 			}, 600 / speed);
 	};
 	const togglePlay = () => {
@@ -175,7 +169,7 @@
 			util = zarrMap;
 			// One store for this view and the layer, so the consolidated metadata is read once.
 			const source = new zarrita.FetchStore(artifactFileUrl(chatId, path), { overrides: { headers: headers() }, useSuffixRequest: true });
-			({ store, version, arrays } = await util.openZarr(source));
+			({ store, version, arrays, coarse } = await util.openZarr(source));
 			if (mine !== run) return;
 			variables = Object.keys(arrays).filter(isMap);
 			if (!variables.length) throw new Error($i18n.t('No map variable in this store'));
@@ -183,7 +177,7 @@
 			// TODO(zarr-map): self-host a basemap before this ships; MapLibre's demo tiles are for local demos.
 			map = new maplibre.Map({ container, style: 'https://demotiles.maplibre.org/style.json', attributionControl: { compact: true } });
 			map.on('mousemove', showHover);
-			loaded = new Promise((r) => map.on('load', r));
+			loaded = new Promise((r) => map.once('style.load', r));
 			const [lat, lon] = await Promise.all([dimOf(/^(lat|latitude|y)$/), dimOf(/^(lon|longitude|x)$/)].map((n) => util.coordinates(arrays, n)));
 			if (mine !== run) return;
 			bbox = util.boundsOf(lat, lon);
@@ -256,11 +250,11 @@
 						type="range"
 						class="min-w-0"
 						min="0"
-						max={d.labels.length - 1}
+						max={d.size - 1}
 						value={index[d.name]}
 						on:input={(e) => setIndex(d.name, +e.currentTarget.value)}
 					/>
-					<span class="tabular-nums">{d.labels[index[d.name]]}</span>
+					<span class="tabular-nums">{label(d.name, index[d.name])}</span>
 				{/each}
 			</div>
 			{#if hover}<div class="text-muted tabular-nums">{hover}</div>{/if}
