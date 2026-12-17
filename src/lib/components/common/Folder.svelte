@@ -134,7 +134,7 @@
 		>
 			<!-- svelte-ignore a11y-no-static-element-interactions -->
 			<div
-				class="w-full group rounded-md relative flex items-center justify-between hover:bg-tint transition {emphasis ===
+				class="w-full group rounded-xl relative flex items-center justify-between hover:bg-tint transition {emphasis ===
 				'strong'
 					? 'text-gray-800 dark:text-gray-100'
 					: emphasis === 'medium'
