@@ -228,7 +228,7 @@
 	<div class="relative" bind:this={root}>
 		<button
 			type="button"
-			class="btn-ghost py-1"
+			class="btn-ghost h-9 py-0"
 			on:click={toggle}
 			title={statusLabel}
 			aria-expanded={open}
