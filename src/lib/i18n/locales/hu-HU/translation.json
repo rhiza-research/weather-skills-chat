@@ -362,6 +362,7 @@
 	"Copied shared chat URL to clipboard!": "Megosztott beszélgetés URL másolva a vágólapra!",
 	"Copied to clipboard": "Vágólapra másolva",
 	"Copy": "Másolás",
+	"Copy API link": "",
 	"Copy code to open in Python": "",
 	"Copy Formatted Text": "",
 	"Copy last code block": "Utolsó kódblokk másolása",

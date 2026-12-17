@@ -8,12 +8,14 @@
 		getWorkspaces,
 		updateWorkspaceById
 	} from '$lib/apis/workspaces';
-	import { WEBUI_API_BASE_URL } from '$lib/constants';
+	import { workspaceArtifactsBase } from '$lib/apis/artifacts';
+	import { copyToClipboard } from '$lib/utils';
 	import AddButton from '$lib/components/common/AddButton.svelte';
 	import Badge from '$lib/components/common/Badge.svelte';
 	import ConfirmDialog from '$lib/components/common/ConfirmDialog.svelte';
 	import Spinner from '$lib/components/common/Spinner.svelte';
 	import Tooltip from '$lib/components/common/Tooltip.svelte';
+	import DocumentDuplicate from '$lib/components/icons/DocumentDuplicate.svelte';
 	import GarbageBin from '$lib/components/icons/GarbageBin.svelte';
 	import PencilLine from '$lib/components/icons/PencilLine.svelte';
 	import Share from '$lib/components/icons/Share.svelte';
@@ -83,6 +85,13 @@
 			toast.error(`${error}`);
 		}
 		await refresh();
+	};
+
+	const copyLink = async (workspace: any) => {
+		// Its files' folder: a listing in a browser, and the base scripts add paths to.
+		const files = `${workspaceArtifactsBase(workspace.address)}/files/`;
+		const url = new URL(files, window.location.origin).href;
+		if (await copyToClipboard(url)) toast.success($i18n.t('Copied link to clipboard'));
 	};
 
 	const remove = async () => {
@@ -222,10 +231,19 @@
 							</div>
 
 							<div class="px-1 mb-1">
-								<div class="font-semibold line-clamp-1 h-fit">{workspace.name}</div>
-								<!-- Where its files are served, whichever chat wrote them. -->
-								<div class="text-xs break-all font-mono text-muted">
-									{WEBUI_API_BASE_URL}/workspaces/{workspace.address}/artifacts
+								<div class="flex items-center gap-1">
+									<div class="font-semibold line-clamp-1 h-fit">{workspace.name}</div>
+									<!-- Where its files are served, whichever chat wrote them. -->
+									<Tooltip content={$i18n.t('Copy API link')}>
+										<button
+											type="button"
+											class="shrink-0 rounded-xl p-1 text-muted transition hover:bg-tint hover:text-strong"
+											aria-label={$i18n.t('Copy API link')}
+											on:click={() => copyLink(workspace)}
+										>
+											<DocumentDuplicate className="size-3.5" />
+										</button>
+									</Tooltip>
 								</div>
 								<div class="mt-2 text-xs text-muted">
 									{$i18n.t('{{COUNT}} chats', { COUNT: workspace.chats })} ·

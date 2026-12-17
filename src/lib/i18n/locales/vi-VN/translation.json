@@ -362,6 +362,7 @@
 	"Copied shared chat URL to clipboard!": "Đã sao chép link chia sẻ trò chuyện vào clipboard!",
 	"Copied to clipboard": "Đã sao chép vào clipboard",
 	"Copy": "Sao chép",
+	"Copy API link": "",
 	"Copy code to open in Python": "",
 	"Copy Formatted Text": "",
 	"Copy last code block": "Sao chép khối mã cuối cùng",

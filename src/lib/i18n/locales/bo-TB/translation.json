@@ -362,6 +362,7 @@
 	"Copied shared chat URL to clipboard!": "མཉམ་སྤྱོད་ཁ་བརྡའི་ URL སྦྱར་སྡེར་དུ་འདྲ་བཤུས་བྱས་ཟིན།",
 	"Copied to clipboard": "སྦྱར་སྡེར་དུ་འདྲ་བཤུས་བྱས་པ།",
 	"Copy": "འདྲ་བཤུས།",
+	"Copy API link": "",
 	"Copy code to open in Python": "",
 	"Copy Formatted Text": "",
 	"Copy last code block": "ཀོཌ་གཏོགས་ཁོངས་མཐའ་མ་འདྲ་བཤུས།",

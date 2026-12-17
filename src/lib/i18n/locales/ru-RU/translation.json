@@ -362,6 +362,7 @@
 	"Copied shared chat URL to clipboard!": "Копирование в буфер обмена выполнено успешно!",
 	"Copied to clipboard": "Скопировано в буфер обмена",
 	"Copy": "Копировать",
+	"Copy API link": "",
 	"Copy code to open in Python": "",
 	"Copy Formatted Text": "",
 	"Copy last code block": "Копировать последний блок кода",

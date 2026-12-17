@@ -362,6 +362,7 @@
 	"Copied shared chat URL to clipboard!": "تم نسخ رابط المحادثة المشترك إلى الحافظة!",
 	"Copied to clipboard": "تم النسخ إلى الحافظة",
 	"Copy": "نسخ",
+	"Copy API link": "",
 	"Copy code to open in Python": "",
 	"Copy Formatted Text": "",
 	"Copy last code block": "نسخ آخر كتلة شيفرة",
