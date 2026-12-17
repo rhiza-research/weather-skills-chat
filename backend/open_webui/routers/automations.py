@@ -18,6 +18,7 @@ from open_webui.models.automations import (
 )
 from open_webui.models.chats import Chats
 from open_webui.models.users import Users
+from open_webui.models.workspaces import Workspaces
 from open_webui.utils.auth import get_verified_user
 from open_webui.utils.automation_runner import execute_automation
 from open_webui.utils.automation_scheduler import (
@@ -30,6 +31,7 @@ from open_webui.utils.organizations import (
     can_manage_automation,
     can_read_chat,
     can_view_automation,
+    can_write_workspace,
     get_active_organization_id,
     is_member,
     is_personal_org,
@@ -70,6 +72,22 @@ async def _check_runner_type(value: Optional[str], organization_id: Optional[str
     if rtype.name == default_runner_type(allowed).name:
         return None
     return rtype.type
+
+
+def _check_workspace(workspace_id: Optional[str], organization_id: str, user) -> Optional[str]:
+    """The workspace's id, None for no workspace, or 400 unless the user can
+    work in it and it is in this organization: the task's runs write there."""
+    if not workspace_id:
+        return None
+    workspace = Workspaces.get_workspace_by_id(workspace_id)
+    if not can_write_workspace(user, workspace) or (
+        workspace.organization_id != organization_id
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Choose a workspace you can work in, in the task's organization.",
+        )
+    return workspace_id
 
 
 def _normalize_form_cron(cron: Optional[str]) -> Optional[str]:
@@ -219,6 +237,9 @@ async def create_automation(
     form_data.runner_type = await _check_runner_type(
         form_data.runner_type, form_data.organization_id
     )
+    form_data.workspace_id = _check_workspace(
+        form_data.workspace_id, form_data.organization_id, user
+    )
     form_data.visibility = resolve_visibility(
         form_data.organization_id, form_data.visibility
     )
@@ -301,6 +322,14 @@ async def update_automation(
         form_data.runner_type = await _check_runner_type(
             form_data.runner_type,
             form_data.organization_id or automation.organization_id,
+        )
+    if "workspace_id" in form_data.model_fields_set and (
+        form_data.workspace_id != automation.workspace_id
+    ):
+        form_data.workspace_id = _check_workspace(
+            form_data.workspace_id,
+            form_data.organization_id or automation.organization_id,
+            user,
         )
     automation = Automations.update_automation(id, form_data, updated_by=user.id)
     if automation:

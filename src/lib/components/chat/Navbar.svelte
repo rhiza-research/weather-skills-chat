@@ -7,6 +7,8 @@
 		WEBUI_NAME,
 		banners,
 		chatId,
+		chatWorkspace,
+		chatWorkspaceName,
 		config,
 		mobile,
 		renamingChatId,
@@ -28,6 +30,7 @@
 	import ChatMenu from '$lib/components/layout/Sidebar/ChatMenu.svelte';
 	import UserMenu from '$lib/components/layout/Sidebar/UserMenu.svelte';
 	import MenuLines from '../icons/MenuLines.svelte';
+	import FolderOpen from '../icons/FolderOpen.svelte';
 	import DocumentChartBar from '../icons/DocumentChartBar.svelte';
 
 	import PencilSquare from '../icons/PencilSquare.svelte';
@@ -120,9 +123,21 @@
 			{$showSidebar ? 'ml-1' : ''}
 			"
 				>
-					{#if showModelSelector}
-						<ModelSelector bind:selectedModels showSetDefault={!shareEnabled} />
-					{/if}
+					<div class="flex items-start gap-2">
+						{#if showModelSelector}
+							<div class="min-w-0">
+								<ModelSelector bind:selectedModels showSetDefault={!shareEnabled} />
+							</div>
+						{/if}
+						{#if $chatWorkspace}
+							<span
+								class="mt-1 flex min-w-0 shrink items-center gap-1 rounded-full bg-tint px-2 py-0.5 text-xs text-muted"
+							>
+								<FolderOpen className="size-3.5 shrink-0" strokeWidth="1.75" />
+								<span class="max-w-48 truncate">{$chatWorkspaceName || $i18n.t('In a workspace')}</span>
+							</span>
+						{/if}
+					</div>
 				</div>
 
 				<div class="self-start flex flex-none items-center gap-1 text-body">

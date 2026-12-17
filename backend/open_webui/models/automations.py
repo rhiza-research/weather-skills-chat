@@ -47,6 +47,8 @@ class Automation(Base):
     timeout_minutes = Column(Integer, nullable=True)
     # Tool runner size of the task's runs; None is the default size.
     runner_type = Column(Text, nullable=True)
+    # The workspace whose folder the task's runs work in.
+    workspace_id = Column(Text, nullable=True)
     # The user who last changed the task; user_id created it.
     updated_by = Column(Text, nullable=True)
     created_at = Column(BigInteger)
@@ -113,6 +115,7 @@ class AutomationModel(BaseModel):
     image_updated_at: Optional[int] = None
     timeout_minutes: Optional[int] = None
     runner_type: Optional[str] = None
+    workspace_id: Optional[str] = None
     updated_by: Optional[str] = None
     created_at: int
     updated_at: int
@@ -161,6 +164,7 @@ class AutomationForm(BaseModel):
     features: Optional[dict] = None
     timeout_minutes: Optional[int] = None
     runner_type: Optional[str] = None
+    workspace_id: Optional[str] = None
 
     _timezone = field_validator("timezone")(known_timezone)
 
@@ -178,6 +182,7 @@ class AutomationUpdateForm(BaseModel):
     features: Optional[dict] = None
     timeout_minutes: Optional[int] = None
     runner_type: Optional[str] = None
+    workspace_id: Optional[str] = None
 
     _timezone = field_validator("timezone")(known_timezone)
 
@@ -214,6 +219,7 @@ class AutomationTable:
                 features=form_data.features,
                 timeout_minutes=form_data.timeout_minutes,
                 runner_type=form_data.runner_type or None,
+                workspace_id=form_data.workspace_id or None,
                 updated_by=user_id,
                 created_at=now,
                 updated_at=now,

@@ -9,6 +9,8 @@
 		showArtifacts,
 		showControls,
 		chatArtifactLists,
+		chatWorkspace,
+		chatWorkspaceName,
 		artifactCopy,
 		revealArtifact
 	} from '$lib/stores';
@@ -41,7 +43,6 @@
 
 	// A share link's frozen files: browse and download only.
 	export let readOnly = false;
-
 	let files: any[] = [];
 	let selectedImage: string | null = null;
 	let previewUrl: string | null = null;
@@ -442,7 +443,20 @@
 
 	<div class="flex flex-col min-h-0 flex-1 overflow-hidden @container">
 		<div class={bar}>
-			<div class={barTitle}>{$i18n.t('Artifacts')}</div>
+			<div class="flex items-baseline gap-2 {barTitle}">
+				<span class="shrink-0">{$i18n.t('Artifacts')}</span>
+				{#if $chatWorkspace}
+					<Tooltip
+						className="flex min-w-0"
+						content={$i18n.t("These files are the workspace's: kept between chats and shared with its other chats and scheduled tasks")}
+						placement="bottom"
+					>
+						<span class="truncate text-xs font-normal text-muted">
+							{$chatWorkspaceName || $i18n.t('In a workspace')}
+						</span>
+					</Tooltip>
+				{/if}
+			</div>
 			<!-- The full row measures about 392px; narrower than 400px, the new-chat button drops its label. -->
 			<div class={barActions}>
 				{#if !readOnly && !copyState && files.length > 0 && $chatId && $chatId !== 'local'}

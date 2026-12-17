@@ -54,7 +54,7 @@ A [[Scheduled Tasks]] run that calls a skill uses the same runner for that chat.
 
 ## Disk space
 
-Each chat's files have a two-hundred-gigabyte ceiling so one chat cannot fill the shared store. A skill can write files and folders anywhere under that chat's space, including nested folders created in the chat (for example with `create_folder`). See [[Chat Artifacts]]. A skill that hits the ceiling fails with a write error. Deleting a chat drops the runner. The chat's files are removed as on [[Chat Artifacts]].
+Each chat's files have a two-hundred-gigabyte ceiling so one chat cannot fill the shared store. The files of a workspace on [[Workspaces]] have the same ceiling, shared by all its chats. A skill can write files and folders anywhere under that chat's space, including nested folders created in the chat (for example with `create_folder`). See [[Chat Artifacts]]. A skill that hits the ceiling fails with a write error. Deleting a chat drops the runner. The chat's files are removed as on [[Chat Artifacts]].
 
 ## Settings
 
@@ -65,7 +65,7 @@ Each chat's files have a two-hundred-gigabyte ceiling so one chat cannot fill th
 | `SKILL_K8S_EMULATOR` | unset | When true, chat talks to the local emulator instead of a cluster. No isolation. |
 | `SKILL_K8S_TTL_SECONDS` | `600` | Idle time, in seconds, before a runner stops, for a size whose cluster settings set none |
 | `SKILL_K8S_START_TIMEOUT_SECONDS` | `180` | Time limit, in seconds, for getting a runner ready before a skill fails, for a size whose cluster settings set none |
-| `SKILL_K8S_QUOTA_GIB` | `200` | Ceiling, in gibibytes, for one chat's files |
+| `SKILL_K8S_QUOTA_GIB` | `200` | Ceiling, in gibibytes, for one chat's files, or one workspace's |
 
 The Helm chart sets these when `sandbox.isolation` is `k8s`. Staging and production both use that. The chart default is `off`. See [[Skill Packs]] and [[Deployment]].
 

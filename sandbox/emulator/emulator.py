@@ -269,6 +269,26 @@ def _start_runtime(key: str, chat_id: str, port: int) -> None:
     raise RuntimeError("sandbox_runtime did not become ready")
 
 
+def _bind(dirname: str, pod_uid: str) -> None:
+    """Point the pod's runtime at the bound artifacts folder, as the daemon's
+    bind mount does. The runtime starts in the chat's own folder; a chat in a
+    workspace binds the workspace's, so its runtime is started again there."""
+    _workspace(dirname)
+    with _lock:
+        pod = next(
+            (p for p in _pods.values() if p["metadata"]["uid"] == pod_uid), None
+        )
+    if not pod:
+        return
+    labels = pod["metadata"]["labels"]
+    if labels["weather-skills-chat"] == dirname:
+        return
+    key = labels["weather-skills-claim"]
+    port = pod["spec"]["containers"][0]["ports"][0]["containerPort"]
+    _stop_runtime(key)
+    _start_runtime(key, dirname, port)
+
+
 def _stop_runtime(key: str) -> None:
     proc = _procs.pop(key, None)
     if proc and proc.poll() is None:
@@ -644,7 +664,7 @@ class BindHandler(BaseHTTPRequestHandler):
         body = _read(self)
         if path in ("/bind", "/quota", "/unbind", "/own"):
             if path == "/bind":
-                _workspace(body.get("chat_id") or "")
+                _bind(body.get("chat_id") or "", body.get("pod_uid") or "")
             _json(self, 200, {"ok": True})
             return
         _json(self, 404, {"error": "not found"})

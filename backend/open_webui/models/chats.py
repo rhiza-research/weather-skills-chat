@@ -43,6 +43,9 @@ class Chat(Base):
     visibility = Column(Text, nullable=False, default="private")
     # The scheduled task whose run made this chat.
     automation_id = Column(Text, nullable=True)
+    # The workspace whose folder holds this chat's files, set when the chat is
+    # created and cleared only when that workspace is deleted.
+    workspace_id = Column(Text, nullable=True, index=True)
 
 
 class ChatPin(Base):
@@ -98,6 +101,7 @@ class ChatModel(BaseModel):
     organization_id: Optional[str] = None
     visibility: str = "private"
     automation_id: Optional[str] = None
+    workspace_id: Optional[str] = None
 
 
 class ChatAccessRow(BaseModel):
@@ -154,6 +158,8 @@ class ChatForm(BaseModel):
     chat: dict
     organization_id: Optional[str] = None
     visibility: Optional[str] = None
+    # Start the chat in this workspace; honoured by the new-chat route only.
+    workspace_id: Optional[str] = None
 
 
 class ChatImportForm(ChatForm):
@@ -186,6 +192,7 @@ class ChatResponse(BaseModel):
     organization_id: Optional[str] = None
     visibility: str = "private"
     automation_id: Optional[str] = None
+    workspace_id: Optional[str] = None
 
 
 class ChatTitleIdResponse(BaseModel):
@@ -378,11 +385,17 @@ class ChatTable:
                 visibility=chat.visibility or "private",
             )
 
+    def get_workspace_id(self, id: str) -> Optional[str]:
+        """The workspace the chat is attached to, or None."""
+        with get_db() as db:
+            return db.query(Chat.workspace_id).filter(Chat.id == id).scalar()
+
     def insert_new_chat(
         self,
         user_id: str,
         form_data: ChatForm,
         automation_id: Optional[str] = None,
+        workspace_id: Optional[str] = None,
     ) -> Optional[ChatModel]:
         from open_webui.utils.chat_timing import log_timing
 
@@ -406,6 +419,7 @@ class ChatTable:
                     "organization_id": organization_id,
                     "visibility": visibility,
                     "automation_id": automation_id,
+                    "workspace_id": workspace_id,
                     "created_at": int(time.time()),
                     "updated_at": int(time.time()),
                     "meta": {"revision": 1},
