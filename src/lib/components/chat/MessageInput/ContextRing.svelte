@@ -86,7 +86,7 @@
 				{#if onCompact}
 					<button
 						type="button"
-						class="mt-2 w-full px-2.5 py-1.5 text-sm font-medium rounded-full border border-line-strong text-body shadow-lg hover:bg-tint transition-colors disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none disabled:hover:bg-transparent"
+						class="btn-tonal mt-2 disabled:cursor-not-allowed disabled:opacity-50"
 						disabled={!canCompact}
 						on:click={() => onCompact?.()}
 					>
