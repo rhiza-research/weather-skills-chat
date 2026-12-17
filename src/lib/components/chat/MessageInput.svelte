@@ -1080,8 +1080,6 @@
 
 								<div class=" flex justify-between mt-1 mb-2.5 mx-0.5 max-w-full" dir="ltr">
 									<div class="ml-1 self-end flex items-end flex-1 min-w-0 max-w-[90%] gap-0.5">
-										<!-- Where the new-chat page puts its workspace picker. -->
-										<slot name="toolbar" />
 										<InputMenu
 											{screenCaptureHandler}
 											{inputFilesHandler}
@@ -1143,6 +1141,8 @@
 												<PlusSolid className="size-5" />
 											</button>
 										</InputMenu>
+										<!-- Where the new-chat page puts its workspace picker. -->
+										<slot name="toolbar" />
 
 										<div class="flex flex-wrap gap-1 items-center flex-1 min-w-0">
 											{#if toolServers.length + selectedToolIds.length + ($tools?.length ?? 0) > 0}
