@@ -4,7 +4,8 @@ export const ORG_FLAGS = [
 	['can_add_models', 'Allow adding models'],
 	['can_add_skills', 'Allow adding skills'],
 	['can_add_knowledge', 'Allow adding knowledge'],
-	['can_use_large_runners', 'Allow large runners']
+	['can_use_large_runners', 'Allow large runners'],
+	['can_use_zarr_map', 'Allow Zarr map']
 ] as const;
 
 export const isPublicItem = (item: { visibility?: string } | null | undefined) =>

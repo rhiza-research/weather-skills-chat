@@ -43,7 +43,7 @@ While the platform organization is active, a manager opens **Users and Organizat
 - Change a user's name and email address.
 - Activate new organizations, and change an organization's name and description.
 - Add a person to any organization except the platform organization, as a user or an admin, and remove members who are not owners.
-- Set organization spending limits, allow an organization to use large tool runners, and allow it to add its own models, skills, or knowledge.
+- Set organization spending limits, allow an organization to use large tool runners or the Zarr map, and allow it to add its own models, skills, or knowledge.
 
 A manager cannot set a password, change the account of anyone in the platform organization, delete users or organizations, read other people's chats, change who is in the platform organization, or open the rest of the admin panel.
 
@@ -55,6 +55,8 @@ Models, skill packs, and knowledge bases form a catalog.
 - Organization items are private to one organization. Its admins can add models, skill packs, or knowledge bases only when a platform admin or manager allows that kind for the organization. All three are off by default. These switches, and **Allow large runners** below, are in the organization's edit dialog, or the user's for a personal organization. Hovering the edit button lists the ones that are on.
 
 A platform admin or manager can also allow an organization to use large tool runners, the runner sizes that need approval, with **Allow large runners**. It is off by default. The platform organization can always use them. See [[Tool Runner#runner-sizes]].
+
+A platform admin or manager can also allow an organization to open a chat's Zarr stores on a map, with **Allow Zarr map** in the organizations list. It is off by default. The platform organization can always use it. See [[Chat Artifacts]].
 
 [[Skill Packs]] adds controls for single skills inside a pack.
 

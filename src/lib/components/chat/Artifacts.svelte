@@ -10,7 +10,8 @@
 		showControls,
 		chatArtifactLists,
 		artifactCopy,
-		revealArtifact
+		revealArtifact,
+		zarrMapEnabled
 	} from '$lib/stores';
 	import {
 		getArtifactContentUrl,
@@ -124,7 +125,8 @@
 		selectedImage = path;
 		modalAlt = path;
 		previewModified = fileModified(path);
-		zarrPath = files.find((file) => file?.path === path)?.kind === 'zarr' ? path : null;
+		zarrPath =
+			$zarrMapEnabled && files.find((file) => file?.path === path)?.kind === 'zarr' ? path : null;
 		if (zarrPath) {
 			revokePreview();
 			previewHtmlUrl = '';

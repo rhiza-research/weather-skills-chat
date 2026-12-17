@@ -61,6 +61,14 @@ export const platformManager = derived(
 				org.id === $activeOrganizationId && org.kind === 'platform' && org.role === 'manager'
 		)
 );
+/** The active organization may open Zarr stores on a map. */
+export const zarrMapEnabled = derived(
+	[organizations, activeOrganizationId],
+	([$organizations, $activeOrganizationId]) =>
+		($organizations ?? []).some(
+			(org: any) => org.id === $activeOrganizationId && org.can_use_zarr_map
+		)
+);
 /** Full-screen hold while the active organization catalog and chat list reload. */
 export const switchingOrganization = writable(false);
 /** Settings and organization membership have been loaded for this session. */

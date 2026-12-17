@@ -123,6 +123,7 @@ def _update(org, user, **fields):
 def test_manager_sets_limits_and_organization_switches():
     _update(WORKSPACE, MANAGER, monthly_limit_usd=50).assert_called_once()
     _update(WORKSPACE, MANAGER, can_use_large_runners=True).assert_called_once()
+    _update(WORKSPACE, MANAGER, can_use_zarr_map=True).assert_called_once()
     _update(WORKSPACE, MANAGER, can_add_models=True).assert_called_once()
 
 
