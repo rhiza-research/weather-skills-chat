@@ -180,9 +180,11 @@
 									{tag.name}
 								</div>
 
-								<div class="text-muted line-clamp-1">
-									{tag.id}
-								</div>
+								{#if tag.id !== tag.name}
+									<div class="text-muted line-clamp-1">
+										{tag.id}
+									</div>
+								{/if}
 							</button>
 						{/each}
 					</div>
