@@ -192,12 +192,12 @@
 				{@const dot = taskDot(task, now)}
 				{@const current = task.last_run?.chat_id && task.last_run.chat_id === $chatId}
 				<div
-					class="group flex items-center gap-1 rounded-xl px-2 py-1.5 text-sm {current
+					class="group flex items-center gap-1.5 rounded-xl px-2 py-1.5 text-sm {current
 						? 'bg-tint-strong'
 						: 'hover:bg-tint'}"
 				>
 					<button
-						class="shrink-0 p-0.5 rounded text-muted hover:text-gray-900 dark:hover:text-white"
+						class="shrink-0 rounded text-muted hover:text-strong"
 						aria-label={runs[task.id] ? $i18n.t('Hide recent runs') : $i18n.t('Show recent runs')}
 						aria-expanded={!!runs[task.id]}
 						on:click={() => toggleRuns(task.id)}
