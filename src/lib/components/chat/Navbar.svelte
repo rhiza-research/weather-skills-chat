@@ -172,7 +172,7 @@
 									showShareChatModal = true;
 								}}
 							>
-								<Share className="size-[18px]" />
+								<Share className="size-5" />
 							</button>
 						</Tooltip>
 					{/if}
@@ -202,7 +202,7 @@
 							aria-label={$i18n.t('New Chat')}
 						>
 							<div class=" m-auto self-center">
-								<PencilSquare className=" size-5" strokeWidth="2" />
+								<PencilSquare className="size-5" />
 							</div>
 						</button>
 					</Tooltip>

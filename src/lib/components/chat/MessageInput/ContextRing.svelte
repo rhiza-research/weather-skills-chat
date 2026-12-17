@@ -29,13 +29,13 @@
 		<div class="btn-ghost size-9 justify-center">
 			{#if compacting}
 				<div role="img" aria-label={$i18n.t('Compacting conversation')}>
-					<Spinner className="size-5" />
+					<Spinner className="size-4.5" />
 				</div>
 			{:else}
 				<!-- r = 100/2π so the circumference is 100 and the dash length is the percent -->
 				<svg
 					viewBox="0 0 36 36"
-					class="block size-5 -rotate-90"
+					class="block size-4.5 -rotate-90"
 					role="img"
 					aria-label={$i18n.t('Context usage')}
 				>
@@ -44,17 +44,17 @@
 						cy="18"
 						r="15.9155"
 						fill="none"
-						stroke-width="4"
-						class="stroke-gray-200 dark:stroke-gray-700"
+						stroke-width="2.7"
+						class="stroke-tint-strong"
 					/>
 					<circle
 						cx="18"
 						cy="18"
 						r="15.9155"
 						fill="none"
-						stroke-width="4"
+						stroke-width="2.7"
 						stroke-dasharray="{percent} 100"
-						class="stroke-gray-600 dark:stroke-gray-300"
+						stroke="currentColor"
 					/>
 				</svg>
 			{/if}
