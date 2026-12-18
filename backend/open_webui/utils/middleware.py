@@ -260,7 +260,7 @@ REFUSAL_ERROR_MARKERS = (
 REPLY_REFUSED_MESSAGE = (
     "This request hit the model's content safety filter and was refused. "
     "The filter can keep refusing as the chat goes on, and it refuses long "
-    "chats more often. Compacting the chat shortens what the model reads, "
+    "chats more often. This can sometimes be resolved by compacting a chat, "
     "or you can start a new chat."
 )
 
