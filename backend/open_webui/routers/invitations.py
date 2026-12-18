@@ -331,7 +331,7 @@ def _session_payload(request: Request, response: Response, user):
 
 
 @router.post("/users/invitations", response_model=InvitationResponse)
-async def create_platform_invitation(
+def create_platform_invitation(
     request: Request,
     form_data: PlatformInviteEmailForm,
     user=Depends(get_verified_user),
@@ -355,7 +355,7 @@ async def list_platform_invitations(user=Depends(get_verified_user)):
 
 
 @router.post("/users/invitations/{invitation_id}/resend", response_model=InvitationResponse)
-async def resend_platform_invitation(
+def resend_platform_invitation(
     request: Request,
     invitation_id: str,
     user=Depends(get_verified_user),
@@ -404,7 +404,7 @@ async def cancel_platform_invitation(
     "/organizations/{organization_id}/invitations",
     response_model=InvitationResponse,
 )
-async def create_organization_invitation(
+def create_organization_invitation(
     request: Request,
     organization_id: str,
     form_data: InviteEmailForm,
@@ -440,7 +440,7 @@ async def list_organization_invitations(
     "/organizations/{organization_id}/invitations/{invitation_id}/resend",
     response_model=InvitationResponse,
 )
-async def resend_organization_invitation(
+def resend_organization_invitation(
     request: Request,
     organization_id: str,
     invitation_id: str,

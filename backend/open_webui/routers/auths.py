@@ -352,7 +352,7 @@ async def ldap_auth(request: Request, response: Response, form_data: LdapForm):
 
 
 @router.post("/signin", response_model=SessionUserResponse)
-async def signin(request: Request, response: Response, form_data: SigninForm):
+def signin(request: Request, response: Response, form_data: SigninForm):
     if WEBUI_AUTH_TRUSTED_EMAIL_HEADER:
         if WEBUI_AUTH_TRUSTED_EMAIL_HEADER not in request.headers:
             raise HTTPException(400, detail=ERROR_MESSAGES.INVALID_TRUSTED_HEADER)
@@ -364,7 +364,7 @@ async def signin(request: Request, response: Response, form_data: SigninForm):
                 WEBUI_AUTH_TRUSTED_NAME_HEADER, trusted_email
             )
         if not Users.get_user_by_email(trusted_email.lower()):
-            await signup(
+            signup(
                 request,
                 response,
                 SignupForm(
@@ -382,7 +382,7 @@ async def signin(request: Request, response: Response, form_data: SigninForm):
             if Users.get_num_users() != 0:
                 raise HTTPException(400, detail=ERROR_MESSAGES.EXISTING_USERS)
 
-            await signup(
+            signup(
                 request,
                 response,
                 SignupForm(email=admin_email, password=admin_password, name="User"),
@@ -463,7 +463,7 @@ def _notify_admins_of_signup(request: Request, user, description: str) -> None:
 
 
 @router.post("/signup", response_model=SessionUserResponse)
-async def signup(request: Request, response: Response, form_data: SignupForm):
+def signup(request: Request, response: Response, form_data: SignupForm):
 
     if WEBUI_AUTH:
         if (
