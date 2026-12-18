@@ -297,4 +297,10 @@ def get_admin_user(user=Depends(get_current_user)):
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail=ERROR_MESSAGES.ACCESS_PROHIBITED,
         )
+    # Admin pages show and save settings. Read what another server saved
+    # first, so an admin never sees a value older than their own save.
+    # Imported here: config runs the migrations, which import this module.
+    from open_webui.config import refresh_config
+
+    refresh_config()
     return user

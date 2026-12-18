@@ -351,15 +351,13 @@ from open_webui.config import (
     AUTOCOMPLETE_GENERATION_PROMPT_TEMPLATE,
     AUTOCOMPLETE_GENERATION_INPUT_MAX_LENGTH,
     AppConfig,
+    keep_config_fresh,
     reset_config,
 )
 from open_webui.env import (
     AUDIT_EXCLUDED_PATHS,
     AUDIT_LOG_LEVEL,
     CHANGELOG,
-    REDIS_URL,
-    REDIS_SENTINEL_HOSTS,
-    REDIS_SENTINEL_PORT,
     GLOBAL_LOG_LEVEL,
     MAX_BODY_LOG_SIZE,
     SAFE_MODE,
@@ -446,7 +444,6 @@ from open_webui.tasks import (
     stop_task,
 )  # Import from tasks.py
 
-from open_webui.utils.redis import get_sentinels_from_env
 
 
 if SAFE_MODE:
@@ -592,6 +589,8 @@ async def lifespan(app: FastAPI):
         get_license_data(app, LICENSE_KEY)
 
     asyncio.create_task(periodic_usage_pool_cleanup())
+    # Settings saved through another server reach this one.
+    asyncio.create_task(keep_config_fresh())
     from open_webui.utils.automation_scheduler import (
         shutdown_scheduler,
         start_scheduler,
@@ -628,10 +627,7 @@ app = FastAPI(
 
 oauth_manager = OAuthManager(app)
 
-app.state.config = AppConfig(
-    redis_url=REDIS_URL,
-    redis_sentinels=get_sentinels_from_env(REDIS_SENTINEL_HOSTS, REDIS_SENTINEL_PORT),
-)
+app.state.config = AppConfig()
 
 app.state.WEBUI_NAME = WEBUI_NAME
 app.state.LICENSE_METADATA = None

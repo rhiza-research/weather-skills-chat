@@ -1,9 +1,11 @@
+import asyncio
+import copy
 import json
 import logging
 import os
 import shutil
 import base64
-import redis
+import threading
 
 from datetime import datetime
 from pathlib import Path
@@ -27,9 +29,6 @@ from open_webui.env import (
     DATABASE_URL,
     ENV,
     MODEL_CACHE_DIR,
-    REDIS_URL,
-    REDIS_SENTINEL_HOSTS,
-    REDIS_SENTINEL_PORT,
     FRONTEND_BUILD_DIR,
     OFFLINE_MODE,
     OPEN_WEBUI_DIR,
@@ -39,7 +38,6 @@ from open_webui.env import (
     log,
 )
 from open_webui.internal.db import Base, get_db
-from open_webui.utils.redis import get_redis_connection
 
 
 class EndpointFilter(logging.Filter):
@@ -148,13 +146,20 @@ def get_config():
         return config_entry.data if config_entry else DEFAULT_CONFIG
 
 
+# This server's copy of the stored settings. Other servers change the stored
+# ones too: refresh_config brings the copy up to date, and a save changes one
+# setting in the stored ones, never writes this copy over them.
 CONFIG_DATA = get_config()
+# Held to read or write the stored settings and take the result as the copy,
+# so an older read is never taken after a newer one.
+_config_lock = threading.Lock()
+# How often a server looks for settings changed by another server.
+CONFIG_REFRESH_SECONDS = 10
 
 
-def get_config_value(config_path: str):
-    path_parts = config_path.split(".")
-    cur_config = CONFIG_DATA
-    for key in path_parts:
+def _value_at(config: dict, config_path: str):
+    cur_config = config
+    for key in config_path.split("."):
         if key in cur_config:
             cur_config = cur_config[key]
         else:
@@ -162,23 +167,74 @@ def get_config_value(config_path: str):
     return cur_config
 
 
+def get_config_value(config_path: str):
+    return _value_at(CONFIG_DATA, config_path)
+
+
 PERSISTENT_CONFIG_REGISTRY = []
 
 
-def save_config(config):
+def _take_config(config: dict) -> None:
+    """Make config this server's copy, and give each setting whose stored
+    value changed its new value."""
     global CONFIG_DATA
-    global PERSISTENT_CONFIG_REGISTRY
-    try:
-        save_to_db(config)
-        CONFIG_DATA = config
-
-        # Trigger updates on all registered PersistentConfig entries
-        for config_item in PERSISTENT_CONFIG_REGISTRY:
+    old, CONFIG_DATA = CONFIG_DATA, config
+    for config_item in PERSISTENT_CONFIG_REGISTRY:
+        path = config_item.config_path
+        if _value_at(old, path) != _value_at(config, path):
             config_item.update()
+
+
+def save_config(config):
+    try:
+        with _config_lock:
+            save_to_db(config)
+            _take_config(config)
     except Exception as e:
         log.exception(e)
         return False
     return True
+
+
+def save_config_value(config_path: str, value) -> None:
+    """Store one setting.
+
+    The stored settings are read and written under a row lock, so a server
+    whose copy is old changes this setting only and keeps what others saved.
+    """
+    with _config_lock:
+        with get_db() as db:
+            row = (
+                db.query(Config).order_by(Config.id.desc()).with_for_update().first()
+            )
+            config = copy.deepcopy(row.data if row else DEFAULT_CONFIG)
+            *parents, leaf = config_path.split(".")
+            sub_config = config
+            for key in parents:
+                sub_config = sub_config.setdefault(key, {})
+            sub_config[leaf] = value
+            if row:
+                row.data = config
+                row.updated_at = datetime.now()
+            else:
+                db.add(Config(data=config, version=0))
+            db.commit()
+        _take_config(config)
+
+
+def refresh_config() -> None:
+    """Pick up settings another server saved."""
+    with _config_lock:
+        _take_config(get_config())
+
+
+async def keep_config_fresh() -> None:
+    while True:
+        await asyncio.sleep(CONFIG_REFRESH_SECONDS)
+        try:
+            await asyncio.to_thread(refresh_config)
+        except Exception:
+            log.exception("Reading the stored settings failed")
 
 
 T = TypeVar("T")
@@ -309,34 +365,20 @@ class PersistentConfig(Generic[T]):
         new_value = get_config_value(self.config_path)
         if new_value is not None:
             self.value = new_value
-            log.info(f"Updated {self.env_name} to new value {self.value}")
+            # Not the value: settings include provider keys.
+            log.info(f"Updated {self.env_name} from the database")
 
     def save(self):
         log.info(f"Saving '{self.env_name}' to the database")
-        path_parts = self.config_path.split(".")
-        sub_config = CONFIG_DATA
-        for key in path_parts[:-1]:
-            if key not in sub_config:
-                sub_config[key] = {}
-            sub_config = sub_config[key]
-        sub_config[path_parts[-1]] = self.value
-        save_to_db(CONFIG_DATA)
+        save_config_value(self.config_path, self.value)
         self.config_value = self.value
 
 
 class AppConfig:
     _state: dict[str, PersistentConfig]
-    _redis: Optional[redis.Redis] = None
 
-    def __init__(
-        self, redis_url: Optional[str] = None, redis_sentinels: Optional[list] = []
-    ):
+    def __init__(self):
         super().__setattr__("_state", {})
-        if redis_url:
-            super().__setattr__(
-                "_redis",
-                get_redis_connection(redis_url, redis_sentinels, decode_responses=True),
-            )
 
     def __setattr__(self, key, value):
         if isinstance(value, PersistentConfig):
@@ -351,36 +393,11 @@ class AppConfig:
             cfg.value = value
             cfg.save()
 
-            if self._redis:
-                redis_key = f"open-webui:config:{key}"
-                self._redis.set(redis_key, json.dumps(cfg.value))
-
     def __getattr__(self, key):
         if key not in self._state:
             raise AttributeError(f"Config key '{key}' not found")
 
-        cfg = self._state[key]
-        if persistent_config_env_is_set(cfg.env_name):
-            return cfg.value
-
-        # If Redis is available, check for an updated value
-        if self._redis:
-            redis_key = f"open-webui:config:{key}"
-            redis_value = self._redis.get(redis_key)
-
-            if redis_value is not None:
-                try:
-                    decoded_value = json.loads(redis_value)
-
-                    # Update the in-memory value if different
-                    if cfg.value != decoded_value:
-                        cfg.value = decoded_value
-                        log.info(f"Updated {key} from Redis: {decoded_value}")
-
-                except json.JSONDecodeError:
-                    log.error(f"Invalid JSON format in Redis for {key}: {redis_value}")
-
-        return cfg.value
+        return self._state[key].value
 
 
 ####################################
