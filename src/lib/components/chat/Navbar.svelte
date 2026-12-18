@@ -172,7 +172,7 @@
 									showShareChatModal = true;
 								}}
 							>
-								<Share className="size-[18px]" />
+								<Share className="size-5" />
 							</button>
 						</Tooltip>
 					{/if}
@@ -202,7 +202,7 @@
 							aria-label={$i18n.t('New Chat')}
 						>
 							<div class=" m-auto self-center">
-								<PencilSquare className=" size-5" strokeWidth="2" />
+								<PencilSquare className="size-5" />
 							</div>
 						</button>
 					</Tooltip>
@@ -218,14 +218,14 @@
 							}}
 						>
 							<button
-								class="select-none flex rounded-xl p-1.5 w-full hover:bg-tint transition"
+								class="btn-ghost select-none p-1.5"
 								aria-label={$i18n.t('User Menu')}
 							>
 								<div class=" self-center">
 									<img
 										src={$user?.profile_image_url}
 										class="size-6 object-cover rounded-full"
-										alt="User profile"
+										alt=""
 										draggable="false"
 									/>
 								</div>

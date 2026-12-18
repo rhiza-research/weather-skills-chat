@@ -87,7 +87,7 @@
 
 	<div slot="content">
 		<DropdownMenu.Content
-			class="w-full max-w-80 rounded-lg px-1 py-1.5 border border-line z-50 bg-panel dark:text-white shadow-lg"
+			class="menu-panel max-w-80"
 			sideOffset={8}
 			side="bottom"
 			align="start"
@@ -116,7 +116,7 @@
 				{:else}
 					{#each filteredItems as item}
 						<DropdownMenu.Item
-							class="flex gap-2.5 items-center px-3 py-2 text-sm  cursor-pointer hover:bg-tint rounded-xl"
+							class="menu-item"
 							on:click={() => {
 								dispatch('select', item);
 							}}

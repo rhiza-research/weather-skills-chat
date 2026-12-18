@@ -26,7 +26,7 @@
 
 	<div slot="content">
 		<DropdownMenu.Content
-			class="w-full max-w-[180px] rounded-lg px-1 py-1.5 border border-line z-9999 bg-page dark:text-white shadow-lg"
+			class="menu-panel max-w-[180px] z-9999"
 			sideOffset={6}
 			side="top"
 			align="start"

@@ -126,7 +126,11 @@ textarea::placeholder {
 	}
 
 	.btn-tonal {
-		@apply w-full rounded-full bg-tint py-2.5 text-sm font-medium text-body transition hover:bg-black/10 dark:hover:bg-white/10;
+		@apply w-full rounded-full bg-tint py-2.5 text-sm font-medium text-body transition hover:bg-tint-strong;
+	}
+
+	.menu-search {
+		@apply mx-3 mt-2 mb-1 flex items-center gap-2.5 px-2 py-1;
 	}
 
 	.menu-item {
@@ -135,6 +139,10 @@ textarea::placeholder {
 
 	.nav-row {
 		@apply flex items-center gap-3 rounded-xl p-2 transition hover:bg-tint;
+	}
+
+	.nest {
+		@apply mt-px ml-3 flex flex-col border-s border-line pl-1;
 	}
 
 	.tab {

@@ -172,7 +172,7 @@
 />
 
 <!-- A little wider than "sm", so a link's created and expiry dates fit on one line. -->
-<Modal size="sm" className="bg-white dark:bg-gray-900 rounded-2xl w-[34rem]!" bind:show>
+<Modal size="sm" className="bg-page rounded-2xl w-[34rem]!" bind:show>
 	<div>
 		<div class="flex justify-between dark:text-gray-300 px-5 pt-4 pb-2">
 			<h2 class="modal-title">{$i18n.t('Share chat')}</h2>

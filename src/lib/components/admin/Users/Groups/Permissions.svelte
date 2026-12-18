@@ -152,7 +152,7 @@
 
 			<div class="flex-1 mr-2">
 				<select
-					class="w-full bg-transparent outline-hidden py-0.5 text-sm"
+					class="field-bare py-0.5 text-sm"
 					bind:value={permissions.model.default_id}
 					placeholder={$i18n.t('Select a model')}
 				>

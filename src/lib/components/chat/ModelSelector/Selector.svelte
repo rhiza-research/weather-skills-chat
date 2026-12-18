@@ -347,16 +347,16 @@
 	</DropdownMenu.Trigger>
 
 	<DropdownMenu.Content
-		class="z-40 {$mobile
+		class="menu-panel z-40 {$mobile
 			? `w-full`
-			: `${className}`} max-w-[calc(100vw-1rem)] justify-start rounded-xl bg-panel dark:text-white shadow-lg outline-hidden"
+			: `${className}`} max-w-[calc(100vw-1rem)] justify-start p-0 outline-hidden"
 		transition={flyAndScale}
 		side={$mobile ? 'bottom' : 'bottom-start'}
 		sideOffset={3}
 	>
 		<slot>
 			{#if searchEnabled}
-				<div class="flex items-center gap-2.5 mx-3 px-2 py-1 mt-2 mb-1 rounded-xl">
+				<div class="menu-search">
 					<Search className="size-4" strokeWidth="2.5" />
 
 					<input
@@ -386,7 +386,7 @@
 				</div>
 			{/if}
 
-			<div class="px-3 max-h-64 overflow-y-auto scrollbar-hidden group relative">
+			<div class="px-3 pb-2 max-h-64 overflow-y-auto scrollbar-hidden group relative">
 				{#if tags && items.filter((item) => !(item.model?.info?.meta?.hidden ?? false)).length > 0}
 					<div
 						class="flex w-full sticky top-0 z-10 bg-panel overflow-x-auto scrollbar-none"
@@ -475,12 +475,10 @@
 				{#each filteredItems as item, index}
 					<button
 						aria-label="model-item"
-						class="flex w-full text-left font-medium line-clamp-1 select-none items-center rounded-button py-2 pl-3 pr-1.5 text-sm text-gray-700 dark:text-gray-100 outline-hidden transition-all duration-75 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl cursor-pointer data-highlighted:bg-muted {index ===
-						selectedModelIdx
-							? 'bg-gray-100 dark:bg-gray-800 group-hover:bg-transparent'
-							: ''}"
+						class="menu-item w-full text-left {index === selectedModelIdx ? 'bg-tint' : ''}"
 						data-arrow-selected={index === selectedModelIdx}
 						data-value={item.value}
+						on:mousemove={() => (selectedModelIdx = index)}
 						on:click={() => {
 							value = item.value;
 							selectedModelIdx = index;
@@ -623,8 +621,8 @@
 						</div>
 
 						{#if value === item.value}
-							<div class="ml-auto pl-2 pr-2 md:pr-0">
-								<Check />
+							<div class="ml-auto pl-2">
+								<Check className="size-4 shrink-0" strokeWidth="2.5" />
 							</div>
 						{/if}
 					</button>
@@ -773,8 +771,6 @@
 						</div>
 					</button>
 				</div>
-			{:else if filteredItems.length === 0}
-				<div class="mb-3"></div>
 			{/if}
 
 			<div class="hidden w-[42rem]" />

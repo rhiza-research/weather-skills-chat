@@ -740,7 +740,7 @@
 							class="flex-1 mr-2 pr-1.5 rounded-lg bg-gray-50 dark:text-gray-300 dark:bg-gray-850"
 						>
 							<select
-								class="w-full py-2 px-4 text-sm outline-hidden bg-transparent"
+								class="field-bare px-4 py-2 text-sm"
 								bind:value={deleteModelTag}
 								placeholder={$i18n.t('Select a model')}
 							>

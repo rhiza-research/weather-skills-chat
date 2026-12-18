@@ -26,41 +26,43 @@
 
 {#if shown}
 	<Dropdown>
-		{#if compacting}
-			<div class="mr-3" role="img" aria-label={$i18n.t('Compacting conversation')}>
-				<Spinner className="size-[19.2px]" />
-			</div>
-		{:else}
-			<!-- r = 100/2π so the circumference is 100 and the dash length is the percent -->
-			<svg
-				viewBox="0 0 36 36"
-				class="block size-[19.2px] -rotate-90 mr-3"
-				role="img"
-				aria-label={$i18n.t('Context usage')}
-			>
-				<circle
-					cx="18"
-					cy="18"
-					r="15.9155"
-					fill="none"
-					stroke-width="4"
-					class="stroke-gray-200 dark:stroke-gray-700"
-				/>
-				<circle
-					cx="18"
-					cy="18"
-					r="15.9155"
-					fill="none"
-					stroke-width="4"
-					stroke-dasharray="{percent} 100"
-					class="stroke-gray-600 dark:stroke-gray-300"
-				/>
-			</svg>
-		{/if}
+		<div class="btn-ghost size-9 justify-center">
+			{#if compacting}
+				<div role="img" aria-label={$i18n.t('Compacting conversation')}>
+					<Spinner className="size-4.5" />
+				</div>
+			{:else}
+				<!-- r = 100/2π so the circumference is 100 and the dash length is the percent -->
+				<svg
+					viewBox="0 0 36 36"
+					class="block size-4.5 -rotate-90"
+					role="img"
+					aria-label={$i18n.t('Context usage')}
+				>
+					<circle
+						cx="18"
+						cy="18"
+						r="15.9155"
+						fill="none"
+						stroke-width="4"
+						class="stroke-tint-strong"
+					/>
+					<circle
+						cx="18"
+						cy="18"
+						r="15.9155"
+						fill="none"
+						stroke-width="4"
+						stroke-dasharray="{percent} 100"
+						stroke="currentColor"
+					/>
+				</svg>
+			{/if}
+		</div>
 
 		<div slot="content">
 			<DropdownMenu.Content
-				class="rounded-xl px-3 py-2 border border-line z-50 bg-panel dark:text-white shadow-lg text-sm"
+				class="menu-panel w-auto px-3 py-2 text-sm"
 				sideOffset={10}
 				side="bottom"
 				align="end"
@@ -84,7 +86,7 @@
 				{#if onCompact}
 					<button
 						type="button"
-						class="mt-2 w-full px-2.5 py-1.5 text-sm font-medium rounded-full border border-line-strong text-body shadow-lg hover:bg-tint transition-colors disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none disabled:hover:bg-transparent"
+						class="btn-tonal mt-2 disabled:cursor-not-allowed disabled:opacity-50"
 						disabled={!canCompact}
 						on:click={() => onCompact?.()}
 					>

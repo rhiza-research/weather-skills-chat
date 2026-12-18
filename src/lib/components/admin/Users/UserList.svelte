@@ -843,7 +843,7 @@
 							/>
 							{#if !memberUserId && memberQuery.trim()}
 								<div
-									class="absolute z-10 mt-1 w-full rounded-lg bg-page shadow-lg border border-line py-1"
+									class="menu-panel absolute z-10 mt-1 py-1"
 								>
 									{#each candidatesFor(row, memberQuery) as person (person.id)}
 										<button

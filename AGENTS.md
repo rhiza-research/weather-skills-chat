@@ -44,7 +44,7 @@ Every PR that adds or changes UI text updates the locale files in the same PR:
 
 ## UI styling
 
-Buttons, dropdown menus and form fields use the shared classes in `src/app.css`: `btn-primary`, `btn-secondary`, `btn-ghost`, `btn-tonal`, `menu-panel`, `menu-item`, `field`, `field-outline` and `field-select`. Add width or layout utilities next to a class, such as `menu-panel max-w-[180px]`. Do not hand-write their colors, padding, radius, hover or shadow. When a new pattern repeats, add a class there.
+Buttons, dropdown menus, popovers and form fields use the shared classes in `src/app.css`: `btn-primary`, `btn-secondary`, `btn-ghost`, `btn-tonal`, `menu-panel`, `menu-item`, `field`, `field-outline` and `field-select`. Add width or layout utilities next to a class, such as `menu-panel max-w-[180px]`. Floating panels use `menu-panel` too; dialogs use `Modal` and keep its default surface. Do not hand-write their colors, padding, radius, hover or shadow. When a new pattern repeats, add a class there.
 
 ## Local development stack
 

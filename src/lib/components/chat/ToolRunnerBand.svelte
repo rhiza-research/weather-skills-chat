@@ -3,7 +3,9 @@
 	import { toast } from 'svelte-sonner';
 	import { chatId, chatRunner, config, temporaryChatEnabled } from '$lib/stores';
 	import { getToolRunner, getToolRunnerSizes, setToolRunnerSize } from '$lib/apis/chats';
-	import { fmtCpu, fmtMemGib, runnerResourcesLine } from '$lib/chat/runnerResources';
+	import { fmtCpu, fmtMemGib } from '$lib/chat/runnerResources';
+	import Tooltip from '$lib/components/common/Tooltip.svelte';
+	import Check from '$lib/components/icons/Check.svelte';
 
 	const i18n = getContext('i18n');
 
@@ -203,7 +205,6 @@
 			.join(' · ');
 
 	$: latest = samples[samples.length - 1];
-	$: resources = runnerResourcesLine(latest, cpuLimit, memLimitBytes);
 	$: statusLabel =
 		state === 'ready'
 			? $i18n.t('Weather skills runner ready')
@@ -217,69 +218,70 @@
 	$: inSwap = Boolean(latest?.swap);
 	// Named only when the chat is on another size than the default.
 	$: sizeName = size && !size.default ? size.display_name : '';
-	$: detailLine = [sizeName, state === 'ready' || state === 'starting' ? resources : '']
-		.filter(Boolean)
-		.join(' · ');
+	$: tip = [statusLabel, sizeName].filter(Boolean).join(' · ');
 </script>
 
 <svelte:window on:pointerdown={closeOnOutside} on:keydown={closeOnEscape} />
 
 {#if visible && state !== 'hidden'}
 	<div class="relative" bind:this={root}>
-		<button
-			type="button"
-			class="flex items-center gap-1.5 px-1.5 py-0.5 mr-0.5 rounded-xl hover:bg-tint"
-			on:click={toggle}
-			title={statusLabel}
-			aria-expanded={open}
-			aria-haspopup="true"
-		>
-			{#if state === 'starting'}
+		<Tooltip content={tip}>
+			<button
+				type="button"
+				class="btn-ghost h-9"
+				on:click={toggle}
+				aria-label={tip}
+				aria-expanded={open}
+				aria-haspopup="true"
+			>
 				<span
-					class="inline-block size-2.5 shrink-0 border-2 border-gray-400 border-t-transparent rounded-full animate-spin"
+					class="size-2.5 shrink-0 rounded-full {state === 'starting'
+						? 'animate-spin border-2 border-gray-400 border-t-transparent'
+						: state === 'paused'
+							? 'bg-gray-400 dark:bg-gray-500'
+							: state === 'degraded'
+								? 'bg-red-500'
+								: 'tool-runner-dot bg-green-500'}"
 				></span>
-			{:else if state === 'paused'}
-				<span class="inline-block size-2.5 shrink-0 rounded-full bg-gray-400 dark:bg-gray-500"
-				></span>
-			{:else if state === 'degraded'}
-				<span class="inline-block size-2.5 shrink-0 rounded-full bg-red-500"></span>
-			{:else}
-				<span class="tool-runner-dot inline-block size-2.5 shrink-0 rounded-full bg-green-500"
-				></span>
-			{/if}
-			<div class="flex flex-col leading-tight min-w-0 text-left">
-				<span
-					class="text-xs font-medium whitespace-nowrap {state === 'degraded'
-						? 'text-red-600 dark:text-red-400'
-						: 'text-gray-700 dark:text-gray-200'}">{statusLabel}</span
-				>
-				{#if detailLine}
-					<span class="text-xs text-muted whitespace-nowrap"
-						>{detailLine}</span
-					>
-				{/if}
-			</div>
-		</button>
+				<span class="flex w-5 flex-col gap-1" aria-hidden="true">
+					{#each [cpuPct, memPct] as pct, i}
+						<span class="h-1 overflow-hidden rounded-full bg-tint-strong">
+							<span
+								class="block h-full rounded-full {i === 1 && inSwap ? 'bg-red-500' : 'bg-body'}"
+								style="width: {state === 'ready' ? pct : 0}%"
+							></span>
+						</span>
+					{/each}
+				</span>
+			</button>
+		</Tooltip>
 		{#if open}
 			<div
-				class="absolute right-0 top-full mt-1 z-40 w-72 rounded-lg border border-line-strong bg-page p-2.5 text-xs shadow-lg"
+				class="menu-panel absolute right-0 top-full mt-1 w-72 p-3 text-xs"
 			>
+				<div
+					class="mb-2 font-medium {state === 'degraded'
+						? 'text-red-600 dark:text-red-400'
+						: 'text-strong'}"
+				>
+					{statusLabel}
+				</div>
 				{#if state === 'ready'}
 					<div class="mb-1 text-muted">
 						{$i18n.t('CPU')} ({fmtCpu(latest?.cpu ?? 0)}{cpuLimit ? ` / ${fmtCpu(cpuLimit)}` : ''}
 						{$i18n.t('cores')})
 					</div>
-					<div class="h-2 w-full rounded bg-gray-200 dark:bg-gray-700">
-						<div class="h-2 rounded bg-blue-500" style="width: {cpuPct}%"></div>
+					<div class="h-2 w-full rounded bg-tint-strong">
+						<div class="h-2 rounded bg-body" style="width: {cpuPct}%"></div>
 					</div>
 					<div class="mt-2 mb-1 text-muted">
 						{$i18n.t('Memory')} ({fmtMemGib(latest?.memory ?? 0)}{memLimitBytes
 							? ` / ${fmtMemGib(memLimitBytes)}`
 							: ''} GB)
 					</div>
-					<div class="h-2 w-full rounded bg-gray-200 dark:bg-gray-700">
+					<div class="h-2 w-full rounded bg-tint-strong">
 						<div
-							class="h-2 rounded {inSwap ? 'bg-red-500' : 'bg-blue-500'}"
+							class="h-2 rounded {inSwap ? 'bg-red-500' : 'bg-body'}"
 							style="width: {memPct}%"
 						></div>
 					</div>
@@ -287,7 +289,7 @@
 					<div class="flex gap-0.5 h-8 items-end">
 						{#each samples as s}
 							<div
-								class="flex-1 min-w-px {s.swap ? 'bg-red-500' : 'bg-blue-400'}"
+								class="flex-1 min-w-px {s.swap ? 'bg-red-500' : 'bg-body'}"
 								style="height: {memLimitBytes ? Math.max(8, (s.memory / memLimitBytes) * 100) : 8}%"
 								title="{fmtMemGib(s.memory)} GB{s.swap ? ` · ${$i18n.t('swap')}` : ''}"
 							></div>
@@ -302,7 +304,7 @@
 				{#if sizes.length > 1}
 					<div
 						class="{state === 'ready'
-							? 'mt-3 pt-2.5 border-t border-line'
+							? 'mt-3 pt-2.5 border-t border-line-strong'
 							: ''} mb-1.5 text-muted"
 					>
 						{$i18n.t('Runner size')}
@@ -315,15 +317,18 @@
 								aria-checked={option.type === size?.type}
 								class="flex flex-col items-start rounded-xl px-2 py-1.5 text-left border {option.type ===
 								size?.type
-									? 'border-blue-500 bg-blue-50 dark:bg-blue-950/40'
-									: 'border-line hover:bg-gray-50 dark:hover:bg-gray-850'} disabled:opacity-60"
+									? 'border-line-strong bg-tint-strong'
+									: 'border-line-strong hover:bg-tint'} disabled:opacity-60"
 								disabled={!!switching}
 								on:click={() => pickSize(option)}
 							>
 								<span class="flex w-full items-center justify-between gap-2">
-									<span class="font-medium text-strong"
-										>{option.display_name}{switching === option.type ? '…' : ''}</span
-									>
+									<span class="flex items-center gap-1 font-medium text-strong">
+										{option.display_name}{switching === option.type ? '…' : ''}
+										{#if option.type === size?.type}
+											<Check className="size-3.5 shrink-0" strokeWidth="2.5" />
+										{/if}
+									</span>
 									<span class="text-muted tabular-nums">{sizeLimits(option)}</span>
 								</span>
 								{#if option.description}
@@ -335,8 +340,6 @@
 					<div class="mt-1.5 text-xs text-muted">
 						{$i18n.t('A larger size goes back to the default after its runner has been idle.')}
 					</div>
-				{:else if state !== 'ready'}
-					<div class="text-muted">{statusLabel}</div>
 				{/if}
 			</div>
 		{/if}

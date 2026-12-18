@@ -170,7 +170,7 @@
 					>
 						{#each sortOptions as option (option.value)}
 							<DropdownMenu.Item
-								class="flex gap-2 items-center justify-between px-3 py-1.5 text-sm cursor-pointer hover:bg-tint rounded-xl"
+								class="menu-item justify-between"
 								on:click={() => {
 									sortBy = option.value;
 									saveSetting('scheduledTaskSort', sortBy);
@@ -187,19 +187,17 @@
 			</Dropdown>
 		</div>
 
-		<div
-			class="ml-3 pl-1 mt-px flex flex-col max-h-48 overflow-y-auto border-s border-line"
-		>
+		<div class="flex flex-col max-h-48 overflow-y-auto">
 			{#each pinned as task (task.id)}
 				{@const dot = taskDot(task, now)}
 				{@const current = task.last_run?.chat_id && task.last_run.chat_id === $chatId}
 				<div
-					class="group flex items-center gap-1 rounded-lg pl-0.5 pr-2 py-1.5 text-sm {current
-						? 'bg-gray-100 dark:bg-gray-900'
-						: 'hover:bg-gray-100 dark:hover:bg-gray-900'}"
+					class="group flex items-center gap-1.5 rounded-xl px-2 py-1.5 text-sm {current
+						? 'bg-tint-strong'
+						: 'hover:bg-tint'}"
 				>
 					<button
-						class="shrink-0 p-0.5 rounded text-muted hover:text-gray-900 dark:hover:text-white"
+						class="shrink-0 rounded text-muted hover:text-strong"
 						aria-label={runs[task.id] ? $i18n.t('Hide recent runs') : $i18n.t('Show recent runs')}
 						aria-expanded={!!runs[task.id]}
 						on:click={() => toggleRuns(task.id)}
@@ -245,7 +243,7 @@
 				</div>
 				{#if runs[task.id]}
 					<!-- About three rows tall, so other tasks stay in view; the rest scroll. -->
-					<div class="ml-3 pl-1 border-s border-line max-h-[6.5rem] overflow-y-auto">
+					<div class="nest max-h-[6.5rem] overflow-y-auto">
 						{#each runs[task.id] as run (run.id)}
 							<ChatItem
 								id={run.chat_id}
@@ -259,7 +257,7 @@
 								}}
 							/>
 						{:else}
-							<div class="px-3 py-1.5 text-xs text-muted">{$i18n.t('No runs yet')}</div>
+							<div class="px-2 py-1.5 text-xs text-muted">{$i18n.t('No runs yet')}</div>
 						{/each}
 					</div>
 				{/if}

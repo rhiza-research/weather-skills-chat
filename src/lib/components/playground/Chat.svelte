@@ -234,7 +234,7 @@
 
 						<div class="w-full">
 							<select
-								class="w-full bg-transparent border border-line rounded-lg py-1 px-2 -mx-0.5 text-sm outline-hidden"
+								class="field-outline -mx-0.5 py-1 px-2"
 								bind:value={selectedModelId}
 							>
 								{#each $models as model}

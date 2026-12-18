@@ -14,15 +14,3 @@ export const fmtMemGib = (bytes: number) => {
 	if (gb >= 1) return gb.toFixed(1);
 	return gb.toFixed(2);
 };
-
-/** "used / limit CPU - used / limit GB Memory", or '' while the limits are unknown. */
-export const runnerResourcesLine = (
-	latest: { cpu: number; memory: number } | undefined,
-	cpuLimit: number | null,
-	memLimitBytes: number | null
-): string => {
-	if (!cpuLimit || !memLimitBytes) return '';
-	const cpu = fmtCpu(latest?.cpu ?? 0);
-	const memory = fmtMemGib(latest?.memory ?? 0);
-	return `${cpu} / ${fmtCpu(cpuLimit)} CPU - ${memory} / ${fmtMemGib(memLimitBytes)} GB Memory`;
-};

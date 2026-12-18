@@ -695,7 +695,7 @@
 					draggable="false"
 				>
 					<div class="self-center">
-						<Home strokeWidth="2" className="size-[1.1rem]" />
+						<Home strokeWidth="2" className="size-4.5" />
 					</div>
 
 					<div class="flex self-center translate-y-[0.5px]">
@@ -726,7 +726,7 @@
 						viewBox="0 0 24 24"
 						stroke-width="2"
 						stroke="currentColor"
-						class="size-[1.1rem]"
+						class="size-4.5"
 					>
 						<path
 							stroke-linecap="round"
@@ -763,7 +763,7 @@
 						viewBox="0 0 24 24"
 						stroke-width="2"
 						stroke="currentColor"
-						class="size-[1.1rem]"
+						class="size-4.5"
 					>
 						<path
 							stroke-linecap="round"
@@ -874,9 +874,7 @@
 					<div class="absolute z-40 w-full h-full flex justify-center"></div>
 				{/if}
 
-				<div
-					class="ml-3 pl-1 mt-px flex flex-col flex-1 min-h-0 border-s border-line"
-				>
+				<div class="flex flex-col flex-1 min-h-0">
 				{#if !search && myPinned.length > 0}
 					<div class="flex flex-col space-y-1 rounded-xl">
 						<Folder
@@ -1077,9 +1075,7 @@
 						}
 					}}
 				>
-					<div
-						class="ml-3 pl-1 mt-px flex flex-col flex-1 min-h-0 border-s border-line"
-					>
+					<div class="flex flex-col flex-1 min-h-0">
 						{#if !search && sharedPinned.length > 0}
 							<div class="flex flex-col space-y-1 rounded-xl">
 								<Folder
@@ -1223,13 +1219,13 @@
 					>
 						<button
 							id="sidebar-user-menu-button"
-							class=" flex items-center rounded-xl py-2.5 px-2.5 w-full hover:bg-tint transition"
+							class="nav-row w-full"
 						>
-							<div class=" self-center mr-3">
+							<div class=" self-center">
 								<img
 									src={$user?.profile_image_url}
-									class=" max-w-[30px] object-cover rounded-full"
-									alt="User profile"
+									class="size-7 object-cover rounded-full"
+									alt=""
 								/>
 							</div>
 							<div class="self-center font-medium min-w-0 flex-1 text-left">

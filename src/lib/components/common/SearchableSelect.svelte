@@ -69,14 +69,14 @@
 	</DropdownMenu.Trigger>
 
 	<DropdownMenu.Content
-		class="z-40 min-w-64 max-w-[calc(100vw-1rem)] rounded-xl bg-panel dark:text-white shadow-lg outline-hidden"
+		class="menu-panel z-40 min-w-64 max-w-[calc(100vw-1rem)] p-0 outline-hidden"
 		transition={flyAndScale}
 		side="bottom"
 		align="start"
 		sameWidth
 		sideOffset={3}
 	>
-		<div class="flex items-center gap-2.5 px-4 mt-3 mb-1.5">
+		<div class="menu-search">
 			<Search className="size-4" strokeWidth="2.5" />
 			<input
 				bind:value={searchValue}
@@ -107,14 +107,11 @@
 			/>
 		</div>
 
-		<div class="px-2 my-2 max-h-80 overflow-y-auto" bind:this={listElement}>
+		<div class="px-3 pb-2 max-h-80 overflow-y-auto" bind:this={listElement}>
 			{#each filteredItems as item, index (item.value)}
 				<button
 					type="button"
-					class="flex w-full text-left items-center rounded-xl py-1.5 pl-3 pr-1.5 text-sm text-gray-700 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-800 {index ===
-					highlighted
-						? 'bg-gray-100 dark:bg-gray-800'
-						: ''}"
+					class="menu-item w-full text-left {index === highlighted ? 'bg-tint' : ''}"
 					data-highlighted-item={index === highlighted}
 					on:click={() => choose(item)}
 					on:mousemove={() => {
@@ -123,7 +120,7 @@
 				>
 					<span class="truncate">{item.label}</span>
 					{#if item.value === value}
-						<Check className="ml-auto size-3.5 shrink-0" />
+						<Check className="ml-auto size-4 shrink-0" strokeWidth="2.5" />
 					{/if}
 				</button>
 			{:else}

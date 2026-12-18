@@ -144,7 +144,7 @@
 	{#if focused && (filteredOptions.length > 0 || filteredTags.length > 0)}
 		<!-- svelte-ignore a11y-no-static-element-interactions -->
 		<div
-			class="absolute top-0 mt-8 left-0 right-1 border border-line bg-gray-50 dark:bg-gray-950 rounded-lg z-10 shadow-lg"
+			class="menu-panel absolute top-full left-0 mt-1"
 			in:fade={{ duration: 50 }}
 			on:mouseenter={() => {
 				selectedIdx = null;
@@ -153,16 +153,16 @@
 				selectedIdx = 0;
 			}}
 		>
-			<div class="px-2 py-2 text-xs group">
+			<div>
 				{#if filteredTags.length > 0}
-					<div class="px-1 font-medium text-body mb-1">{$i18n.t('Tags')}</div>
+					<div class="px-3 pb-1 text-xs font-medium text-muted">{$i18n.t('Tags')}</div>
 
 					<div class="max-h-60 overflow-auto">
 						{#each filteredTags as tag, tagIdx}
 							<button
-								class=" px-1.5 py-0.5 flex gap-1 hover:bg-gray-100 dark:hover:bg-gray-900 w-full rounded-xl {selectedIdx ===
+								class="menu-item w-full {selectedIdx ===
 								tagIdx
-									? 'bg-gray-100 dark:bg-gray-900'
+									? 'bg-tint'
 									: ''}"
 								id="search-tag-{tagIdx}"
 								on:click|stopPropagation={async () => {
@@ -180,23 +180,25 @@
 									{tag.name}
 								</div>
 
-								<div class="text-muted line-clamp-1">
-									{tag.id}
-								</div>
+								{#if tag.id !== tag.name}
+									<div class="text-muted line-clamp-1">
+										{tag.id}
+									</div>
+								{/if}
 							</button>
 						{/each}
 					</div>
 				{:else if filteredOptions.length > 0}
-					<div class="px-1 font-medium text-body mb-1">
+					<div class="px-3 pb-1 text-xs font-medium text-muted">
 						{$i18n.t('Search options')}
 					</div>
 
 					<div class=" max-h-60 overflow-auto">
 						{#each filteredOptions as option, optionIdx}
 							<button
-								class=" px-1.5 py-0.5 flex gap-1 hover:bg-gray-100 dark:hover:bg-gray-900 w-full rounded-xl {selectedIdx ===
+								class="menu-item w-full {selectedIdx ===
 								optionIdx
-									? 'bg-gray-100 dark:bg-gray-900'
+									? 'bg-tint'
 									: ''}"
 								id="search-option-{optionIdx}"
 								on:click|stopPropagation={async () => {
