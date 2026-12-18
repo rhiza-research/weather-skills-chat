@@ -139,6 +139,6 @@ describe("feedback link in a model reply", () => {
     );
     expect(html).toContain("<button");
     expect(html).not.toContain("href=");
-    expect(html).toContain("feedback form");
+    expect(html.replace(/<[^>]+>/g, "")).toContain("feedback form");
   });
 });

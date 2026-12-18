@@ -22,6 +22,23 @@
 	export let status = null;
 
 	export let onAddMessages = () => {};
+	export let streaming = false;
+
+	// While a reply streams, hold its height and let CSS ease it to each new size, so the chat
+	// following the reply scrolls smoothly instead of a line at a time.
+	const growSmoothly = (node, on) => {
+		const observer = new ResizeObserver(() => {
+			if (on) node.style.height = `${node.firstElementChild.offsetHeight}px`;
+		});
+		observer.observe(node.firstElementChild);
+		return {
+			update(value) {
+				on = value;
+				if (!on) node.style.height = '';
+			},
+			destroy: () => observer.disconnect()
+		};
+	};
 
 	let contentContainerElement;
 
@@ -117,49 +134,51 @@
 	});
 </script>
 
-<div bind:this={contentContainerElement}>
-	<Markdown
-		{id}
-		{content}
-		{model}
-		{save}
-		{status}
-		sourceIds={(sources ?? []).reduce((acc, s) => {
-			let ids = [];
-			s.document.forEach((document, index) => {
-				if (model?.info?.meta?.capabilities?.citations == false) {
-					ids.push('N/A');
+<div class:reply-streaming={streaming} use:growSmoothly={streaming}>
+	<div bind:this={contentContainerElement}>
+		<Markdown
+			{id}
+			{content}
+			{model}
+			{save}
+			{status}
+			sourceIds={(sources ?? []).reduce((acc, s) => {
+				let ids = [];
+				s.document.forEach((document, index) => {
+					if (model?.info?.meta?.capabilities?.citations == false) {
+						ids.push('N/A');
+						return ids;
+					}
+
+					const metadata = s.metadata?.[index];
+					const id = metadata?.source ?? 'N/A';
+
+					if (metadata?.name) {
+						ids.push(metadata.name);
+						return ids;
+					}
+
+					if (id.startsWith('http://') || id.startsWith('https://')) {
+						ids.push(id);
+					} else {
+						ids.push(s?.source?.name ?? id);
+					}
+
 					return ids;
-				}
+				});
 
-				const metadata = s.metadata?.[index];
-				const id = metadata?.source ?? 'N/A';
+				acc = [...acc, ...ids];
 
-				if (metadata?.name) {
-					ids.push(metadata.name);
-					return ids;
-				}
-
-				if (id.startsWith('http://') || id.startsWith('https://')) {
-					ids.push(id);
-				} else {
-					ids.push(s?.source?.name ?? id);
-				}
-
-				return ids;
-			});
-
-			acc = [...acc, ...ids];
-
-			// remove duplicates
-			return acc.filter((item, index) => acc.indexOf(item) === index);
-		}, [])}
-		{onSourceClick}
-		{onTaskClick}
-		on:update={(e) => {
-			dispatch('update', e.detail);
-		}}
-	/>
+				// remove duplicates
+				return acc.filter((item, index) => acc.indexOf(item) === index);
+			}, [])}
+			{onSourceClick}
+			{onTaskClick}
+			on:update={(e) => {
+				dispatch('update', e.detail);
+			}}
+		/>
+	</div>
 </div>
 
 {#if floatingButtons && model}

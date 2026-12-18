@@ -727,6 +727,7 @@
 										sources={message.sources}
 										status={latestStatus}
 										floatingButtons={message?.done && !readOnly}
+										streaming={!message.done}
 										save={!readOnly}
 										{model}
 										onTaskClick={async (e) => {

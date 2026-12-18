@@ -186,6 +186,7 @@
 			<KatexRenderer content={token.text} displayMode={false} />
 		{/if}
 	{:else if token.type === 'text'}
-		{token.raw}
+		<!-- One span per word, so a streaming reply can fade in each new one. -->
+		{#each token.raw.split(/(?<=\s)/) as word}<span class="word">{word}</span>{/each}
 	{/if}
 {/each}
