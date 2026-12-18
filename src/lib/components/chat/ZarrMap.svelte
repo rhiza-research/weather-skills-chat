@@ -174,8 +174,8 @@
 			variables = Object.keys(arrays).filter(isMap);
 			if (!variables.length) throw new Error($i18n.t('No map variable in this store'));
 			variable = variables[0];
-			// TODO(zarr-map): self-host a basemap before this ships; MapLibre's demo tiles are for local demos.
-			map = new maplibre.Map({ container, style: 'https://demotiles.maplibre.org/style.json', attributionControl: { compact: true } });
+			// TODO(zarr-map): self-host a basemap before this ships; CARTO's hosted Positron style needs a license for commercial use.
+			map = new maplibre.Map({ container, style: 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json', attributionControl: { compact: true } });
 			map.on('mousemove', showHover);
 			loaded = new Promise((r) => map.once('style.load', r));
 			const [lat, lon] = await Promise.all([dimOf(/^(lat|latitude|y)$/), dimOf(/^(lon|longitude|x)$/)].map((n) => util.coordinates(arrays, n)));
