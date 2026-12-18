@@ -93,18 +93,6 @@ class LoopWatchdogTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn((2, "MainThread"), [(a[1], a[4]) for a in passes])
         self.assertNotIn(dog._on_gc, gc.callbacks)
 
-    async def test_census_logs_tracked_objects_by_type(self):
-        dog = self.watchdog()
-        with patch("open_webui.utils.loop_watchdog.CENSUS_INTERVAL_S", 0.05):
-            with self.assertLogs(LOGGER, level="INFO") as logs:
-                dog.start()
-                await asyncio.sleep(0.2)
-                await dog.stop()
-        census = [r for r in logs.records if " heap tracked=" in r.getMessage()]
-        self.assertTrue(census)
-        self.assertGreater(census[0].args[1], 1000)
-        self.assertIn("builtins.dict=", census[0].getMessage())
-
     async def test_stop_ends_the_thread_and_task(self):
         dog = self.watchdog()
         dog.start()

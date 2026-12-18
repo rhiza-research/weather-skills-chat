@@ -14,9 +14,8 @@ Per wake-up the loop does a clock read and a few comparisons, and the thread
 does the same; it logs only on a stall and once per summary interval.
 
 A full GC pass holds the GIL, so it stalls the loop from any thread. Passes
-slower than GC_LOG_S are logged with their thread, and once per
-CENSUS_INTERVAL_S the thread logs how many objects the collector tracks and,
-from a sample, which types they are.
+slower than GC_LOG_S are logged with their thread. Tracked objects are not
+counted: the count walks the heap holding the GIL, which is itself a stall.
 """
 
 import asyncio
@@ -37,10 +36,6 @@ SUMMARY_INTERVAL_S = 60.0
 # Lateness below this is timer jitter, not a stall.
 STALL_FLOOR_S = 0.002
 GC_LOG_S = 0.1
-CENSUS_INTERVAL_S = 3600.0
-# Type every Nth tracked object: a full count would hold the GIL several times longer.
-CENSUS_SAMPLE = 100
-CENSUS_TOP = 25
 
 
 class LoopWatchdog:
@@ -133,33 +128,9 @@ class LoopWatchdog:
                 )
             )
 
-    def _census(self) -> None:
-        started = time.perf_counter()
-        # Frozen objects are not in it: the GC skips them too.
-        tracked = gc.get_objects()
-        sample = collections.Counter(type(o) for o in tracked[::CENSUS_SAMPLE])
-        total = len(tracked)
-        del tracked
-        top = ", ".join(
-            f"{t.__module__}.{t.__qualname__}={n * CENSUS_SAMPLE}"
-            for t, n in sample.most_common(CENSUS_TOP)
-        )
-        log.info(
-            "%s heap tracked=%d frozen=%d census_s=%.3f top: %s",
-            PREFIX,
-            total,
-            gc.get_freeze_count(),
-            time.perf_counter() - started,
-            top,
-        )
-
     def _watch(self) -> None:
         reported = None
-        next_census = time.monotonic() + CENSUS_INTERVAL_S
         while True:
-            if time.monotonic() >= next_census:
-                self._census()
-                next_census = time.monotonic() + CENSUS_INTERVAL_S
             last = self._last_wake
             # Sleep until the loop would be stalled if it never woke again.
             wait = last + self.check_interval_s + self.stall_s - time.monotonic()
