@@ -161,7 +161,7 @@ async def update_default_user_permissions(
 
 
 @router.post("/update/role", response_model=Optional[UserModel])
-async def update_user_role(
+def update_user_role(
     request: Request, form_data: UserRoleUpdateForm, user=Depends(get_user_manager)
 ):
     if user.id == form_data.id or form_data.id == Users.get_first_user().id:
