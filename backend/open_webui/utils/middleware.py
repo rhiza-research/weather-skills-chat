@@ -257,6 +257,7 @@ REFUSAL_ERROR_MARKERS = (
     "safety filter",
     "moderation",
 )
+# The chat shows a translated copy of this text (ResponseMessage.svelte): change both.
 REPLY_REFUSED_MESSAGE = (
     "This request hit the model's content safety filter and was refused. "
     "The filter can keep refusing as the chat goes on, and it refuses long "

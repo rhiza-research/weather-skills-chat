@@ -887,7 +887,14 @@
 								{/if}
 
 								{#if message?.error}
-									<Error content={message?.error?.content ?? message.content} />
+									<!-- A refusal is shown in the user's language; the text matches REPLY_REFUSED_MESSAGE in middleware.py. -->
+									<Error
+										content={message?.error?.refused
+											? $i18n.t(
+													"This request hit the model's content safety filter and was refused. The filter can keep refusing as the chat goes on, and it refuses long chats more often. This can sometimes be resolved by compacting a chat, or you can start a new chat."
+												)
+											: (message?.error?.content ?? message.content)}
+									/>
 									{#if !readOnly && isLastMessage && message.done}
 										<!-- The safety filter refuses long chats more often: compact up to the reply before, then ask again. -->
 										{@const before = history.messages[history.messages[message.parentId]?.parentId]}

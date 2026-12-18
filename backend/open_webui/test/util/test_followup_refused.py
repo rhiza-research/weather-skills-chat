@@ -2,6 +2,7 @@
 
 import json
 import unittest
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -181,6 +182,14 @@ class ReplyErrorTest(unittest.TestCase):
             {"content": mw.REPLY_REFUSED_MESSAGE, "refused": True},
         )
         self.assertEqual(mw.reply_error("boom"), {"content": "boom"})
+
+    def test_chat_has_the_refusal_text_to_translate(self):
+        # The chat shows a translated copy keyed by this exact text.
+        locale = (
+            Path(__file__).resolve().parents[4]
+            / "src/lib/i18n/locales/en-US/translation.json"
+        )
+        self.assertIn(mw.REPLY_REFUSED_MESSAGE, json.loads(locale.read_text()))
 
 
 class IsSafetyRefusalTest(unittest.TestCase):

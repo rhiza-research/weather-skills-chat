@@ -4505,6 +4505,11 @@
 			"ai_generated": true,
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-12-14T00:00:00Z"
+		},
+		"This request hit the model's content safety filter and was refused. The filter can keep refusing as the chat goes on, and it refuses long chats more often. This can sometimes be resolved by compacting a chat, or you can start a new chat.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
 		}
 	}
 }
