@@ -36,7 +36,7 @@ The app also compacts on its own, at most once per reply:
 - **After a reply** that leaves the context more than 90% full, it compacts the chat up to that reply. Sending is paused as above.
 - **During a reply**, when the model's next call would come near the end of its window, for example after a skill returns a large result, it compacts the chat up to the previous reply and carries on. The line appears above the user's message.
 
-When a call still does not fit, the model is sent the reply's oldest tool results as a short note saying they were removed, starting with the oldest, until it fits. The chat keeps the full results, and the user still sees them. The app estimates a call's size before sending it, so if the provider still refuses a call as too long, the app removes tool results the same way and sends the call once more.
+When a call still does not fit, the model is sent the reply's oldest tool results as a short note saying they were removed, starting with the oldest, until it fits. The chat keeps the full results, and the user still sees them. The app estimates a call's size before sending it, so if the provider still refuses a call that is near the end of the window, the app takes it as too long, removes more tool results the same way, and sends the call once more.
 
 ## Branches
 

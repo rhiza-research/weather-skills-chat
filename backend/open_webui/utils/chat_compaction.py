@@ -12,7 +12,6 @@ model call would not fit, and after the reply when the context is over 90%.
 import asyncio
 import json
 import logging
-import re
 import time
 from typing import NamedTuple, Optional
 
@@ -39,8 +38,6 @@ CHARS_PER_TOKEN = 4
 # A call is fitted to this share of the window: tool output such as paths and
 # numbers has fewer characters per token than CHARS_PER_TOKEN assumes.
 FIT_RATIO = 0.98
-# Anthropic's refusal of an over-long call, with the call's real token count.
-PROMPT_TOO_LONG_RE = re.compile(r"prompt is too long: (\d+) tokens")
 SUMMARY_MAX_TOKENS = 16000
 
 SUMMARY_INSTRUCTIONS = """Summarize the conversation above. The assistant will continue it with only your summary, so keep what it needs to carry on, and nothing it can get back by reading files or running tools again.
@@ -491,6 +488,9 @@ class ContextBudget:
         self.reply_id = reply_id
         self.parent = parent or {}  # the saved reply this turn follows
         self.compacted = False
+        self.fit_ratio = FIT_RATIO
+        self.window: Optional[int] = None
+        self.estimate = 0  # the last call's estimated prompt tokens
         self.usage: dict = {}  # the last call's usage, with its context use
         self.sent_chars: Optional[int] = None  # characters that call was sent
         # Characters of the last call, and of its system messages and tools.
@@ -543,6 +543,7 @@ class ContextBudget:
             base, call = await self._fit(request, user, model or {}, metadata, base, call)
         except Exception:
             log.warning("Fitting a model call failed", exc_info=True)
+        self.estimate = self._estimate(call)
         self.sent_chars = _chars(call)
         tools_chars = len(json.dumps(tools)) if tools else 0
         self.call_chars = self.sent_chars + tools_chars
@@ -553,7 +554,8 @@ class ContextBudget:
         from open_webui.routers.openai import context_window_for
 
         window = await context_window_for(request, user, model["id"]) if model.get("id") else None
-        limit = int(window * FIT_RATIO) if window else None
+        self.window = window
+        limit = int(window * self.fit_ratio) if window else None
         if not limit or self._estimate(call) <= limit:
             return base, call
         parent_compaction = self.parent.get("compaction") or {}
@@ -582,12 +584,15 @@ class ContextBudget:
         return base, drop_old_tool_results(call, excess)
 
     def overflowed(self, error) -> bool:
-        """Whether a model call was refused as too long. If so, its real token
-        count replaces the estimate, so fit() again makes the call fit."""
-        match = PROMPT_TOO_LONG_RE.search(getattr(error, "provider_error", "") or "")
-        if not match:
+        """Whether a refused model call was probably too long: a bad request
+        while over END_OF_TURN_RATIO of the window. Providers word this refusal
+        differently, so its text is not read. If so, the rest of the turn fits
+        calls to END_OF_TURN_RATIO, so fit() again makes the call smaller."""
+        if getattr(error, "status_code", None) not in (400, 413) or not self.window:
             return False
-        self.usage = {**self.usage, "prompt_tokens": int(match.group(1))}
+        if self.estimate <= END_OF_TURN_RATIO * self.window:
+            return False
+        self.fit_ratio = END_OF_TURN_RATIO
         return True
 
     def _due(self) -> bool:

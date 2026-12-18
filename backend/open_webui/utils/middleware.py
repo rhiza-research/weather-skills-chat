@@ -3153,8 +3153,8 @@ async def process_chat_response(
                             ],
                             content_blocks,
                         )
-                        # A call the provider refuses as too long is fitted to
-                        # its real size and sent once more.
+                        # A near-full call the provider refuses is probably too
+                        # long: it is fitted tighter and sent once more.
                         for attempt in range(2):
                             form_data["messages"], followup_messages = await context_budget.fit(
                                 request,
