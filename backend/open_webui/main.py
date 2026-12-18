@@ -398,6 +398,7 @@ from open_webui.utils.chat import (
 from open_webui.utils.middleware import (
     WaitingResponseHeartbeat,
     model_call_error_message,
+    reply_error,
     process_chat_payload,
     process_chat_response,
     emit_chat_title_if_needed,
@@ -1609,7 +1610,7 @@ async def chat_completion(
                                 "title": await asyncio.to_thread(
                                     Chats.get_chat_title_by_id, job_metadata.get("chat_id")
                                 ),
-                                "error": {"content": error_content},
+                                "error": reply_error(error_content),
                             },
                         }
                     )
@@ -1621,7 +1622,7 @@ async def chat_completion(
                 await save_final_reply(
                     job_metadata["chat_id"],
                     job_metadata["message_id"],
-                    {"done": True, "error": {"content": error_content}},
+                    {"done": True, "error": reply_error(error_content)},
                 )
             if LANGFUSE_ENABLED:
                 end_chat_trace(error=e)

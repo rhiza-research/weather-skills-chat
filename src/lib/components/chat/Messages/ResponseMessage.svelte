@@ -887,9 +887,30 @@
 								{/if}
 
 								{#if message?.error}
-									<Error content={message?.error?.content ?? message.content} />
+									<!-- A refusal is shown in the user's language; the text matches REPLY_REFUSED_MESSAGE in middleware.py. -->
+									<Error
+										content={message?.error?.refused
+											? $i18n.t(
+													"This request hit the model's content safety filter and was refused. The filter can keep refusing as the chat goes on, and it refuses long chats more often. This can sometimes be resolved by compacting a chat, or you can start a new chat."
+												)
+											: (message?.error?.content ?? message.content)}
+									/>
 									{#if !readOnly && isLastMessage && message.done}
-										<div class="mt-2">
+										<!-- The safety filter refuses long chats more often: compact up to the reply before, then ask again. -->
+										{@const before = history.messages[history.messages[message.parentId]?.parentId]}
+										<div class="mt-2 flex gap-2">
+											{#if message.error?.refused && compactAndRetry && before?.role === 'assistant' && !before.compaction}
+												<button
+													type="button"
+													class="text-sm px-3 py-1.5 rounded-xl border border-transparent bg-inverse text-on-inverse hover:bg-gray-900 dark:hover:bg-gray-100 transition"
+													on:click={() => {
+														showRateComment = false;
+														compactAndRetry(message);
+													}}
+												>
+													{$i18n.t('Compact and retry')}
+												</button>
+											{/if}
 											<button
 												type="button"
 												class="text-sm px-3 py-1.5 rounded-xl border border-line-strong hover:bg-tint transition"
