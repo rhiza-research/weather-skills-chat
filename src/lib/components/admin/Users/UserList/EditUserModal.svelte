@@ -7,6 +7,7 @@
 	import { updateUserById } from '$lib/apis/users';
 	import { MIN_PASSWORD_LENGTH } from '$lib/constants';
 	import { updateOrganizationById } from '$lib/apis/organizations';
+	import { ORG_FLAGS } from '$lib/utils/catalog';
 
 	import Modal from '$lib/components/common/Modal.svelte';
 	import localizedFormat from 'dayjs/plugin/localizedFormat';
@@ -28,11 +29,13 @@
 	};
 	let unlimited = false;
 	let limitUsd = 300;
+	let flags: Record<string, boolean> = {};
 	let initialized = false;
 
 	$: if (show && selectedUser && !initialized) {
 		_user = { ...selectedUser, password: '' };
 		if (selectedOrg) {
+			flags = Object.fromEntries(ORG_FLAGS.map(([key]) => [key, !!selectedOrg[key]]));
 			if (selectedOrg.monthly_limit_usd == null) {
 				unlimited = true;
 				limitUsd = 300;
@@ -68,7 +71,8 @@
 			}
 			try {
 				await updateOrganizationById(localStorage.token, selectedOrg.id, {
-					monthly_limit_usd: monthlyLimit
+					monthly_limit_usd: monthlyLimit,
+					...flags
 				});
 			} catch (error) {
 				toast.error(`${error}`);
@@ -191,6 +195,14 @@
 										/>
 									</div>
 								{/if}
+							</div>
+							<div class="flex flex-col gap-1.5 pt-2">
+								{#each ORG_FLAGS as [key, label]}
+									<label class="flex items-center gap-2 text-sm">
+										<input type="checkbox" bind:checked={flags[key]} />
+										{$i18n.t(label)}
+									</label>
+								{/each}
 							</div>
 						{/if}
 					</div>
