@@ -21,6 +21,8 @@ When it finishes, the line changes to **Chat compacted**. Clicking that line sho
 
 The summary keeps what the model needs to carry on: what the user wants and has decided, choices later work must reuse to stay consistent (such as areas of interest and periods), where the work stands and what comes next, the files that matter with a few words on what each holds, and problems that will affect further work. It leaves out what the model can get back by reading files or running skills again: results, commands and their arguments, and how files were made.
 
+When a provider's content safety filter refused the latest reply (see [[Model Fallback]]), **Compact and retry** appears under the error, unless the chat is already compacted at the reply before it. It compacts the chat up to the previous reply and sends the request again, so the work the refused reply had done is redone from the summary. The summary is written by the same model, so its filter can refuse that call too; compaction then fails as below.
+
 If compaction fails, or does not finish in time, the line goes away, an error is shown, and sending works again. The chat is unchanged. If someone else adds a message to the chat while it runs, that message wins and the compaction is dropped.
 
 ## Slow replies

@@ -154,7 +154,7 @@ class FollowupRefusedTest(unittest.IsolatedAsyncioTestCase):
             for e in self.events
             if e.get("type") == "chat:completion" and e["data"].get("done")
         ][-1]
-        expected = {"content": mw.REPLY_REFUSED_MESSAGE}
+        expected = {"content": mw.REPLY_REFUSED_MESSAGE, "refused": True}
         self.assertEqual(final["error"], expected)
         self.assertIn('done="true"', final["content"])
         self.assertEqual(self.save_final_reply.await_args.args[2]["error"], expected)
@@ -172,6 +172,15 @@ class ModelCallErrorMessageTest(unittest.TestCase):
         e = HTTPException(400, detail="The model provider rejected the request.")
         e.provider_error = '{"code": "content_filter", "message": "Filtered"}'
         self.assertEqual(mw.model_call_error_message(e), mw.REPLY_REFUSED_MESSAGE)
+
+
+class ReplyErrorTest(unittest.TestCase):
+    def test_only_a_refusal_is_marked(self):
+        self.assertEqual(
+            mw.reply_error(mw.REPLY_REFUSED_MESSAGE),
+            {"content": mw.REPLY_REFUSED_MESSAGE, "refused": True},
+        )
+        self.assertEqual(mw.reply_error("boom"), {"content": "boom"})
 
 
 class IsSafetyRefusalTest(unittest.TestCase):

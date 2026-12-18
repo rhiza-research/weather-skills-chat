@@ -259,9 +259,18 @@ REFUSAL_ERROR_MARKERS = (
 )
 REPLY_REFUSED_MESSAGE = (
     "This request hit the model's content safety filter and was refused. "
-    "The filter can keep refusing as the chat goes on, so you may want to "
-    "start a new chat to continue."
+    "The filter can keep refusing as the chat goes on, and it refuses long "
+    "chats more often. Compacting the chat shortens what the model reads, "
+    "or you can start a new chat."
 )
+
+
+def reply_error(content) -> dict:
+    """A reply's error; a safety refusal is marked so the chat can offer to compact."""
+    error = {"content": content}
+    if content == REPLY_REFUSED_MESSAGE:
+        error["refused"] = True
+    return error
 
 
 def is_safety_refusal_text(text) -> bool:
@@ -1912,7 +1921,7 @@ async def process_chat_response(
                     metadata["chat_id"],
                     metadata["message_id"],
                     {
-                        "error": {"content": error},
+                        "error": reply_error(error),
                     },
                 )
 
@@ -2597,7 +2606,7 @@ async def process_chat_response(
                                             error = data.get("error", {})
                                             if error and is_safety_refusal(data):
                                                 provider_refused = True
-                                                error = {"content": REPLY_REFUSED_MESSAGE}
+                                                error = reply_error(REPLY_REFUSED_MESSAGE)
                                             if error:
                                                 await heartbeat.mark_activity()
                                                 if emit_pending:
@@ -3506,7 +3515,7 @@ async def process_chat_response(
                     followup_error = REPLY_REFUSED_MESSAGE
                 reply = {"content": final_content, "done": True}
                 if followup_error:
-                    reply["error"] = {"content": followup_error}
+                    reply["error"] = reply_error(followup_error)
                 turn.finish_reply(metadata["message_id"], final_content)
 
                 saved, revision = True, None
@@ -3527,7 +3536,7 @@ async def process_chat_response(
                     ),
                 }
                 if followup_error:
-                    data["error"] = {"content": followup_error}
+                    data["error"] = reply_error(followup_error)
                 elif not saved:
                     data["error"] = {"content": REPLY_SAVE_FAILED_MESSAGE}
 
