@@ -554,6 +554,26 @@ def _resync_skill_packs(app_ref: FastAPI) -> None:
         log.exception("Skill pack tool resync on startup failed")
 
 
+def _preload_document_loaders() -> None:
+    """Load what parsing an office file first loads, so it is frozen too.
+
+    read_artifact and file uploads parse xlsx, pptx, epub, rst and xml with
+    unstructured. Its first use imports about 150k objects and fills
+    langdetect's language profiles (about 90k lists). Loaded after the freeze,
+    every full GC pass would rescan them.
+    """
+    import openpyxl  # noqa: F401
+    import unstructured.partition.epub  # noqa: F401
+    import unstructured.partition.pptx  # noqa: F401
+    import unstructured.partition.rst  # noqa: F401
+    import unstructured.partition.xlsx  # noqa: F401
+    import unstructured.partition.xml  # noqa: F401
+    import xlrd  # noqa: F401
+    from unstructured.partition.common.lang import detect_languages
+
+    detect_languages("Rainfall was above normal this month across the region.")
+
+
 async def _freeze_after(loads) -> None:
     """Freeze what startup built, so full GC passes stop rescanning it.
 
@@ -604,6 +624,7 @@ async def lifespan(app: FastAPI):
             [
                 asyncio.to_thread(ensure_retrieval_models, app),
                 asyncio.to_thread(_resync_skill_packs, app),
+                asyncio.to_thread(_preload_document_loaders),
             ]
         )
     )

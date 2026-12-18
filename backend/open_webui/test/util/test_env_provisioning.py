@@ -444,6 +444,7 @@ class LifespanProvisioningTest(unittest.TestCase):
             patch("main.periodic_usage_pool_cleanup", side_effect=no_cleanup),
             patch("main.ensure_retrieval_models"),
             patch("main._resync_skill_packs"),
+            patch("main._preload_document_loaders"),
             patch("open_webui.utils.chat_realtime.set_main_loop"),
             patch("open_webui.utils.automation_scheduler.start_scheduler"),
             patch("open_webui.utils.automation_scheduler.shutdown_scheduler"),
