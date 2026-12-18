@@ -61,6 +61,20 @@ describe('serverText', () => {
 		);
 	});
 
+	it('fills in a template whose translation is empty, as in en-US', async () => {
+		const i18n = i18next.createInstance();
+		await i18n.init({
+			lng: 'en-US',
+			returnEmptyString: false,
+			resources: { 'en-US': { translation: { 'Still waiting for model… ({{elapsed}}s)': '' } } }
+		});
+		expect(serverText(i18n, 'Still waiting for model… ({{elapsed}}s)', { elapsed: 7 })).toBe(
+			'Still waiting for model… (7s)'
+		);
+		// Text with separators that is not a key still shows as sent.
+		expect(serverText(i18n, 'Running tool: fetch.py', { done: false })).toBe('Running tool: fetch.py');
+	});
+
 	it('leaves any other text as the server sent it', async () => {
 		const i18n = i18next.createInstance();
 		await i18n.init({ lng: 'fr-FR', resources: {} });
