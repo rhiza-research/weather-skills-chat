@@ -3153,44 +3153,52 @@ async def process_chat_response(
                             ],
                             content_blocks,
                         )
-                        form_data["messages"], followup_messages = await context_budget.fit(
-                            request,
-                            user,
-                            model,
-                            metadata,
-                            form_data["messages"],
-                            followup_messages,
-                            form_data.get("tools"),
-                        )
+                        # A call the provider refuses as too long is fitted to
+                        # its real size and sent once more.
+                        for attempt in range(2):
+                            form_data["messages"], followup_messages = await context_budget.fit(
+                                request,
+                                user,
+                                model,
+                                metadata,
+                                form_data["messages"],
+                                followup_messages,
+                                form_data.get("tools"),
+                            )
 
-                        await waiting_heartbeat.start()
-                        log_timing(
-                            "waiting_response_heartbeat_start",
-                            0.0,
-                            chat_id=metadata.get("chat_id"),
-                            message_id=metadata.get("message_id"),
-                            followup="tools",
-                        )
-                        res = await generate_chat_completion(
-                            request,
-                            {
-                                "model": model_id,
-                                "stream": True,
-                                "tools": form_data["tools"],
-                                "messages": followup_messages,
-                                "metadata": {
-                                    "chat_id": metadata.get("chat_id"),
-                                    "message_id": metadata.get("message_id"),
-                                    "session_id": metadata.get("session_id"),
-                                    "user_id": metadata.get("user_id")
-                                    or getattr(user, "id", None),
-                                    "organization_id": metadata.get("organization_id"),
-                                    "usage_source": metadata.get("usage_source")
-                                    or "chat",
-                                },
-                            },
-                            user,
-                        )
+                            await waiting_heartbeat.start()
+                            log_timing(
+                                "waiting_response_heartbeat_start",
+                                0.0,
+                                chat_id=metadata.get("chat_id"),
+                                message_id=metadata.get("message_id"),
+                                followup="tools",
+                            )
+                            try:
+                                res = await generate_chat_completion(
+                                    request,
+                                    {
+                                        "model": model_id,
+                                        "stream": True,
+                                        "tools": form_data["tools"],
+                                        "messages": followup_messages,
+                                        "metadata": {
+                                            "chat_id": metadata.get("chat_id"),
+                                            "message_id": metadata.get("message_id"),
+                                            "session_id": metadata.get("session_id"),
+                                            "user_id": metadata.get("user_id")
+                                            or getattr(user, "id", None),
+                                            "organization_id": metadata.get("organization_id"),
+                                            "usage_source": metadata.get("usage_source")
+                                            or "chat",
+                                        },
+                                    },
+                                    user,
+                                )
+                                break
+                            except HTTPException as e:
+                                if attempt or not context_budget.overflowed(e):
+                                    raise
 
                         if isinstance(res, StreamingResponse):
                             await stream_body_handler(res)

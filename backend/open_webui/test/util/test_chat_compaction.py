@@ -380,6 +380,28 @@ class ContextBudgetTest(unittest.IsolatedAsyncioTestCase):
         compact.assert_not_called()
         self.assertEqual(fitted[-1]["content"], cc.TOOL_RESULT_REMOVED)
 
+    async def test_a_call_just_under_the_window_is_fitted_with_headroom(self):
+        context_budget = cc.ContextBudget("c", "a2", _parent(usage={"context_used": 985}, compaction=self.done))
+        call = [*self.base, {"role": "tool", "content": "z" * 40}]
+        _, fitted = await self._fit(context_budget, call, AsyncMock())
+        self.assertEqual(fitted[-1]["content"], cc.TOOL_RESULT_REMOVED)
+
+    async def test_a_call_refused_as_too_long_is_fitted_to_its_real_size(self):
+        context_budget = cc.ContextBudget("c", "a2", _parent(compaction=self.done))
+        call = [*self.base, {"role": "tool", "content": "z" * 40}]
+        _, fitted = await self._fit(context_budget, call, AsyncMock())
+        self.assertIs(fitted, call)
+
+        other = HTTPException(400)
+        other.provider_error = "Invalid tool schema"
+        self.assertFalse(context_budget.overflowed(other))
+        refused = HTTPException(400)
+        refused.provider_error = '{"raw": "prompt is too long: 1003 tokens > 1000 maximum"}'
+        self.assertTrue(context_budget.overflowed(refused))
+
+        _, fitted = await self._fit(context_budget, fitted, AsyncMock())
+        self.assertEqual(fitted[-1]["content"], cc.TOOL_RESULT_REMOVED)
+
     async def test_record_counts_the_prompt_tokens_a_compaction_keeps(self):
         context_budget = cc.ContextBudget("c", "a2", _parent())
         call = [{"role": "system", "content": "s" * 100}, *self.base]
