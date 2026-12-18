@@ -1,5 +1,6 @@
 <script>
-	import { onDestroy, onMount, tick, getContext, createEventDispatcher } from 'svelte';
+	import { onDestroy, onMount, tick, getContext, setContext, createEventDispatcher } from 'svelte';
+	import { writable } from 'svelte/store';
 	const i18n = getContext('i18n');
 	const dispatch = createEventDispatcher();
 
@@ -22,6 +23,30 @@
 	export let status = null;
 
 	export let onAddMessages = () => {};
+	export let streaming = false;
+
+	// Only a streaming reply splits its text into words, so a finished one keeps plain text nodes.
+	const replyStreaming = writable(streaming);
+	setContext('replyStreaming', replyStreaming);
+	$: replyStreaming.set(streaming);
+
+	// While a reply streams, hold its height and let CSS ease it to each new size, so the chat
+	// following the reply scrolls smoothly instead of a line at a time. It only grows until the
+	// reply is done, so a tool card collapsing mid-stream does not pull the scroll back up.
+	const growSmoothly = (node, on) => {
+		const observer = new ResizeObserver(() => {
+			const height = Math.max(node.firstElementChild.offsetHeight, parseFloat(node.style.height) || 0);
+			if (on) node.style.height = `${height}px`;
+		});
+		observer.observe(node.firstElementChild);
+		return {
+			update(value) {
+				on = value;
+				if (!on) node.style.height = '';
+			},
+			destroy: () => observer.disconnect()
+		};
+	};
 
 	let contentContainerElement;
 
@@ -117,49 +142,51 @@
 	});
 </script>
 
-<div bind:this={contentContainerElement}>
-	<Markdown
-		{id}
-		{content}
-		{model}
-		{save}
-		{status}
-		sourceIds={(sources ?? []).reduce((acc, s) => {
-			let ids = [];
-			s.document.forEach((document, index) => {
-				if (model?.info?.meta?.capabilities?.citations == false) {
-					ids.push('N/A');
+<div class:reply-streaming={streaming} use:growSmoothly={streaming}>
+	<div bind:this={contentContainerElement}>
+		<Markdown
+			{id}
+			{content}
+			{model}
+			{save}
+			{status}
+			sourceIds={(sources ?? []).reduce((acc, s) => {
+				let ids = [];
+				s.document.forEach((document, index) => {
+					if (model?.info?.meta?.capabilities?.citations == false) {
+						ids.push('N/A');
+						return ids;
+					}
+
+					const metadata = s.metadata?.[index];
+					const id = metadata?.source ?? 'N/A';
+
+					if (metadata?.name) {
+						ids.push(metadata.name);
+						return ids;
+					}
+
+					if (id.startsWith('http://') || id.startsWith('https://')) {
+						ids.push(id);
+					} else {
+						ids.push(s?.source?.name ?? id);
+					}
+
 					return ids;
-				}
+				});
 
-				const metadata = s.metadata?.[index];
-				const id = metadata?.source ?? 'N/A';
+				acc = [...acc, ...ids];
 
-				if (metadata?.name) {
-					ids.push(metadata.name);
-					return ids;
-				}
-
-				if (id.startsWith('http://') || id.startsWith('https://')) {
-					ids.push(id);
-				} else {
-					ids.push(s?.source?.name ?? id);
-				}
-
-				return ids;
-			});
-
-			acc = [...acc, ...ids];
-
-			// remove duplicates
-			return acc.filter((item, index) => acc.indexOf(item) === index);
-		}, [])}
-		{onSourceClick}
-		{onTaskClick}
-		on:update={(e) => {
-			dispatch('update', e.detail);
-		}}
-	/>
+				// remove duplicates
+				return acc.filter((item, index) => acc.indexOf(item) === index);
+			}, [])}
+			{onSourceClick}
+			{onTaskClick}
+			on:update={(e) => {
+				dispatch('update', e.detail);
+			}}
+		/>
+	</div>
 </div>
 
 {#if floatingButtons && model}

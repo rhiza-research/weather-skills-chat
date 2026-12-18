@@ -340,6 +340,22 @@ select {
 	animation: smoothFadeIn 0.2s forwards;
 }
 
+/* While a reply streams, its height eases to each new line and each new word fades in. */
+.reply-streaming {
+	overflow-y: clip;
+	transition: height 200ms ease-out;
+}
+
+.reply-streaming .word {
+	animation: reply-word-in 500ms ease-out backwards;
+}
+
+@keyframes reply-word-in {
+	from {
+		opacity: 0;
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
 	.shimmer {
 		animation: none;
@@ -350,6 +366,14 @@ select {
 	}
 
 	.status-description {
+		animation: none;
+	}
+
+	.reply-streaming {
+		transition: none;
+	}
+
+	.reply-streaming .word {
 		animation: none;
 	}
 }
