@@ -37,8 +37,6 @@ class AutomationToolsTest(unittest.IsolatedAsyncioTestCase):
         }
         patches = [
             patch.object(builtin_tools.Users, "get_user_by_id", side_effect=users.get),
-            patch.object(builtin_tools, "sync_automation_job"),
-            patch.object(builtin_tools, "remove_automation_job"),
             patch.object(builtin_tools, "is_member", return_value=True),
             patch("open_webui.utils.organizations.is_member", return_value=True),
             patch(
@@ -116,7 +114,6 @@ class AutomationToolsTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(updated.cron, "30 18 * * *")
         self.assertEqual(updated.prompt, automation.prompt)
         self.assertIn("Weekly map", result)
-        builtin_tools.sync_automation_job.assert_called_once()
 
     async def test_update_refuses_a_bad_schedule(self):
         automation = self._automation()
@@ -160,7 +157,6 @@ class AutomationToolsTest(unittest.IsolatedAsyncioTestCase):
         result = await delete_scheduled_task(task_id=automation.id, **self._as(self.owner))
         self.assertIn("Deleted", result)
         self.assertIsNone(Automations.get_automation_by_id(automation.id))
-        builtin_tools.remove_automation_job.assert_called_once_with(automation.id)
 
     async def test_unknown_automation(self):
         result = await delete_scheduled_task(task_id="nope", **self._as(self.owner))

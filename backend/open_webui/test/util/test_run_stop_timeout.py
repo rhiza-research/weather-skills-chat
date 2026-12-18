@@ -214,7 +214,6 @@ class TaskToolTimeLimitTest(unittest.IsolatedAsyncioTestCase):
             patch.object(builtin_tools.Chats, "get_chat_by_id", return_value=chat),
             patch.object(builtin_tools, "can_read_chat", return_value=True),
             patch.object(builtin_tools, "is_member", return_value=True),
-            patch.object(builtin_tools, "sync_automation_job"),
         ]
         for p in patches:
             p.start()

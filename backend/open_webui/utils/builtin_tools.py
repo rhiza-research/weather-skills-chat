@@ -25,10 +25,6 @@ from open_webui.models.automations import (
 from open_webui.models.chats import SHARE_LINK_DEFAULT_DAYS, Chats
 from open_webui.models.organizations import ORG_KIND_PERSONAL, Organizations
 from open_webui.models.users import Users
-from open_webui.utils.automation_scheduler import (
-    remove_automation_job,
-    sync_automation_job,
-)
 from open_webui.utils.pdf_pages import PDF_PAGE_IMAGES, pdf_page_images
 from open_webui.utils.schedule import parse_schedule, prompt_from_messages
 from open_webui.utils.organizations import (
@@ -326,7 +322,6 @@ async def create_scheduled_task(
     automation = Automations.insert_new_automation(user.id, form)
     if not automation:
         return "Failed to create the scheduled task."
-    sync_automation_job(automation)
     scope = (
         f"organization `{organization_id}`"
         if organization_id != user.id
@@ -712,7 +707,6 @@ async def update_scheduled_task(
         )
         if not updated:
             return "Failed to update the scheduled task."
-        sync_automation_job(updated)
         return (
             "Updated the scheduled task.\n\n"
             + _describe_task(updated, user.id, full=False)
@@ -781,7 +775,6 @@ async def delete_scheduled_task(task_id: str, __user__: dict = {}) -> str:
         _user, automation, error = _managed_task(__user__.get("id"), task_id)
         if error:
             return error
-        remove_automation_job(automation.id)
         if not Automations.delete_automation(automation.id):
             return "Failed to delete the scheduled task."
         return f"Deleted scheduled task **{automation.name}** and its run history."

@@ -20,10 +20,6 @@ from open_webui.models.chats import Chats
 from open_webui.models.users import Users
 from open_webui.utils.auth import get_verified_user
 from open_webui.utils.automation_runner import execute_automation
-from open_webui.utils.automation_scheduler import (
-    remove_automation_job,
-    sync_automation_job,
-)
 from open_webui.utils.schedule import parse_schedule
 from open_webui.utils.task_image import TASK_IMAGE_MIME
 from open_webui.utils.organizations import (
@@ -235,7 +231,6 @@ async def create_automation(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=ERROR_MESSAGES.DEFAULT("Error creating automation"),
         )
-    sync_automation_job(automation)
     return _with_names(automation)
 
 
@@ -303,8 +298,6 @@ async def update_automation(
             form_data.organization_id or automation.organization_id,
         )
     automation = Automations.update_automation(id, form_data, updated_by=user.id)
-    if automation:
-        sync_automation_job(automation)
     return _with_names(automation) if automation else automation
 
 
@@ -316,7 +309,6 @@ async def delete_automation(id: str, user=Depends(get_verified_user)):
             status_code=status.HTTP_403_FORBIDDEN,
             detail=ERROR_MESSAGES.ACCESS_PROHIBITED,
         )
-    remove_automation_job(id)
     return Automations.delete_automation(id)
 
 

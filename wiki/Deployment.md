@@ -48,7 +48,7 @@ The chart lives in the repository under `charts/weather-skills-chat`. Its [READM
 - By default the app runs as one replica, with SQLite stored on a persistent volume.
 - SQLite supports one app process only: one replica, and `UVICORN_WORKERS` left at 1. Running more needs Postgres, or two processes can erase each other's changes to the same chat.
 - [[Chat Search]] matches text differently on SQLite and Postgres.
-- [[Scheduled Tasks]] need one app process even with Postgres. Each process runs every task's schedule, so with more than one a task runs more than once, and a process that starts marks every unfinished run as an error.
+- With Postgres and more than one app process, one process starts the scheduled runs. See [[Scheduled Tasks]].
 - `sandbox.isolation` chooses how skills are isolated: `off` (the default), `auto` or `sandlock` or `landlock_only` for confinement on the chat server (see [[Skill Packs]]), or `k8s` for a [[Tool Runner]]. Staging and production both use `k8s`.
 - `skillVenvs.enabled` gives each pod its own volume for skill environments, and `skillVenvs.maxBytes` sets how much of it skills may use. See [[Skill Packs]].
 - `langfuse.enabled` turns [[Tracing]] on or off.

@@ -51,7 +51,6 @@ class TaskToolSettingsTest(unittest.IsolatedAsyncioTestCase):
             patch.object(builtin_tools.Chats, "get_chat_by_id", return_value=chat),
             patch.object(builtin_tools, "can_read_chat", return_value=True),
             patch.object(builtin_tools, "is_member", return_value=True),
-            patch.object(builtin_tools, "sync_automation_job"),
             patch("open_webui.utils.organizations.is_member", return_value=True),
             patch(
                 "open_webui.utils.organizations.is_personal_org",
@@ -149,7 +148,6 @@ class TaskToolSettingsTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(updated.visibility, "organization")
         self.assertFalse(updated.enabled)
         self.assertEqual(updated.name, "Daily map")
-        builtin_tools.sync_automation_job.assert_called()
 
     async def test_the_schedule_runs_in_the_time_zone_of_the_chat_that_set_it(self):
         ctx = self._ctx()

@@ -74,6 +74,8 @@ A schedule is a five-field cron expression or a phrase. Days of the week in cron
 
 A run starts on schedule, or when someone presses Run now.
 
+A new task, a changed schedule, and turning scheduled runs on or off show on the page at once and reach the schedule within seconds. A run due in those seconds follows the schedule as it was.
+
 1. A scheduled run acts as the task's owner. A manual run acts as the person who pressed Run now.
 2. The run checks that this person may use the model and is under the spending limits on [[Usage and Spending Caps]]. If not, no chat is created.
 3. The run creates a new chat for that person in the task's organization, with the task's visibility. The chat is titled with the task's name and the date. It is listed under its task in the sidebar, as described in [In the sidebar](#in-the-sidebar).
@@ -93,6 +95,13 @@ The model is told to report, when it finishes, whether it did what the prompt as
 - **Stopped**: someone stopped the run from its chat. A stopped run gets no dot in the sidebar.
 
 The model's summary is shown with the run, next to a success or failure.
+
+## Running several replicas
+
+With more than one app replica on Postgres, one replica starts the scheduled runs and the app's clean-up jobs, so each scheduled run starts once. When that replica stops, another takes over within seconds. A run that falls due during those seconds is skipped.
+
+- A manual run happens on the replica that received Run now.
+- A run whose replica stopped is recorded as an error a few minutes later, not at once.
 
 Messages sent later in a run's chat are ordinary chat replies. They cannot report or change the run's result.
 

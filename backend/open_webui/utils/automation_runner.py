@@ -11,6 +11,7 @@ from fastapi import HTTPException, status
 from open_webui.env import BYPASS_MODEL_ACCESS_CONTROL, SRC_LOG_LEVELS
 from open_webui.models.automations import (
     DEFAULT_RUN_TIMEOUT_MINUTES,
+    RUN_HEARTBEAT_SECONDS,
     AutomationRuns,
     Automations,
 )
@@ -371,6 +372,16 @@ async def _task_runner_type(automation):
         return None
 
 
+async def _heartbeat(run_id: str) -> None:
+    """Stamp the run while this server runs it, so it is not taken for dead."""
+    while True:
+        await asyncio.sleep(RUN_HEARTBEAT_SECONDS)
+        try:
+            await asyncio.to_thread(AutomationRuns.touch_run, run_id)
+        except Exception:
+            log.debug("Run heartbeat failed", exc_info=True)
+
+
 async def execute_automation(
     request, automation_id: str, triggered_by: str, *, wait: bool = True
 ):
@@ -490,6 +501,7 @@ async def execute_automation(
         timeout_minutes = automation.timeout_minutes or DEFAULT_RUN_TIMEOUT_MINUTES
 
         async def _complete():
+            beat = asyncio.create_task(_heartbeat(run.id))
             try:
                 stopped = await _stream_automation_chat(
                     request,
@@ -530,6 +542,8 @@ async def execute_automation(
                 )
                 if wait:
                     raise
+            finally:
+                beat.cancel()
 
         if wait:
             await _complete()
