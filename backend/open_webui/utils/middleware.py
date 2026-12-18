@@ -108,7 +108,7 @@ from open_webui.env import (
     BYPASS_MODEL_ACCESS_CONTROL,
     ENABLE_REALTIME_CHAT_SAVE,
 )
-from open_webui.constants import TASKS
+from open_webui.constants import TASKS, Localized
 from open_webui.models.usage import UsageLimitExceeded
 
 
@@ -267,10 +267,13 @@ REPLY_REFUSED_MESSAGE = (
 
 
 def reply_error(content) -> dict:
-    """A reply's error; a safety refusal is marked so the chat can offer to compact."""
+    """A reply's error. A safety refusal is marked so the chat can offer to
+    compact; a Localized one carries its template for the chat to translate."""
     error = {"content": content}
     if content == REPLY_REFUSED_MESSAGE:
         error["refused"] = True
+    if isinstance(content, Localized):
+        error["localized"] = content.localized
     return error
 
 
@@ -395,6 +398,7 @@ class WaitingResponseHeartbeat:
         if not self.event_emitter:
             return
         elapsed = int(time.time() - (self._started_at or time.time()))
+        # Descriptions are locale keys: the chat fills in {{elapsed}} in the user's language.
         if done:
             data = {
                 "action": WAITING_RESPONSE_ACTION,
@@ -405,7 +409,7 @@ class WaitingResponseHeartbeat:
         elif elapsed >= int(WAITING_RESPONSE_INTERVAL_S):
             data = {
                 "action": WAITING_RESPONSE_ACTION,
-                "description": f"Still waiting for model… ({elapsed}s)",
+                "description": "Still waiting for model… ({{elapsed}}s)",
                 "done": False,
             }
         else:
@@ -465,8 +469,9 @@ class PreparingToolCallsStatus(WaitingResponseHeartbeat):
         elapsed = int(time.time() - (self._started_at or time.time()))
         data = {
             "action": PREPARING_TOOL_CALLS_ACTION,
-            "description": f"Preparing tool calls… ({elapsed}s)",
+            "description": "Preparing tool calls… ({{elapsed}}s)",
             "done": done,
+            "elapsed": elapsed,
         }
         if done:
             data["hidden"] = True
@@ -965,7 +970,7 @@ async def chat_image_generation_handler(
             {
                 "type": "status",
                 "data": {
-                    "description": f"An error occurred while generating an image",
+                    "description": "An error occurred while generating an image",
                     "done": True,
                 },
             }

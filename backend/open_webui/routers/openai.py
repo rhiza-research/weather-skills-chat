@@ -32,7 +32,7 @@ from open_webui.env import (
 )
 from open_webui.models.users import UserModel
 
-from open_webui.constants import ERROR_MESSAGES
+from open_webui.constants import ERROR_MESSAGES, Localized
 from open_webui.env import ENV, SRC_LOG_LEVELS
 
 
@@ -979,22 +979,24 @@ def provider_error_detail(status: Optional[int], body, provider: str) -> str:
     server error, an HTML error page or a long body gets a short line naming
     the provider instead; the raw body stays in the logs.
     """
-    name = f"The model provider ({provider})" if provider else "The model provider"
     if status is None:
-        return f"{name} could not be reached. Try again in a moment."
-    if status >= 500:
-        return f"{name} had a temporary error. Try again in a moment."
-    message = body.get("error") if isinstance(body, dict) else None
-    if isinstance(message, dict):
-        message = message.get("message")
-    if (
-        isinstance(message, str)
-        and message.strip()
-        and len(message) <= PROVIDER_MESSAGE_MAX_CHARS
-        and not _HTML_RE.search(message)
-    ):
-        return message
-    return f"{name} returned an error ({status})."
+        event = "could not be reached. Try again in a moment."
+    elif status >= 500:
+        event = "had a temporary error. Try again in a moment."
+    else:
+        message = body.get("error") if isinstance(body, dict) else None
+        if isinstance(message, dict):
+            message = message.get("message")
+        if (
+            isinstance(message, str)
+            and message.strip()
+            and len(message) <= PROVIDER_MESSAGE_MAX_CHARS
+            and not _HTML_RE.search(message)
+        ):
+            return message
+        event = "returned an error ({{status}})."
+    who = "The model provider ({{provider}})" if provider else "The model provider"
+    return Localized(f"{who} {event}", provider=provider, status=status)
 
 
 def provider_error_text(body) -> str:

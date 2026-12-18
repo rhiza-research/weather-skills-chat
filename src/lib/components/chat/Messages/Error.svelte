@@ -5,10 +5,13 @@
 	import CreditRequestModal from '$lib/components/chat/Messages/CreditRequestModal.svelte';
 	import { feedbackDraft } from '$lib/stores';
 	import { isUsageLimitMessage } from '$lib/utils/usage';
+	import { localizedText, serverText } from '$lib/i18n';
 
 	const i18n = getContext('i18n');
 
 	export let content = '';
+	// The template and values of a message the server built, to show it in the user's language.
+	export let localized: { key: string; values?: Record<string, string> } | null = null;
 
 	let showCreditRequest = false;
 
@@ -22,7 +25,9 @@
 
 	<div class="flex flex-col gap-1">
 		<div class=" self-start text-sm">
-			{typeof content === 'string' ? content : JSON.stringify(content)}
+			{typeof content === 'string'
+				? serverText($i18n, localizedText($i18n, content, localized))
+				: JSON.stringify(content)}
 		</div>
 
 		{#if usageLimit}

@@ -5905,6 +5905,771 @@
 			"ai_generated": true,
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"401 Unauthorized": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"A chat can only be shared with members of its organization": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"A private preference with that title already exists": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"A private secret with that name already exists": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"A turn requires a saved chat id.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Access prohibited": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Activate pending accounts as user; grant admin by adding them to the Platform organization.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"An error occurred while generating an image": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"An internal error occurred during signup.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"An internal error occurred while adding the user.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"An organization preference with that title already exists": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"An organization secret with that name already exists": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Another user has edited the chat. Please try again.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"API key creation is not allowed in the environment.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"API rate limit exceeded": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Application account bind failed": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Audio file not found": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Azure API key and region are required for Azure STT": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Bad gateway — the server or proxy is temporarily unavailable.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Cancelled": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Cannot delete this organization": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Cannot invite members to a personal organization": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Cannot share automations in the personal organization": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Cannot share chats in the personal organization": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Cannot share preferences in the personal organization": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Cannot share secrets in the personal organization": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Cannot update a personal organization": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Code execution engine not supported": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Description must be 2000 characters or fewer.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Duplicate content detected. Please provide unique content to proceed.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Enter a new password.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Extracted content is not available for this file. Please ensure that the file is processed before proceeding.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Failed to configure TLS for LDAP connection.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Forbidden — you do not have permission for this action.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"format must be tar.gz or zip": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Gateway timeout — the request took too long.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Generated an image": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Generating an image": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Generation running…": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Internal error occurred during LDAP user creation.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Invalid file_url. Only URLs from allowed hosts are permitted.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Invalid JSON payload": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Invalid schedule. Use cron, or a phrase like 'every weekday at 7am' or 'mondays and thursdays at 6pm'.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Invalid turn": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Invalid voice id": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"LDAP authentication failed.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"LDAP authentication is not enabled": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Member limit cannot exceed the organization monthly limit": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Memory not found": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Missing assistant message": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Missing user message": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Model not found": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Name and password are required to create an account.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"No files found matching the pattern.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"No search results found": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Not authenticated": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Not found": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Not found.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Only .html artifacts can be viewed": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Only a reply can be compacted.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Only alphanumeric characters and underscores are allowed in the id": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Only pending accounts can be activated.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Only Python (.py) files are allowed.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Oops! It looks like there's a hiccup. The API key is missing. Please make sure to provide a valid API key to access this feature.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Oops! It seems like the file format you're trying to upload is not supported. Please upload a file with a supported format and try again.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Oops! Something went wrong while creating your account. Please try again later. If the issue persists, contact support for assistance.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Oops! Something went wrong while creating your API key. Please try again later. If the issue persists, contact support for assistance.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Oops! Something went wrong. We encountered an issue while trying to delete the user. Please give it another shot.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Oops! The URL you provided is invalid. Please double-check and try again.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Open WebUI: Server Connection Error": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Organization is not active": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Pandoc is not installed on the server. Please contact your administrator for assistance.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Password reset is not available.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Pipeline not found": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Preparing tool calls… ({{elapsed}}s)": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Request too large. This chat may have grown too big to save — try a new chat or remove large tool outputs.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Role must be user or admin": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Service unavailable — our server is temporarily overloaded. Wait about two minutes, then try again.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Sign in to download folders and Zarr stores.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Sorry, that resource is not available": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Still waiting for model… ({{elapsed}}s)": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"That user is already a member of this organization": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"The chat could not be created. Please try again.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"The chat could not be deleted. Please try again.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"The chat could not be saved. Please try again.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"The chat is already being compacted.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"The chat is already compacted here.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"The content provided is empty. Please ensure that there is text or data present before proceeding.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"The email format you entered is invalid. Please double-check and make sure you're using a valid email address (e.g., yourname@example.com).": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"The email or password provided is incorrect. Please check for typos and try logging in again.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"The Ollama API is disabled. Please enable it to use this feature.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"The parent message for this turn is missing.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"The password provided is incorrect. Please check for typos and try again.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"The requested action has been restricted as a security measure.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"The time limit must be between 1 minute and 24 hours.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"There was an error saving the response from the server. Please retry": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"This chat cannot use that tool runner size.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"This chat is being edited by another window. Please try again shortly.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"This feature is only available when running with SQLite databases.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"This invitation has already been used.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"This invitation has expired.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"This link has expired or was already used. Ask for a new one.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"This organization cannot use that tool runner size.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"This organization has not been activated yet": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"This reply has no model to compact with.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"This workspace has reached its monthly usage limit.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Too many attempts. Please try again in a few minutes.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Uh-oh! The password you entered is too long. Please use 72 bytes or fewer.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Uh-oh! The password you entered is too short. Please use at least 12 characters.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Uh-oh! This command is already registered. Please choose another command string.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Uh-oh! This email does not match the email your provider is registered with. Please check your email and try again.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Uh-oh! This email is already registered. Sign in with your existing account or choose another email to start anew.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Uh-oh! This file is already registered. Please choose another file.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Uh-oh! This id is already registered. Please choose another id string.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Uh-oh! This model id is already registered. Please choose another model id string.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Uh-oh! This name tag is already registered. Please choose another name tag string.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Uh-oh! This username is already registered. Please choose another username.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Unauthorized": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Unauthorized — please sign in again.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Unusual activities detected, please try again in a few minutes.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Use of API key is not enabled in the environment.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"User not found in the LDAP server": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Wait for the artifact copy to finish before uploading.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Wait for the reply to finish.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Waiting for model…": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Waiting on weather skills runner": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Waiting on {{runner}} weather skills runner": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Waiting on {{runner}} weather skills runner (can take a few minutes to start)": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"WebUI could not connect to Ollama": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"You can't turn off authentication because there are existing users. If you want to disable WEBUI_AUTH, make sure your web interface doesn't have any existing users and is a fresh installation.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"You do not have permission to access this resource. Please contact your administrator for assistance.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"You have reached your monthly usage limit in this workspace.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Your feedback could not be sent. Please try again later.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Your provider has not provided a trusted header. Please contact your administrator for assistance.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Your request could not be sent. Please try again later.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Your session has expired or the token is invalid. Please sign in again.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Artifact not found: {{path}}": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Autocompletion generation is disabled": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Error deleting vector DB collection": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Error processing knowledge base": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Model '{{name}}' was not found": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Oops! The file you're trying to upload is too large. Please upload a file that is less than {{size}}.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Query generation is disabled": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Required field {{field}} is empty": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Search query generation is disabled": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Task not found.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"The model provider ({{provider}}) could not be reached. Try again in a moment.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"The model provider ({{provider}}) had a temporary error. Try again in a moment.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"The model provider ({{provider}}) returned an error ({{status}}).": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"The model provider could not be reached. Try again in a moment.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"The model provider had a temporary error. Try again in a moment.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"The model provider returned an error ({{status}}).": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"You are signed in as {{email}}. Sign out to accept this invite.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
 		}
 	}
 }

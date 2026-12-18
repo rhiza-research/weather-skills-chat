@@ -9,6 +9,7 @@
 	import ChevronUp from '$lib/components/icons/ChevronUp.svelte';
 	import ChevronDown from '$lib/components/icons/ChevronDown.svelte';
 	import Spinner from '$lib/components/common/Spinner.svelte';
+	import { serverText } from '$lib/i18n';
 
 	dayjs.extend(duration);
 	// humanize() needs relativeTime; the share page loads no other component that extends it.
@@ -116,7 +117,7 @@
 		}
 		if (analyzing) return $i18n.t('Analyzing...');
 		if (thinking) return $i18n.t('Thinking...');
-		if (waiting) return status?.description ?? '';
+		if (waiting) return serverText($i18n, status?.description ?? '', status);
 		return '';
 	})();
 

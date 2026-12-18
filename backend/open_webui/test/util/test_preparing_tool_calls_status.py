@@ -17,9 +17,6 @@ class PreparingToolCallsStatusTest(IsolatedAsyncioTestCase):
 
         self.status = PreparingToolCallsStatus(emit)
 
-    def _descriptions(self):
-        return [e["description"] for e in self.events if not e.get("hidden")]
-
     async def test_shows_a_timer_while_the_calls_stream_in(self):
         clock = {"t": 1000.0}
         with patch.object(middleware.time, "time", side_effect=lambda: clock["t"]), patch.object(
@@ -28,14 +25,15 @@ class PreparingToolCallsStatusTest(IsolatedAsyncioTestCase):
             await self.status.start()
             clock["t"] = 1003.4
             for _ in range(50):
-                if any("(3s)" in d for d in self._descriptions()):
+                if any(e.get("elapsed") == 3 for e in self.events):
                     break
                 await asyncio.sleep(0.01)
             await self.status.finish()
-        self.assertEqual(self.events[0]["description"], "Preparing tool calls… (0s)")
+        self.assertEqual(self.events[0]["description"], "Preparing tool calls… ({{elapsed}}s)")
+        self.assertEqual(self.events[0]["elapsed"], 0)
         self.assertEqual(self.events[0]["action"], "preparing_tool_calls")
         self.assertFalse(self.events[0]["done"])
-        self.assertIn("Preparing tool calls… (3s)", self._descriptions())
+        self.assertIn(3, [e["elapsed"] for e in self.events])
 
     async def test_finish_leaves_the_line_until_clear_hides_it_once(self):
         await self.status.start()

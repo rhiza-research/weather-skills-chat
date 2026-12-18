@@ -9,6 +9,7 @@
 	import { createEventDispatcher } from 'svelte';
 	import { tick, getContext } from 'svelte';
 	import { shownStatus } from '$lib/chat/messageStatus';
+	import { serverText } from '$lib/i18n';
 	import type { Writable } from 'svelte/store';
 	import type { i18n as i18nType, t } from 'i18next';
 
@@ -853,7 +854,7 @@
 																{:else if status?.description === 'Generating search query'}
 																	{$i18n.t('Generating search query')}
 																{:else}
-																	{status?.description}
+																	{serverText($i18n, status?.description, status)}
 																{/if}
 													</div>
 												</div>
@@ -894,6 +895,7 @@
 													"This request hit the model's content safety filter and was refused. The filter can keep refusing as the chat goes on, and it refuses long chats more often. This can sometimes be resolved by compacting a chat, or you can start a new chat."
 												)
 											: (message?.error?.content ?? message.content)}
+										localized={message?.error?.localized}
 									/>
 									{#if !readOnly && isLastMessage && message.done}
 										<!-- The safety filter refuses long chats more often: compact up to the reply before, then ask again. -->

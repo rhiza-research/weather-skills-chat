@@ -1,3 +1,6 @@
+import i18next from 'i18next';
+import { localizedText } from '$lib/i18n';
+
 /**
  * Parse a failed fetch Response into a stable error object.
  * Gateways (nginx) often return HTML for 413/502/504; callers historically
@@ -25,7 +28,7 @@ export async function parseApiError(
 			const data = JSON.parse(trimmed);
 			if (data && typeof data === 'object' && !Array.isArray(data)) {
 				if (typeof data.detail === 'string' || Array.isArray(data.detail)) {
-					return { ...data, status };
+					return { ...data, detail: localizedText(i18next, data.detail, data.localized), status };
 				}
 				if (data.detail && typeof data.detail === 'object' && !Array.isArray(data.detail)) {
 					const message =
