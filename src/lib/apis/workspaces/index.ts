@@ -31,6 +31,12 @@ export const createWorkspace = async (token: string, workspace: object) =>
 export const updateWorkspaceById = async (token: string, id: string, workspace: object) =>
 	request(token, `/workspaces/${id}/update`, { method: 'POST', body: JSON.stringify(workspace) });
 
+export const transferWorkspace = async (token: string, id: string, userId: string) =>
+	request(token, `/workspaces/${id}/owner`, {
+		method: 'POST',
+		body: JSON.stringify({ user_id: userId })
+	});
+
 export const deleteWorkspaceById = async (token: string, id: string) =>
 	request(token, `/workspaces/${id}`, { method: 'DELETE' });
 

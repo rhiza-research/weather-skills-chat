@@ -58,7 +58,7 @@ A run by someone who cannot write to the workspace works on a copy of the worksp
 | | Who |
 |---|---|
 | Create a workspace | Any user |
-| Rename and delete it | Its owner |
+| Rename, delete, or transfer it to someone it is shared with | Its owner |
 | Share it | Its owner and people with **Manage** access |
 | Work in it: start chats, attach scheduled tasks, upload files | Its owner and people with **Write** or **Manage** access |
 | Open its files at its address, also from scripts as on [[Chat Artifacts]] | Its owner and people with any access |
@@ -68,7 +68,9 @@ People who work in a workspace share everything in it: a file one person's chat 
 
 ## Deleting a workspace
 
-**Delete** asks for confirmation and says how many chats and scheduled tasks are affected. For a workspace that is shared it adds that they may belong to other members. Then:
+**Delete** on a workspace that is shared first offers to transfer it instead, to anyone it is shared with, whatever their access. The person chosen becomes its owner and everyone else keeps the access they have; the former owner keeps only what everyone in the organization may do.
+
+Choosing to delete it, or deleting a workspace that is not shared, asks for confirmation and says how many chats and scheduled tasks are affected. For a workspace that is shared it adds that it is deleted for everyone it is shared with, whatever their access, and that some of the chats and tasks may be theirs. Then:
 
 - The workspace's files are deleted, in the way a deleted chat's are on [[Chat Artifacts]].
 - Its chats are archived. They keep their messages, are no longer in a workspace, and have no files.

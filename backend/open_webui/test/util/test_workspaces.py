@@ -293,6 +293,21 @@ class WorkspaceTest(unittest.TestCase):
             self.assertFalse((self.root / workspace.id).exists())
             self.assertTrue((self.root / artifacts.TRASH_DIRNAME / workspace.id).exists())
 
+    def test_the_owner_transfers_a_workspace_only_to_someone_it_is_shared_with(self):
+        self._share(people={self.member: "read"})
+        transfer = lambda to, as_user=self.owner: router.transfer_workspace(
+            self.workspace.id, router.WorkspaceOwnerForm(user_id=to), user=user(as_user)
+        )
+        self._refused(403, transfer, self.other, as_user=self.member)
+        with patch.object(router.Users, "get_user_by_id", lambda id: user(id)):
+            self._refused(400, transfer, self.other)
+            self._refused(400, transfer, self.owner)
+            self.assertTrue(transfer(self.member))
+
+        self.assertEqual(self._access(self.member), "owner")
+        self.assertIsNone(Workspaces.get_share_access(self.workspace.id, self.member))
+        self._refused(404, self._access, self.owner)
+
     def test_a_workspace_goes_to_a_writer_when_its_owner_is_deleted(self):
         workspace = self._theirs(other="write")
 

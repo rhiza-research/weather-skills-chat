@@ -6,13 +6,16 @@
 		createWorkspace,
 		deleteWorkspaceById,
 		getWorkspaces,
-		updateWorkspaceById
+		transferWorkspace,
+		updateWorkspaceById,
+		workspaceSharing
 	} from '$lib/apis/workspaces';
 	import { workspaceArtifactsBase } from '$lib/apis/artifacts';
 	import { copyToClipboard } from '$lib/utils';
 	import AddButton from '$lib/components/common/AddButton.svelte';
 	import Badge from '$lib/components/common/Badge.svelte';
 	import ConfirmDialog from '$lib/components/common/ConfirmDialog.svelte';
+	import MemberPicker from '$lib/components/common/MemberPicker.svelte';
 	import Spinner from '$lib/components/common/Spinner.svelte';
 	import Tooltip from '$lib/components/common/Tooltip.svelte';
 	import DocumentDuplicate from '$lib/components/icons/DocumentDuplicate.svelte';
@@ -33,6 +36,11 @@
 	let renameValue = '';
 	let deleting: any = null;
 	let showDelete = false;
+	// Before deleting, the owner may transfer it to someone it is shared with.
+	let heirs: any[] = [];
+	let picked: any = null;
+	let search = '';
+	let showTransfer = false;
 	let sharing: any = null;
 	let showShare = false;
 
@@ -94,6 +102,37 @@
 		if (await copyToClipboard(url)) toast.success($i18n.t('Copied link to clipboard'));
 	};
 
+	const askDelete = async (workspace: any) => {
+		deleting = workspace;
+		heirs = [];
+		if (workspace.organization_access || workspace.people) {
+			try {
+				const s = await workspaceSharing(localStorage.token, workspace.id);
+				heirs = s.members.filter((m) => s.organization_access || m.user_id in s.user_access);
+			} catch (error) {
+				toast.error(`${error}`);
+				return;
+			}
+		}
+		picked = null;
+		search = '';
+		if (heirs.length) showTransfer = true;
+		else showDelete = true;
+	};
+
+	const transfer = async (heir: any) => {
+		showTransfer = false;
+		try {
+			await transferWorkspace(localStorage.token, deleting.id, heir.user_id);
+			toast.success(
+				$i18n.t('Transferred the workspace to {{NAME}}', { NAME: heir.name || heir.email })
+			);
+		} catch (error) {
+			toast.error(`${error}`);
+		}
+		await refresh();
+	};
+
 	const remove = async () => {
 		try {
 			await deleteWorkspaceById(localStorage.token, deleting.id);
@@ -109,6 +148,35 @@
 </svelte:head>
 
 <ConfirmDialog
+	bind:show={showTransfer}
+	title={$i18n.t('Transfer or delete this workspace?')}
+	confirmLabel={$i18n.t('Delete')}
+	on:confirm={() => (showDelete = true)}
+>
+	<!-- Enter picks a person here, not the dialog's Delete. -->
+	<!-- svelte-ignore a11y-no-static-element-interactions -->
+	<div
+		class="text-sm text-muted flex-1"
+		on:keydown={(e) => e.key === 'Enter' && e.stopPropagation()}
+	>
+		{$i18n.t('Transfer it to someone it is shared with, or delete it.')}
+		<form class="mt-2 flex flex-col gap-2" on:submit|preventDefault={() => transfer(picked)}>
+			<MemberPicker
+				bind:picked
+				bind:search
+				members={heirs}
+				placeholder={$i18n.t('Search people in {{NAME}}', { NAME: org?.name ?? '' })}
+			/>
+			{#if picked}
+				<button type="submit" class="btn-secondary">
+					{$i18n.t('Transfer to {{NAME}}', { NAME: picked.name || picked.email })}
+				</button>
+			{/if}
+		</form>
+	</div>
+</ConfirmDialog>
+
+<ConfirmDialog
 	bind:show={showDelete}
 	title={$i18n.t('Delete this workspace?')}
 	message={$i18n.t(
@@ -116,7 +184,10 @@
 		{ CHATS: deleting?.chats ?? 0, TASKS: deleting?.tasks ?? 0 }
 	) +
 		(deleting?.organization_access || deleting?.people
-			? ' ' + $i18n.t('The chats and tasks may belong to other members.')
+			? ' ' +
+				$i18n.t(
+					'It is deleted for everyone it is shared with, whatever their access, and some of these chats and tasks may be theirs.'
+				)
 			: '')}
 	confirmLabel={$i18n.t('Delete')}
 	on:confirm={remove}
@@ -217,10 +288,7 @@
 													class="btn-ghost"
 													type="button"
 													aria-label={$i18n.t('Delete')}
-													on:click={() => {
-														deleting = workspace;
-														showDelete = true;
-													}}
+													on:click={() => askDelete(workspace)}
 												>
 													<GarbageBin />
 												</button>

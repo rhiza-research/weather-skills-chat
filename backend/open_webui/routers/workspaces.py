@@ -247,6 +247,27 @@ def update_workspace_sharing(
     return _sharing(workspace)
 
 
+class WorkspaceOwnerForm(BaseModel):
+    user_id: str
+
+
+@router.post("/{id}/owner", response_model=bool)
+def transfer_workspace(
+    id: str, form_data: WorkspaceOwnerForm, user=Depends(get_verified_user)
+):
+    """Transfer the workspace to someone it is shared with. Its former owner
+    keeps only what everyone in the organization may do."""
+    workspace = _owned(id, user)
+    heir = Users.get_user_by_id(form_data.user_id)
+    if not heir or heir.id == user.id or not workspace_access(heir, workspace):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="A workspace can only be transferred to someone it is shared with",
+        )
+    Workspaces.set_owner(id, heir.id)
+    return True
+
+
 @router.delete("/{id}", response_model=bool)
 def delete_workspace(id: str, user=Depends(get_verified_user)):
     """Move the workspace's files to the trash, archive its chats and turn

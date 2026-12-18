@@ -183,6 +183,15 @@ class WorkspaceTable:
                     )
             db.commit()
 
+    def set_owner(self, id: str, user_id: str) -> None:
+        """Make someone the owner, who no longer needs a share."""
+        with get_db() as db:
+            db.query(Workspace).filter_by(id=id).update(
+                {"user_id": user_id, "updated_at": int(time.time())}
+            )
+            db.query(WorkspaceShare).filter_by(workspace_id=id, user_id=user_id).delete()
+            db.commit()
+
     def update_workspace(self, id: str, updates: dict) -> Optional[WorkspaceModel]:
         with get_db() as db:
             db.query(Workspace).filter_by(id=id).update(
