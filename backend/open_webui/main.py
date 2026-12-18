@@ -1692,7 +1692,7 @@ async def stop_task_endpoint(task_id: str, user=Depends(get_verified_user)):
     if user.role != "admin" and (chat is None or chat.user_id != user.id):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Task with ID {task_id} not found.",
+            detail="Task not found.",
         )
     try:
         result = await stop_task(task_id)

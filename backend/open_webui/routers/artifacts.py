@@ -39,7 +39,7 @@ from fastapi.responses import (
     RedirectResponse,
     StreamingResponse,
 )
-from open_webui.constants import ERROR_MESSAGES
+from open_webui.constants import ERROR_MESSAGES, Localized
 from open_webui.env import SRC_LOG_LEVELS
 from open_webui.utils.artifacts import (
     HTML_SUFFIXES,
@@ -83,7 +83,10 @@ async def artifact_link_exception_handler(request: Request, exc):
     showing raw JSON. A dead or malformed link goes to the app, which says so
     and goes home or to sign-in. A missing or expired sign-in goes to sign-in,
     which comes back to the link. Chats answer a chat the user cannot read
-    with 401 NOT_FOUND, the same as a missing one."""
+    with 401 NOT_FOUND, the same as a missing one.
+
+    This is the app's handler for every HTTP error, so it also sends a
+    Localized detail's template and values for the chat to translate."""
     status_code = getattr(exc, "status_code", 422)
     if (
         request.headers.get("sec-fetch-dest") == "document"
@@ -99,6 +102,13 @@ async def artifact_link_exception_handler(request: Request, exc):
         return RedirectResponse(MISSING_ARTIFACT_REDIRECT, status_code=303)
     if isinstance(exc, RequestValidationError):
         return await request_validation_exception_handler(request, exc)
+    if isinstance(exc.detail, Localized):
+        # The chat builds this message from its template in the user's language.
+        return JSONResponse(
+            {"detail": exc.detail, "localized": exc.detail.localized},
+            status_code=exc.status_code,
+            headers=exc.headers,
+        )
     return await http_exception_handler(request, exc)
 
 
@@ -162,7 +172,7 @@ def _zip_response(chat_id: str, paths: list[str], filename: str) -> StreamingRes
             if not target.exists():
                 raise HTTPException(
                     status_code=status.HTTP_404_NOT_FOUND,
-                    detail=f"Artifact not found: {rel}",
+                    detail=Localized("Artifact not found: {{path}}", path=rel),
                 )
             args += [name, str(target)]
     except ValueError as e:

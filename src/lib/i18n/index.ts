@@ -97,5 +97,12 @@ export const changeLanguage = (lang: string) => {
 export const serverText = <T>(i18n: i18nType, text: T, values?: TOptions | null): T | string =>
 	typeof text === 'string' && i18n.exists(text) ? i18n.t(text, values ?? undefined) : text;
 
+// A message the server built from a template sends it with its values: build it in the user's language.
+export const localizedText = <T>(
+	i18n: i18nType,
+	text: T,
+	localized?: { key: string; values?: TOptions } | null
+): T | string => (localized && i18n.exists(localized.key) ? i18n.t(localized.key, localized.values) : text);
+
 export default i18n;
 export const isLoading = isLoadingStore;

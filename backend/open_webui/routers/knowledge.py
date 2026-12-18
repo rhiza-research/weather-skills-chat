@@ -304,7 +304,7 @@ async def reindex_knowledge_files(request: Request, user=Depends(get_verified_us
                 log.error(f"Error deleting collection {knowledge_base.id}: {str(e)}")
                 raise HTTPException(
                     status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                    detail=f"Error deleting vector DB collection",
+                    detail="Error deleting vector DB collection",
                 )
 
             failed_files = []
@@ -328,7 +328,7 @@ async def reindex_knowledge_files(request: Request, user=Depends(get_verified_us
             log.error(f"Error processing knowledge base {knowledge_base.id}: {str(e)}")
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=f"Error processing knowledge base",
+                detail="Error processing knowledge base",
             )
 
         if failed_files:

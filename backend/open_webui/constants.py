@@ -1,4 +1,20 @@
+import re
 from enum import Enum
+
+
+class Localized(str):
+    """English text for a person, built from a template that is a locale key.
+
+    It is a str, so code that shows, logs or compares it is unchanged. The chat
+    reads `localized` and builds the text in the user's language.
+    """
+
+    def __new__(cls, template: str, **values):
+        values = {name: str(value) for name, value in values.items()}
+        text = re.sub(r"\{\{(\w+)\}\}", lambda m: values[m.group(1)], template)
+        localized = super().__new__(cls, text)
+        localized.localized = {"key": template, "values": values}
+        return localized
 
 
 class MESSAGES(str, Enum):
@@ -82,7 +98,7 @@ class ERROR_MESSAGES(str, Enum):
     )
     RATE_LIMIT_EXCEEDED = "API rate limit exceeded"
 
-    MODEL_NOT_FOUND = lambda name="": f"Model '{name}' was not found"
+    MODEL_NOT_FOUND = lambda name="": Localized("Model '{{name}}' was not found", name=name)
     OPENAI_NOT_FOUND = lambda name="": "OpenAI API was not found"
     OLLAMA_NOT_FOUND = "WebUI could not connect to Ollama"
     CREATE_API_KEY_ERROR = "Oops! Something went wrong while creating your API key. Please try again later. If the issue persists, contact support for assistance."
@@ -104,8 +120,9 @@ class ERROR_MESSAGES(str, Enum):
         "The Ollama API is disabled. Please enable it to use this feature."
     )
 
-    FILE_TOO_LARGE = (
-        lambda size="": f"Oops! The file you're trying to upload is too large. Please upload a file that is less than {size}."
+    FILE_TOO_LARGE = lambda size="": Localized(
+        "Oops! The file you're trying to upload is too large. Please upload a file that is less than {{size}}.",
+        size=size,
     )
 
     DUPLICATE_CONTENT = (

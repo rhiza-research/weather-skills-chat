@@ -6585,6 +6585,91 @@
 			"ai_generated": true,
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Artifact not found: {{path}}": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Autocompletion generation is disabled": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Error deleting vector DB collection": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Error processing knowledge base": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Model '{{name}}' was not found": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Oops! The file you're trying to upload is too large. Please upload a file that is less than {{size}}.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Query generation is disabled": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Required field {{field}} is empty": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Search query generation is disabled": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"Task not found.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"The model provider ({{provider}}) could not be reached. Try again in a moment.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"The model provider ({{provider}}) had a temporary error. Try again in a moment.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"The model provider ({{provider}}) returned an error ({{status}}).": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"The model provider could not be reached. Try again in a moment.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"The model provider had a temporary error. Try again in a moment.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"The model provider returned an error ({{status}}).": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
+		},
+		"You are signed in as {{email}}. Sign out to accept this invite.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-18T00:00:00Z"
 		}
 	}
 }

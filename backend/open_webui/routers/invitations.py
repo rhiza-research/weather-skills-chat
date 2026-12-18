@@ -5,7 +5,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from pydantic import BaseModel
-from open_webui.constants import ERROR_MESSAGES
+from open_webui.constants import ERROR_MESSAGES, Localized
 from open_webui.env import (
     SRC_LOG_LEVELS,
     WEBUI_AUTH_COOKIE_SAME_SITE,
@@ -548,9 +548,9 @@ async def accept_invitation(
     if session_user and session_user.email.lower() != invite.email:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail=(
-                f"You are signed in as {session_user.email}. "
-                "Sign out to accept this invite."
+            detail=Localized(
+                "You are signed in as {{email}}. Sign out to accept this invite.",
+                email=session_user.email,
             ),
         )
 

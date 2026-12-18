@@ -21,7 +21,7 @@ from open_webui.models.auths import (
 from open_webui.models.password_resets import PasswordResets
 from open_webui.models.users import Users
 
-from open_webui.constants import ERROR_MESSAGES, WEBHOOK_MESSAGES
+from open_webui.constants import ERROR_MESSAGES, WEBHOOK_MESSAGES, Localized
 from open_webui.env import (
     WEBUI_AUTH,
     WEBUI_AUTH_TRUSTED_EMAIL_HEADER,
@@ -994,7 +994,9 @@ async def update_ldap_server(
     for key in required_fields:
         value = getattr(form_data, key)
         if not value:
-            raise HTTPException(400, detail=f"Required field {key} is empty")
+            raise HTTPException(
+                400, detail=Localized("Required field {{field}} is empty", field=key)
+            )
 
     request.app.state.config.LDAP_SERVER_LABEL = form_data.label
     request.app.state.config.LDAP_SERVER_HOST = form_data.host

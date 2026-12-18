@@ -108,7 +108,7 @@ from open_webui.env import (
     BYPASS_MODEL_ACCESS_CONTROL,
     ENABLE_REALTIME_CHAT_SAVE,
 )
-from open_webui.constants import TASKS
+from open_webui.constants import TASKS, Localized
 from open_webui.models.usage import UsageLimitExceeded
 
 
@@ -267,10 +267,13 @@ REPLY_REFUSED_MESSAGE = (
 
 
 def reply_error(content) -> dict:
-    """A reply's error; a safety refusal is marked so the chat can offer to compact."""
+    """A reply's error. A safety refusal is marked so the chat can offer to
+    compact; a Localized one carries its template for the chat to translate."""
     error = {"content": content}
     if content == REPLY_REFUSED_MESSAGE:
         error["refused"] = True
+    if isinstance(content, Localized):
+        error["localized"] = content.localized
     return error
 
 

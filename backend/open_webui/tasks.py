@@ -69,7 +69,7 @@ async def stop_task(task_id: str):
     """
     task = tasks.get(task_id)
     if not task:
-        raise ValueError(f"Task with ID {task_id} not found.")
+        raise ValueError("Task not found.")
 
     task.cancel()  # Request task cancellation
     try:
