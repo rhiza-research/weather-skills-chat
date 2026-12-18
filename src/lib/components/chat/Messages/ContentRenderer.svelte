@@ -1,5 +1,6 @@
 <script>
-	import { onDestroy, onMount, tick, getContext, createEventDispatcher } from 'svelte';
+	import { onDestroy, onMount, tick, getContext, setContext, createEventDispatcher } from 'svelte';
+	import { writable } from 'svelte/store';
 	const i18n = getContext('i18n');
 	const dispatch = createEventDispatcher();
 
@@ -23,6 +24,11 @@
 
 	export let onAddMessages = () => {};
 	export let streaming = false;
+
+	// Only a streaming reply splits its text into words, so a finished one keeps plain text nodes.
+	const replyStreaming = writable(streaming);
+	setContext('replyStreaming', replyStreaming);
+	$: replyStreaming.set(streaming);
 
 	// While a reply streams, hold its height and let CSS ease it to each new size, so the chat
 	// following the reply scrolls smoothly instead of a line at a time. It only grows until the

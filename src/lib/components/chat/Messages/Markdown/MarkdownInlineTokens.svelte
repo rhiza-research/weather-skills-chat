@@ -6,6 +6,7 @@
 	import { getContext } from 'svelte';
 
 	const i18n = getContext('i18n');
+	const replyStreaming = getContext('replyStreaming');
 
 	import {
 		artifactHrefForChat,
@@ -186,7 +187,11 @@
 			<KatexRenderer content={token.text} displayMode={false} />
 		{/if}
 	{:else if token.type === 'text'}
-		<!-- One span per word, so a streaming reply can fade in each new one. -->
-		{#each token.raw.split(/(?<=\s)/) as word}<span class="word">{word}</span>{/each}
+		{#if $replyStreaming}
+			<!-- One span per word, so each new one can fade in. -->
+			{#each token.raw.split(/(?<=\s)/) as word}<span class="word">{word}</span>{/each}
+		{:else}
+			{token.raw}
+		{/if}
 	{/if}
 {/each}
