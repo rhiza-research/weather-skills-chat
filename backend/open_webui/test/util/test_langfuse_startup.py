@@ -21,7 +21,9 @@ class LangfuseStartupTest(unittest.IsolatedAsyncioTestCase):
             main, "start_logger"
         ), patch.object(main, "periodic_usage_pool_cleanup", no_cleanup), patch.object(
             main, "ensure_retrieval_models"
-        ), patch.object(main, "_resync_skill_packs"), patch(
+        ), patch.object(main, "_resync_skill_packs"), patch.object(
+            main, "_preload_document_loaders"
+        ), patch(
             "open_webui.utils.bootstrap.bootstrap_admin_user"
         ), patch("open_webui.utils.automation_scheduler.start_scheduler"), patch(
             "open_webui.utils.automation_scheduler.shutdown_scheduler"

@@ -2,6 +2,7 @@
 
 import asyncio
 import gc
+import sys
 import time
 import unittest
 from unittest.mock import MagicMock, patch
@@ -124,6 +125,7 @@ class LifespanTest(unittest.IsolatedAsyncioTestCase):
             patch.object(main, "periodic_usage_pool_cleanup", no_cleanup),
             patch.object(main, "ensure_retrieval_models"),
             patch.object(main, "_resync_skill_packs"),
+            patch.object(main, "_preload_document_loaders"),
             patch("open_webui.utils.bootstrap.bootstrap_admin_user"),
             patch("open_webui.utils.automation_scheduler.start_scheduler"),
             patch("open_webui.utils.automation_scheduler.shutdown_scheduler"),
@@ -164,6 +166,14 @@ class FreezeAfterStartupTest(unittest.IsolatedAsyncioTestCase):
             with self.assertLogs("main", level="ERROR"):
                 await main._freeze_after([load(), fail()])
         self.assertEqual(order, ["load", "collect", "freeze"])
+
+    def test_preload_loads_the_document_parsers_and_language_profiles(self):
+        import main
+        from langdetect import detector_factory
+
+        main._preload_document_loaders()
+        self.assertIn("unstructured.partition.xlsx", sys.modules)
+        self.assertIsNotNone(detector_factory._factory)
 
 
 if __name__ == "__main__":
