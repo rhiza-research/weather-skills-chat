@@ -116,7 +116,7 @@
 				{:else}
 					{#each filteredItems as item}
 						<DropdownMenu.Item
-							class="flex gap-2.5 items-center px-3 py-2 text-sm  cursor-pointer hover:bg-tint rounded-xl"
+							class="menu-item"
 							on:click={() => {
 								dispatch('select', item);
 							}}

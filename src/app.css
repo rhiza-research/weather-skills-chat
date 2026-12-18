@@ -129,6 +129,10 @@ textarea::placeholder {
 		@apply w-full rounded-full bg-tint py-2.5 text-sm font-medium text-body transition hover:bg-tint-strong;
 	}
 
+	.menu-search {
+		@apply mx-3 mt-2 mb-1 flex items-center gap-2.5 px-2 py-1;
+	}
+
 	.menu-item {
 		@apply flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-tint;
 	}

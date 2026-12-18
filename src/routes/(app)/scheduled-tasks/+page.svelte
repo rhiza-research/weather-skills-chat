@@ -162,12 +162,12 @@
 					>
 						{#each sortOptions as option (option.value)}
 							<DropdownMenu.Item
-								class="flex gap-2 items-center justify-between px-3 py-1.5 text-sm cursor-pointer hover:bg-tint rounded-xl"
+								class="menu-item justify-between"
 								on:click={() => setSort(option.value)}
 							>
 								{option.label}
 								{#if sortBy === option.value}
-									<Check className="size-3.5" strokeWidth="2.5" />
+									<Check className="size-4" strokeWidth="2.5" />
 								{/if}
 							</DropdownMenu.Item>
 						{/each}

@@ -356,7 +356,7 @@
 	>
 		<slot>
 			{#if searchEnabled}
-				<div class="flex items-center gap-2.5 mx-3 px-2 py-1 mt-2 mb-1 rounded-xl">
+				<div class="menu-search">
 					<Search className="size-4" strokeWidth="2.5" />
 
 					<input
@@ -475,12 +475,10 @@
 				{#each filteredItems as item, index}
 					<button
 						aria-label="model-item"
-						class="flex w-full text-left font-medium line-clamp-1 select-none items-center rounded-button py-2 pl-3 pr-1.5 text-sm text-gray-700 dark:text-gray-100 outline-hidden transition-all duration-75 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-xl cursor-pointer data-highlighted:bg-muted {index ===
-						selectedModelIdx
-							? 'bg-gray-100 dark:bg-gray-800 group-hover:bg-transparent'
-							: ''}"
+						class="menu-item w-full text-left {index === selectedModelIdx ? 'bg-tint' : ''}"
 						data-arrow-selected={index === selectedModelIdx}
 						data-value={item.value}
+						on:mousemove={() => (selectedModelIdx = index)}
 						on:click={() => {
 							value = item.value;
 							selectedModelIdx = index;
@@ -623,8 +621,8 @@
 						</div>
 
 						{#if value === item.value}
-							<div class="ml-auto pl-2 pr-2 md:pr-0">
-								<Check />
+							<div class="ml-auto pl-2">
+								<Check className="size-4 shrink-0" strokeWidth="2.5" />
 							</div>
 						{/if}
 					</button>

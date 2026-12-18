@@ -234,7 +234,7 @@
 								<div class="flex gap-2">
 									<div class="flex-shrink-0 self-start">
 										<select
-											class="w-full text-sm bg-transparent dark:bg-gray-900 outline-hidden pr-5"
+											class="field-bare pr-5 text-sm"
 											bind:value={auth_type}
 										>
 											<option value="bearer">Bearer</option>

@@ -149,7 +149,7 @@
 				<div class="flex gap-2">
 					<div class="flex-1">
 						<select
-							class="  w-full rounded-sm text-xs py-2 px-1 bg-transparent outline-hidden"
+							class="field-bare rounded-sm px-1 py-2 text-xs"
 							bind:value={tab}
 							placeholder={$i18n.t('Select')}
 						>
@@ -162,7 +162,7 @@
 
 					<div class="flex-1">
 						<select
-							class="w-full rounded-sm py-2 px-1 text-xs bg-transparent outline-hidden"
+							class="field-bare rounded-sm px-1 py-2 text-xs"
 							bind:value={selectedId}
 							on:change={async () => {
 								await tick();
