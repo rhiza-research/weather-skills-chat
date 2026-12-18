@@ -25,10 +25,12 @@
 	export let streaming = false;
 
 	// While a reply streams, hold its height and let CSS ease it to each new size, so the chat
-	// following the reply scrolls smoothly instead of a line at a time.
+	// following the reply scrolls smoothly instead of a line at a time. It only grows until the
+	// reply is done, so a tool card collapsing mid-stream does not pull the scroll back up.
 	const growSmoothly = (node, on) => {
 		const observer = new ResizeObserver(() => {
-			if (on) node.style.height = `${node.firstElementChild.offsetHeight}px`;
+			const height = Math.max(node.firstElementChild.offsetHeight, parseFloat(node.style.height) || 0);
+			if (on) node.style.height = `${height}px`;
 		});
 		observer.observe(node.firstElementChild);
 		return {
