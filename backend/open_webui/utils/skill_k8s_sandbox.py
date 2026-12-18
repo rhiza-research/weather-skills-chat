@@ -555,19 +555,23 @@ def _claim_ready(claim: dict) -> bool:
 
 
 def _waiting_status(rtype: Optional[RunnerType] = None) -> str:
-    """The waiting line: names a size other than the default, and warns when it starts cold."""
+    """The waiting line: names a size other than the default, and warns when it starts cold.
+
+    A locale key: the chat fills in {{runner}} and shows it in the user's language.
+    """
     if rtype is None:
         return WAITING_STATUS
-    text = f"Waiting on {rtype.display_name} weather skills runner"
-    if not rtype.warm:
-        text += " (can take a few minutes to start)"
-    return text
+    if rtype.warm:
+        return "Waiting on {{runner}} weather skills runner"
+    return "Waiting on {{runner}} weather skills runner (can take a few minutes to start)"
 
 
 async def _emit_waiting(emitter, done: bool, rtype: Optional[RunnerType] = None) -> None:
     if not emitter:
         return
     data = {"action": WAITING_ACTION, "description": _waiting_status(rtype), "done": done}
+    if rtype is not None:
+        data["runner"] = rtype.display_name
     if done:
         data["hidden"] = True
     await emitter({"type": "status", "data": data})

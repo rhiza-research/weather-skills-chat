@@ -1,7 +1,7 @@
 import i18next from 'i18next';
 import resourcesToBackend from 'i18next-resources-to-backend';
 import LanguageDetector from 'i18next-browser-languagedetector';
-import type { i18n as i18nType } from 'i18next';
+import type { i18n as i18nType, TOptions } from 'i18next';
 import { writable } from 'svelte/store';
 import languages from './locales/languages.json';
 import { loadDayjsLocale } from '$lib/dayjs';
@@ -92,6 +92,10 @@ export const changeLanguage = (lang: string) => {
 	document.documentElement.setAttribute('lang', lang);
 	i18next.changeLanguage(lang);
 };
+
+// The server writes its messages in English, the locale key, so one with a key shows translated.
+export const serverText = <T>(i18n: i18nType, text: T, values?: TOptions | null): T | string =>
+	typeof text === 'string' && i18n.exists(text) ? i18n.t(text, values ?? undefined) : text;
 
 export default i18n;
 export const isLoading = isLoadingStore;

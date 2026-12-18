@@ -37,7 +37,7 @@
 	import '../app.css';
 
 	import { WEBUI_BASE_URL, WEBUI_HOSTNAME } from '$lib/constants';
-	import i18n, { initI18n, getLanguages, changeLanguage } from '$lib/i18n';
+	import i18n, { initI18n, getLanguages, changeLanguage, serverText } from '$lib/i18n';
 	import { bestMatchingLanguage } from '$lib/utils';
 	import { getAllTags } from '$lib/apis/chats';
 	import { putChatListRow } from '$lib/chat/listRow';
@@ -58,6 +58,9 @@
 	import { revealApp } from '$lib/utils/splash';
 
 	setContext('i18n', i18n);
+	// Error toasts mostly show server messages: this one place translates them all.
+	const showError = toast.error;
+	toast.error = (message, data) => showError(serverText(get(i18n), message), data);
 
 	const bc = new BroadcastChannel('active-tab-channel');
 

@@ -1,6 +1,6 @@
 import i18next from 'i18next';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { initI18n } from './index';
+import { initI18n, serverText } from './index';
 
 // Start the app's i18n in a browser with this saved choice and these languages.
 const start = async (saved: string | undefined, browserLanguages: string[]) => {
@@ -38,5 +38,33 @@ describe('initI18n', () => {
 
 	it('does not load a kept locale folder for a browser in that language', async () => {
 		expect((await start(undefined, ['it-IT', 'it'])).language).toBe('en-US');
+	});
+});
+
+describe('serverText', () => {
+	it('translates a server message that is a locale key, filling in its values', async () => {
+		const i18n = i18next.createInstance();
+		await i18n.init({
+			lng: 'fr-FR',
+			resources: {
+				'fr-FR': {
+					translation: {
+						'Model not found': 'Modèle introuvable',
+						'Still waiting for model… ({{elapsed}}s)': 'Toujours en attente du modèle… ({{elapsed}} s)'
+					}
+				}
+			}
+		});
+		expect(serverText(i18n, 'Model not found')).toBe('Modèle introuvable');
+		expect(serverText(i18n, 'Still waiting for model… ({{elapsed}}s)', { elapsed: 7 })).toBe(
+			'Toujours en attente du modèle… (7 s)'
+		);
+	});
+
+	it('leaves any other text as the server sent it', async () => {
+		const i18n = i18next.createInstance();
+		await i18n.init({ lng: 'fr-FR', resources: {} });
+		expect(serverText(i18n, 'Provider said: {{x}} failed.')).toBe('Provider said: {{x}} failed.');
+		expect(serverText(i18n, 42)).toBe(42);
 	});
 });

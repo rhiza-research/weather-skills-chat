@@ -9,6 +9,7 @@
 	import { createEventDispatcher } from 'svelte';
 	import { tick, getContext } from 'svelte';
 	import { shownStatus } from '$lib/chat/messageStatus';
+	import { serverText } from '$lib/i18n';
 	import type { Writable } from 'svelte/store';
 	import type { i18n as i18nType, t } from 'i18next';
 
@@ -853,7 +854,7 @@
 																{:else if status?.description === 'Generating search query'}
 																	{$i18n.t('Generating search query')}
 																{:else}
-																	{status?.description}
+																	{serverText($i18n, status?.description, status)}
 																{/if}
 													</div>
 												</div>

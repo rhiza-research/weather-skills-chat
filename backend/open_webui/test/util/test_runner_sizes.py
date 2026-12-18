@@ -157,10 +157,16 @@ class ClaimTest(IsolatedAsyncioTestCase):
         self.assertEqual(k8s._type_ttl(LARGE), 300)
         self.assertEqual(k8s._type_start_timeout(LARGE), 300)
 
-    def test_waiting_line_names_a_cold_size(self):
+    async def test_waiting_line_names_a_cold_size(self):
         self.assertEqual(k8s._waiting_status(None), k8s.WAITING_STATUS)
-        self.assertIn("Large", k8s._waiting_status(LARGE))
         self.assertIn("few minutes", k8s._waiting_status(LARGE))
+        events = []
+
+        async def emit(event):
+            events.append(event["data"])
+
+        await k8s._emit_waiting(emit, False, LARGE)
+        self.assertEqual(events[0]["runner"], LARGE.display_name)
 
 
 class SwitchTest(IsolatedAsyncioTestCase):
