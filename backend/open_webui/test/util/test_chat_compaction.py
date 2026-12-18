@@ -380,6 +380,28 @@ class ContextBudgetTest(unittest.IsolatedAsyncioTestCase):
         compact.assert_not_called()
         self.assertEqual(fitted[-1]["content"], cc.TOOL_RESULT_REMOVED)
 
+    async def test_a_call_just_under_the_window_is_fitted_with_headroom(self):
+        context_budget = cc.ContextBudget("c", "a2", _parent(usage={"context_used": 985}, compaction=self.done))
+        call = [*self.base, {"role": "tool", "content": "z" * 40}]
+        _, fitted = await self._fit(context_budget, call, AsyncMock())
+        self.assertEqual(fitted[-1]["content"], cc.TOOL_RESULT_REMOVED)
+
+    async def test_a_near_full_call_refused_as_a_bad_request_is_fitted_tighter(self):
+        context_budget = cc.ContextBudget("c", "a2", _parent(usage={"context_used": 950}, compaction=self.done))
+        call = [*self.base, {"role": "tool", "content": "z" * 400}]
+        _, fitted = await self._fit(context_budget, call, AsyncMock())
+        self.assertIs(fitted, call)
+
+        self.assertFalse(context_budget.overflowed(HTTPException(500)))
+        self.assertTrue(context_budget.overflowed(HTTPException(400)))
+        _, fitted = await self._fit(context_budget, fitted, AsyncMock())
+        self.assertEqual(fitted[-1]["content"], cc.TOOL_RESULT_REMOVED)
+
+    async def test_a_bad_request_well_under_the_window_is_not_an_overflow(self):
+        context_budget = cc.ContextBudget("c", "a2", _parent())
+        await self._fit(context_budget, self.base, AsyncMock())
+        self.assertFalse(context_budget.overflowed(HTTPException(400)))
+
     async def test_record_counts_the_prompt_tokens_a_compaction_keeps(self):
         context_budget = cc.ContextBudget("c", "a2", _parent())
         call = [{"role": "system", "content": "s" * 100}, *self.base]
