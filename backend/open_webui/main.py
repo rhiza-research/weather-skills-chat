@@ -571,7 +571,7 @@ def _preload_document_loaders() -> None:
     import xlrd  # noqa: F401
     from unstructured.partition.common.lang import detect_languages
 
-    detect_languages("Rainfall was above normal this month across the region.")
+    detect_languages("This must be called to load language detection.")
 
 
 async def _freeze_after(loads) -> None:
