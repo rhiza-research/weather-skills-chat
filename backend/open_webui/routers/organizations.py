@@ -130,6 +130,7 @@ async def update_organization(
         "can_add_skills",
         "can_add_knowledge",
         "can_use_large_runners",
+        "can_use_zarr_map",
     }
     flags = {k: raw.pop(k) for k in list(raw.keys()) if k in flag_keys}
     limit_set = "monthly_limit_usd" in raw

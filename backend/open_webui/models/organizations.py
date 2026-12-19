@@ -54,6 +54,8 @@ class Organization(Base):
     can_add_knowledge = Column(Boolean, nullable=False, default=False)
     # Members may use tool runner sizes that need approval.
     can_use_large_runners = Column(Boolean, nullable=False, default=False)
+    # Members may open Zarr stores on a map.
+    can_use_zarr_map = Column(Boolean, nullable=False, default=False)
     monthly_limit_usd = Column(Float, nullable=True, default=300.0)
     logo = Column(Text, nullable=True)
 
@@ -100,6 +102,7 @@ class OrganizationModel(BaseModel):
     can_add_skills: bool = False
     can_add_knowledge: bool = False
     can_use_large_runners: bool = False
+    can_use_zarr_map: bool = False
     monthly_limit_usd: Optional[float] = None
     usage: Optional[UsageTotalsModel] = None
     logo: Optional[str] = None
@@ -127,6 +130,7 @@ class OrganizationUpdateForm(BaseModel):
     can_add_skills: Optional[bool] = None
     can_add_knowledge: Optional[bool] = None
     can_use_large_runners: Optional[bool] = None
+    can_use_zarr_map: Optional[bool] = None
     monthly_limit_usd: Optional[float] = None
     logo: Optional[str] = None
 
