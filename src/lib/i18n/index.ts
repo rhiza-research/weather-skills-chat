@@ -94,8 +94,15 @@ export const changeLanguage = (lang: string) => {
 };
 
 // The server writes its messages in English, the locale key, so one with a key shows translated.
+// A template with values is filled in even untranslated: en-US keys map to "", which exists() treats as missing.
 export const serverText = <T>(i18n: i18nType, text: T, values?: TOptions | null): T | string =>
-	typeof text === 'string' && i18n.exists(text) ? i18n.t(text, values ?? undefined) : text;
+	typeof text !== 'string'
+		? text
+		: values
+			? i18n.t(text, { ...values, defaultValue: text })
+			: i18n.exists(text)
+				? i18n.t(text)
+				: text;
 
 // A message the server built from a template sends it with its values: build it in the user's language.
 export const localizedText = <T>(
