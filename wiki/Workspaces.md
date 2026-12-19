@@ -14,14 +14,14 @@ Under **People with access**, a search finds the organization's members by name 
 
 Someone with **Read** access can open the workspace's files. Someone with **Write** access can also work in it: start chats and scheduled tasks in it and upload files. Someone with **Manage** access can also share it: they open the same dialog and change anyone's access, their own included. A person named with one level while everyone has another gets the higher of the two. Only the owner renames or deletes the workspace, and the owner's access cannot be changed.
 
-A workspace in a personal organization cannot be shared. Someone removed from the organization loses the workspaces shared with them by name, and does not get them back if they are added again.
+A workspace in a personal organization cannot be shared. Someone removed from the organization loses the workspaces shared with them by name, and does not get them back if they are added again. When its owner leaves the organization or is deleted, the workspace goes to whoever it was shared with first to manage, else first to write. With no one, it is deleted with its files.
 
 ## Where workspaces are
 
 There are two places:
 
 - **Under the message box of a new chat**, the **Workspace** list is where a chat is started in a workspace and where a workspace is made. It lists the workspaces the user can write to, under **My workspaces** and **Workspaces shared with me**. See [Chats in a workspace](#chats-in-a-workspace).
-- **The Workspaces tab** on the **Configuration** page lists, for the active organization, the user's own workspaces under **My workspaces** and the ones other people shared with them under **Workspaces shared with me**. Each shows its address and how many chats and scheduled tasks it has. A user's own workspace is marked **Private**, **Shared** when it is shared with named people, or **Organization** when it is shared with everyone, and has **Share**, **Rename**, and **Delete**. A workspace shared with the user is marked **Read**, **Write**, or **Manage** and names its owner; one they manage also has **Share**. **New workspace** at the top asks for a name and creates one.
+- **The Workspaces tab** on the **Configuration** page lists, for the active organization, the user's own workspaces under **My workspaces** and the ones other people shared with them under **Workspaces shared with me**. Each has a **Copy API link** button for its address and shows how many chats and scheduled tasks it has. A user's own workspace is marked **Private**, **Shared** when it is shared with named people, or **Organization** when it is shared with everyone, and has **Share**, **Rename**, and **Delete**. A workspace shared with the user is marked **Read**, **Write**, or **Manage** and names its owner; one they manage also has **Share**. **New workspace** at the top asks for a name and creates one.
 
 A workspace has no page of its own. Its files are seen in the files panel of a chat that is in it, or read at its address.
 
@@ -43,7 +43,7 @@ In that chat:
 - With every message, the model is told the workspace's name, that its files are kept after the chat and shared with the workspace's other chats and scheduled tasks, how many files, Zarr stores, images, and folders it held when the chat started, what is at its top level, and to list and explore the files before downloading anything again. The chat's top shows the same note, collapsed under **The chat was started with the following notes as context:**.
 - Several chats and runs can work in a workspace at the same time. They see each other's files as they are written, and the intermediate results folder is shared too. A chat's file list is read again each time the chat is opened; while it stays open, it does not follow what another chat writes.
 - Anyone who can read the chat can read all of the workspace's files through it, in that chat's files panel. Sharing a chat that is in a workspace therefore shows the people it is shared with every file in the workspace, also the files other chats put there and files added later, and the **Share chat** dialog says so. They cannot change the files, and the workspace is not in their lists unless it is shared with them too. To work on the files they clone the chat.
-- If the workspace stops being shared with the person who started the chat, or they are lowered to **Read**, the chat stays theirs to read, with the workspace's files, but they can no longer send messages or upload files in it.
+- If the person who started the chat is lowered to **Read**, the chat stays theirs to read, with the workspace's files, but they can no longer send messages or upload files in it. If the workspace stops being shared with them, or they leave the organization, the chat stays theirs to read but its workspace files are no longer shown to them, and they cannot share the chat.
 
 Deleting a chat in a workspace leaves the workspace's files. Cloning one, making a share link to it, or using **New chat with these artifacts** copies the workspace's files as they are then; the copy is not in the workspace, and the model in a clone is told so.
 
@@ -58,7 +58,7 @@ A run by someone who cannot write to the workspace works on a copy of the worksp
 | | Who |
 |---|---|
 | Create a workspace | Any user |
-| Rename and delete it | Its owner |
+| Rename, delete, or transfer it to someone it is shared with | Its owner |
 | Share it | Its owner and people with **Manage** access |
 | Work in it: start chats, attach scheduled tasks, upload files | Its owner and people with **Write** or **Manage** access |
 | Open its files at its address, also from scripts as on [[Chat Artifacts]] | Its owner and people with any access |
@@ -68,11 +68,13 @@ People who work in a workspace share everything in it: a file one person's chat 
 
 ## Deleting a workspace
 
-**Delete** asks for confirmation and says how many chats and scheduled tasks are affected. For a workspace that is shared it adds that they may belong to other members. Then:
+**Delete** on a workspace that is shared first offers to transfer it instead, to anyone it is shared with, whatever their access. The person chosen becomes its owner and everyone else keeps the access they have; the former owner keeps only what everyone in the organization may do.
+
+Choosing to delete it, or deleting a workspace that is not shared, asks for confirmation and says how many chats and scheduled tasks are affected. For a workspace that is shared it adds that it is deleted for everyone it is shared with, whatever their access, and that some of the chats and tasks may be theirs. Then:
 
 - The workspace's files are deleted, in the way a deleted chat's are on [[Chat Artifacts]].
 - Its chats are archived. They keep their messages, are no longer in a workspace, and have no files.
-- Its scheduled tasks have their scheduled runs turned off and no longer use a workspace. Turning one back on runs it with files of its own each time.
+- Its scheduled tasks have their scheduled runs turned off. Turning one back on makes its runs fail until the task is given another workspace or none.
 
 ## Size
 

@@ -7,7 +7,7 @@ from open_webui.env import SRC_LOG_LEVELS
 from open_webui.internal.db import Base, get_db
 from open_webui.models.usage import UsageTotalsModel
 from pydantic import BaseModel, ConfigDict, field_validator
-from sqlalchemy import BigInteger, Boolean, Column, Float, Text, and_, or_
+from sqlalchemy import BigInteger, Boolean, Column, Float, Text, and_
 
 log = logging.getLogger(__name__)
 log.setLevel(SRC_LOG_LEVELS["MODELS"])
@@ -568,6 +568,9 @@ class OrganizationTable:
                 {"updated_at": int(time.time())}
             )
             db.commit()
+        from open_webui.utils.organizations import hand_over_workspaces
+
+        hand_over_workspaces(user_id, organization_id)
         if organization_id == PLATFORM_ORG_ID:
             # A stored admin role would add them back on their next request.
             self._drop_stored_admin(user_id)
@@ -672,7 +675,7 @@ class OrganizationTable:
         from open_webui.models.preferences import Preference
         from open_webui.models.secrets import Secret
         from open_webui.models.skill_packs import SkillPack
-        from open_webui.models.workspaces import Workspace, WorkspaceShare
+        from open_webui.models.workspaces import WorkspaceShare
 
         Chats.delete_shared_chats_by_user_id(user_id)
         with get_db() as db:
@@ -703,20 +706,11 @@ class OrganizationTable:
             db.query(Automation).filter_by(
                 user_id=user_id, visibility="private"
             ).delete()
-            # Like the rest, a workspace shared with everyone is kept.
-            owned = [
-                row[0]
-                for row in db.query(Workspace.id)
-                .filter_by(user_id=user_id, organization_access=None)
-                .all()
-            ]
-            db.query(WorkspaceShare).filter(
-                or_(WorkspaceShare.user_id == user_id, WorkspaceShare.workspace_id.in_(owned))
-            ).delete(synchronize_session=False)
-            db.query(Workspace).filter(Workspace.id.in_(owned)).delete(
-                synchronize_session=False
-            )
+            db.query(WorkspaceShare).filter_by(user_id=user_id).delete()
             db.commit()
+        from open_webui.utils.organizations import hand_over_workspaces
+
+        hand_over_workspaces(user_id)
 
     def remove_user_from_all_organizations(self, user_id: str) -> bool:
         with get_db() as db:

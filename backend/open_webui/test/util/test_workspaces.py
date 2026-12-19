@@ -232,6 +232,26 @@ class WorkspaceTest(unittest.TestCase):
         # The chat is still theirs to read, with the workspace's files.
         require_chat_files_read(chat.id, user(self.member))
 
+    def test_someone_revoked_loses_the_files_of_their_chat_too(self):
+        self._share(people={self.member: "write"})
+        chat = self._new_chat(self.member)
+        # Lowered to reading, they keep reading and sharing what they can read.
+        self._share(people={self.member: "read"})
+        require_chat_files_read(chat.id, user(self.member))
+        chats_router._require_writable_chat(chat.id, user(self.member))
+
+        self._share(people={})
+        self._refused(401, require_chat_files_read, chat.id, user(self.member))
+        self._refused(
+            401, asyncio.run, chats_router.share_chat_by_id(chat.id, user=user(self.member))
+        )
+        # The chat itself is still theirs.
+        self.assertIsNotNone(Chats.get_chat_by_id(chat.id))
+
+        # Others who can read the chat still read its files.
+        Chats.update_chat_visibility(chat.id, "organization")
+        require_chat_files_read(chat.id, user(self.other))
+
     def test_leaving_the_organization_ends_the_share_for_good(self):
         self._share(people={self.member: "write"})
         Organizations.remove_member(self.org, self.member)
@@ -239,6 +259,61 @@ class WorkspaceTest(unittest.TestCase):
 
         Organizations.add_member(self.org, self.member)
         self.assertEqual(self._files(self.member), [])
+
+    def _theirs(self, **access):
+        """A workspace the member owns, shared by name with these people."""
+        workspace = Workspaces.insert_new_workspace(self.member, "Theirs", self.org)
+        artifacts.chat_sandbox(workspace.id)
+        Workspaces.set_shared_access(
+            workspace.id, {getattr(self, who): level for who, level in access.items()}
+        )
+        return workspace
+
+    def test_a_workspace_goes_to_a_manager_when_its_owner_leaves(self):
+        workspace = self._theirs(other="write", owner="manage")
+
+        Organizations.remove_member(self.org, self.member)
+
+        # Managing outranks writing; the new owner no longer needs a share.
+        workspace = Workspaces.get_workspace_by_id(workspace.id)
+        self.assertEqual(workspace.user_id, self.owner)
+        self.assertIsNone(Workspaces.get_share_access(workspace.id, self.owner))
+        self.assertEqual(Workspaces.get_share_access(workspace.id, self.other), "write")
+        self.assertIsNone(router.workspace_access(user(self.member), workspace))
+        self.assertTrue((self.root / workspace.id).exists())
+
+    def test_a_workspace_nobody_can_take_over_is_deleted_when_its_owner_leaves(self):
+        shared = self._theirs(other="read")
+        mine = self._theirs()
+
+        Organizations.remove_member(self.org, self.member)
+
+        for workspace in (shared, mine):
+            self.assertIsNone(Workspaces.get_workspace_by_id(workspace.id))
+            self.assertFalse((self.root / workspace.id).exists())
+            self.assertTrue((self.root / artifacts.TRASH_DIRNAME / workspace.id).exists())
+
+    def test_the_owner_transfers_a_workspace_only_to_someone_it_is_shared_with(self):
+        self._share(people={self.member: "read"})
+        transfer = lambda to, as_user=self.owner: router.transfer_workspace(
+            self.workspace.id, router.WorkspaceOwnerForm(user_id=to), user=user(as_user)
+        )
+        self._refused(403, transfer, self.other, as_user=self.member)
+        with patch.object(router.Users, "get_user_by_id", lambda id: user(id)):
+            self._refused(400, transfer, self.other)
+            self._refused(400, transfer, self.owner)
+            self.assertTrue(transfer(self.member))
+
+        self.assertEqual(self._access(self.member), "owner")
+        self.assertIsNone(Workspaces.get_share_access(self.workspace.id, self.member))
+        self._refused(404, self._access, self.owner)
+
+    def test_a_workspace_goes_to_a_writer_when_its_owner_is_deleted(self):
+        workspace = self._theirs(other="write")
+
+        Organizations.delete_private_workspace_resources(self.member)
+
+        self.assertEqual(Workspaces.get_workspace_by_id(workspace.id).user_id, self.other)
 
     def test_deleting_archives_chats_turns_off_tasks_and_trashes_the_files(self):
         chat = self._new_chat(self.owner)
@@ -271,7 +346,8 @@ class WorkspaceTest(unittest.TestCase):
         self.assertIsNone(chat.workspace_id)
         task = Automations.get_automation_by_id(task.id)
         self.assertFalse(task.enabled)
-        self.assertIsNone(task.workspace_id)
+        # It keeps pointing at the deleted workspace, so a run fails.
+        self.assertEqual(task.workspace_id, self.workspace.id)
         self.assertFalse(self.folder.exists())
         self.assertTrue((self.root / artifacts.TRASH_DIRNAME / self.workspace.id).exists())
         # The archived chat no longer resolves to the deleted folder.
@@ -422,6 +498,13 @@ class TaskRunWorkspaceTest(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(kwargs["workspace_id"], self.workspace.id)
         artifacts.copy_sandbox.assert_not_called()
+
+    async def test_a_run_fails_when_its_workspace_was_deleted(self):
+        Workspaces.delete_workspace(self.workspace.id)
+
+        with self.assertRaisesRegex(ValueError, "workspace was deleted"):
+            await self._run("schedule")
+        self.runner.Chats.insert_new_chat.assert_not_called()
 
     async def test_a_run_by_someone_who_can_only_read_works_on_a_copy(self):
         Workspaces.update_workspace(self.workspace.id, {"organization_access": "read"})
