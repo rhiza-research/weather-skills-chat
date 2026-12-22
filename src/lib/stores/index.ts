@@ -96,6 +96,8 @@ export const chatWorkspace = writable<string | null>(null);
 export const chatWorkspaceAddress = writable<string | null>(null);
 // Its name, likewise.
 export const chatWorkspaceName = writable('');
+// Whether the viewer may rename it, or, for a chat in none, name its files into one.
+export const chatWorkspaceRenamable = writable(false);
 // The share link the page is showing; its files load from the public share API.
 export const sharedChatId: Writable<string | null> = writable(null);
 export const showCallOverlay = writable(false);

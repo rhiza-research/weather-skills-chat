@@ -35,9 +35,11 @@ This makes a workspace a place to publish data: a scheduled task that writes or 
 
 ## Chats in a workspace
 
-On a new chat, the folder button in the message box reads **New workspace**: the chat is not put in a workspace and keeps its own files, which no other chat sees. The button opens a list of the workspaces the user can write to. Choosing one starts the chat in that workspace when the first message is sent, and the button then shows its name. Typing a name in **Create a workspace** at the bottom of the list creates a workspace owned by the user and chooses it. The button is not shown for a temporary chat. A chat is put in a workspace only when it starts; it stays there, and a chat that was started outside a workspace cannot be moved into one. The chat is private, belongs to the person who started it, and is in the workspace's organization. Its files are not private when the workspace is shared: everyone the workspace is shared with can see what the chat writes there.
+On a new chat, the folder button in the message box reads **New workspace**: the chat is not put in a workspace and keeps its own files, which no other chat sees. The button opens a list of the workspaces the user can write to. Choosing one starts the chat in that workspace when the first message is sent, and the button then shows its name. Typing a name in **Create a workspace** at the bottom of the list creates a workspace owned by the user and chooses it. The button is not shown for a temporary chat. A chat is put in a workspace when it starts, or when its files are made into one (below), and it stays there. The chat is private, belongs to the person who started it, and is in the workspace's organization. Its files are not private when the workspace is shared: everyone the workspace is shared with can see what the chat writes there.
 
-In that chat:
+At the top of a chat's file list, next to the workspace's name or **No workspace**, the person who started the chat has **Rename**. In a chat in no workspace, naming it and confirming makes the chat's files a workspace of that name, owned by them and in the chat's organization, with the chat in it; the files stay as they are. In a chat in a workspace, the workspace's owner can rename it there.
+
+In a chat in a workspace:
 
 - The chat's files are the workspace's files. Skills read and write them, uploads land there, and the files panel shows them, with the workspace's name beside **Artifacts**.
 - With every message, the model is told the workspace's name, that its files are kept after the chat and shared with the workspace's other chats and scheduled tasks, how many files, Zarr stores, images, and folders it held when the chat started, what is at its top level, and to list and explore the files before downloading anything again. The chat's top shows the same note, collapsed under **The chat was started with the following notes as context:**.
@@ -45,7 +47,7 @@ In that chat:
 - Anyone who can read the chat can read all of the workspace's files through it, in that chat's files panel. Sharing a chat that is in a workspace therefore shows the people it is shared with every file in the workspace, also the files other chats put there and files added later, and the **Share chat** dialog says so. They cannot change the files, and the workspace is not in their lists unless it is shared with them too. To work on the files they clone the chat.
 - If the person who started the chat is lowered to **Read**, the chat stays theirs to read, with the workspace's files, but they can no longer send messages or upload files in it. If the workspace stops being shared with them, or they leave the organization, the chat stays theirs to read but its workspace files are no longer shown to them, and they cannot share the chat.
 
-Deleting a chat in a workspace leaves the workspace's files. Cloning one, making a share link to it, or using **New chat with these artifacts** copies the workspace's files as they are then; the copy is not in the workspace, and the model in a clone is told so.
+Deleting a chat in a workspace leaves the workspace's files. Cloning one or making a share link to it copies the workspace's files as they are then; the copy is not in the workspace, and the model in a clone is told so.
 
 ## Scheduled tasks in a workspace
 

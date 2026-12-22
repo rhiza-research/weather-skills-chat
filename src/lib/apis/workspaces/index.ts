@@ -28,6 +28,10 @@ export const getWorkspaceById = async (token: string, id: string) =>
 export const createWorkspace = async (token: string, workspace: object) =>
 	request(token, '/workspaces/', { method: 'POST', body: JSON.stringify(workspace) });
 
+// The chat's own files become a workspace of this name, which takes the chat's id.
+export const createWorkspaceFromChat = async (token: string, chatId: string, name: string) =>
+	request(token, `/workspaces/chat/${chatId}`, { method: 'POST', body: JSON.stringify({ name }) });
+
 export const updateWorkspaceById = async (token: string, id: string, workspace: object) =>
 	request(token, `/workspaces/${id}/update`, { method: 'POST', body: JSON.stringify(workspace) });
 

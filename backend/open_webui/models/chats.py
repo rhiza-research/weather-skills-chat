@@ -390,6 +390,11 @@ class ChatTable:
         with get_db() as db:
             return db.query(Chat.workspace_id).filter(Chat.id == id).scalar()
 
+    def set_workspace_id(self, id: str, workspace_id: str) -> None:
+        with get_db() as db:
+            db.query(Chat).filter(Chat.id == id).update({"workspace_id": workspace_id})
+            db.commit()
+
     def insert_new_chat(
         self,
         user_id: str,

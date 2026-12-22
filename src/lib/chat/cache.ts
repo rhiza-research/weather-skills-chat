@@ -430,6 +430,8 @@ export function putChat(document: any, artifacts: any[] | null = null) {
 			history.currentId = document?.chat?.history?.currentId || history.currentId;
 		}
 		if (document.title) existing.document.title = document.title;
+		// A chat's files can be made into a workspace after it starts.
+		if (document.workspace_id) existing.document.workspace_id = document.workspace_id;
 		if (document.chat?.title && existing.document.chat) {
 			existing.document.chat.title = document.chat.title;
 		}

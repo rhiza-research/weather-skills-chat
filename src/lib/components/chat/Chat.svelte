@@ -33,6 +33,7 @@
 		showArtifacts,
 		chatWorkspace,
 		chatWorkspaceAddress,
+		chatWorkspaceRenamable,
 		chatWorkspaceName,
 		artifactCopy,
 		tools,
@@ -263,13 +264,18 @@
 	const nameWorkspace = async (id: string | null) => {
 		chatWorkspaceName.set('');
 		chatWorkspaceAddress.set(null);
+		chatWorkspaceRenamable.set(false);
 		if (!id) return;
 		const workspace = await getWorkspaceById(localStorage.token, id).catch(() => null);
 		if (id !== $chatWorkspace) return;
 		chatWorkspaceName.set(workspace?.name ?? '');
 		chatWorkspaceAddress.set(workspace?.address || null);
+		chatWorkspaceRenamable.set(workspace?.access === 'owner');
 	};
 	$: nameWorkspace($chatWorkspace);
+	$: if (!$chatWorkspace) {
+		chatWorkspaceRenamable.set(chat?.id === $chatId && !!$user?.id && chat?.user_id === $user.id);
+	}
 	let chatOwnerName = '';
 	let cloning = false;
 	$: chatWritable =

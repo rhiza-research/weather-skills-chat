@@ -819,7 +819,9 @@ def _clear_chat_for_delete(id: str, user, user_permissions):
     try:
         from open_webui.utils.artifacts import delete_sandbox
 
-        delete_sandbox(id)
+        # A chat made into a workspace shares its id, and so its folder, with it.
+        if not chat.workspace_id:
+            delete_sandbox(id)
     except Exception:
         log.exception("Failed to delete chat artifacts")
     return chat

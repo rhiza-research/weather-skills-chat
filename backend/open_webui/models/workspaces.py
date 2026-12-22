@@ -82,16 +82,17 @@ class WorkspaceUpdateForm(BaseModel):
 
 class WorkspaceTable:
     def insert_new_workspace(
-        self, user_id: str, name: str, organization_id: str
+        self, user_id: str, name: str, organization_id: str, id: Optional[str] = None
     ) -> WorkspaceModel:
+        """id, when given, is a chat's: its folder becomes the workspace's."""
         now = int(time.time())
         with get_db() as db:
-            attempts = 3
+            attempts = 1 if id else 3
             while True:
-                id = str(uuid.uuid4())
+                workspace_id = id or str(uuid.uuid4())
                 row = Workspace(
-                    id=id,
-                    address_id=address_id(id),
+                    id=workspace_id,
+                    address_id=address_id(workspace_id),
                     name=name,
                     user_id=user_id,
                     organization_id=organization_id,

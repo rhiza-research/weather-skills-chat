@@ -151,6 +151,32 @@ def create_workspace(
     return _item(workspace, user)
 
 
+@router.post("/chat/{chat_id}", response_model=WorkspaceListItem)
+def create_workspace_from_chat(
+    chat_id: str, form_data: WorkspaceUpdateForm, user=Depends(get_verified_user)
+):
+    """Make the files of a chat not in a workspace into one, named and owned by
+    the chat's owner. It takes the chat's id, so its folder is the one the files
+    are already in and no copy is made."""
+    from open_webui.models.chats import Chats
+    from open_webui.utils.artifacts import chat_sandbox
+
+    chat = Chats.get_chat_by_id(chat_id)
+    if (
+        not chat
+        or chat.user_id != user.id
+        or chat.workspace_id
+        or not is_member(chat.organization_id, user.id)
+    ):
+        raise _forbidden()
+    workspace = Workspaces.insert_new_workspace(
+        user.id, _name(form_data.name), chat.organization_id, id=chat.id
+    )
+    chat_sandbox(workspace.id)
+    Chats.set_workspace_id(chat.id, workspace.id)
+    return _item(workspace, user)
+
+
 @router.get("/{id}", response_model=WorkspaceListItem)
 def get_workspace(id: str, user=Depends(get_verified_user)):
     return _item(_readable(id, user), user)

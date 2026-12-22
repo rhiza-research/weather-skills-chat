@@ -166,6 +166,36 @@ class WorkspaceTest(unittest.TestCase):
         self.assertEqual(self._access(self.member), "read")
         self._refused(403, self._new_chat, self.member)
 
+    def test_a_chat_outside_a_workspace_names_its_files_into_one(self):
+        chat = asyncio.run(
+            chats_router.create_new_chat(
+                ChatForm(chat={"title": "New Chat"}), user=user(self.member), organization_id=self.org
+            )
+        )
+        self.addCleanup(Chats.delete_chat_by_id, chat.id)
+        artifacts.write_bytes(chat.id, "out.txt", b"x")
+        make = router.create_workspace_from_chat
+
+        # Only the chat's owner, and only once.
+        self._refused(403, make, chat.id, router.WorkspaceUpdateForm(name="Kept"), user=user(self.other))
+        self._refused(
+            403, make, self._new_chat(self.owner).id, router.WorkspaceUpdateForm(name="Kept"), user=user(self.owner)
+        )
+        workspace = make(chat.id, router.WorkspaceUpdateForm(name="Kept"), user=user(self.member))
+        self.addCleanup(Workspaces.delete_workspace, workspace.id)
+        self._refused(403, make, chat.id, router.WorkspaceUpdateForm(name="Again"), user=user(self.member))
+
+        # It takes the chat's id, so the files stay where they are.
+        self.assertEqual((workspace.id, workspace.name, workspace.access), (chat.id, "Kept", "owner"))
+        self.assertEqual(Chats.get_workspace_id(chat.id), workspace.id)
+        self.assertEqual(artifacts.chat_sandbox(chat.id), self.root / chat.id)
+        self.assertEqual((self.root / chat.id / "out.txt").read_bytes(), b"x")
+        self.assertEqual(Workspaces.attached_counts(workspace.id)["chats"], 1)
+
+        # Deleting the chat leaves the workspace's files.
+        chats_router._clear_chat_for_delete(chat.id, SimpleNamespace(id=self.member, role="admin"), {})
+        self.assertTrue((self.root / chat.id / "out.txt").exists())
+
     def test_copying_an_attached_chat_copies_the_workspace(self):
         chat = self._new_chat(self.owner)
         artifacts.copy_sandbox(chat.id, "clone-1")
