@@ -9,6 +9,7 @@ from unittest.mock import MagicMock, patch
 from open_webui.utils.builtin_tools import (
     PNG_TRAILER,
     display_image,
+    fit_image_for_model,
     looks_like_display_image,
     wait_for_sandbox_image,
 )
@@ -105,6 +106,51 @@ class DisplayImageToolTest(unittest.TestCase):
             self.assertIsInstance(out, list)
             self.assertIn("plot.png", out[0])
             self.assertTrue(out[1].startswith("data:image/png;base64,"))
+
+
+class FitImageForModelTest(unittest.TestCase):
+    def _png(self, size, noise=False):
+        import io
+        import os
+
+        from PIL import Image
+
+        image = (
+            Image.frombytes("RGB", size, os.urandom(size[0] * size[1] * 3))
+            if noise
+            else Image.new("RGB", size, "white")
+        )
+        out = io.BytesIO()
+        image.save(out, format="PNG")
+        return out.getvalue()
+
+    def _fit(self, data, **limits):
+        with patch.multiple("open_webui.utils.builtin_tools", **limits):
+            return fit_image_for_model(data, "image/png")
+
+    def test_image_a_model_can_take_is_unchanged(self):
+        data = self._png((1200, 800))
+        self.assertEqual(fit_image_for_model(data, "image/png"), (data, "image/png", ""))
+
+    def test_too_many_bytes_is_reencoded_at_full_size(self):
+        data = self._png((1200, 800))
+        out, mime, note = self._fit(data, MODEL_IMAGE_MAX_BYTES=len(data) - 1)
+        self.assertEqual((mime, note), ("image/webp", ""))
+        self.assertLess(len(out), len(data))
+
+    def test_too_wide_is_scaled_to_the_side_limit(self):
+        out, mime, note = self._fit(self._png((2000, 1000)), MODEL_IMAGE_MAX_SIDE=1000)
+        self.assertEqual(mime, "image/webp")
+        self.assertEqual(note, " Scaled down from 2000×1000; the file is unchanged.")
+
+    def test_still_too_many_bytes_is_scaled_until_it_fits(self):
+        out, _, note = self._fit(self._png((800, 800), noise=True), MODEL_IMAGE_MAX_BYTES=50_000)
+        self.assertLessEqual(len(out), 50_000)
+        self.assertEqual(note, " Scaled down from 800×800; the file is unchanged.")
+
+    def test_large_unreadable_image_raises(self):
+        with self.assertRaises(Exception):
+            fit_image_for_model(PNG + b"\x00" * 4_000_000, "image/png")
 
 
 class DisplayHtmlToolTest(unittest.TestCase):

@@ -1611,7 +1611,12 @@ LIST_ARTIFACTS_SPEC = {
 }
 
 
-DISPLAY_IMAGE_MAX_BYTES = 8 * 1024 * 1024
+# The ingress request limit, so any uploaded image can be read.
+DISPLAY_IMAGE_MAX_BYTES = 50 * 1024 * 1024
+# Bedrock's per-image limits, the lowest of the providers OpenRouter sends
+# Claude to (the Claude API allows 10 MB of base64).
+MODEL_IMAGE_MAX_SIDE = 8000
+MODEL_IMAGE_MAX_BYTES = 3_750_000
 DISPLAY_IMAGE_WAIT_S = 10.0
 DISPLAY_IMAGE_POLL_S = 0.25
 DISPLAY_IMAGE_TYPES = {
@@ -1725,7 +1730,7 @@ def display_image(
     """Load a sandbox image and return it for inline display in the chat."""
     import base64
 
-    from open_webui.utils.artifacts import INTERMEDIATE_RESULTS_DIRNAME, resolve_in_sandbox
+    from open_webui.utils.artifacts import resolve_in_sandbox
 
     metadata = __metadata__ or {}
     chat_id = metadata.get("chat_id")
@@ -1779,12 +1784,51 @@ def display_image(
             f"({len(data)} bytes; max {DISPLAY_IMAGE_MAX_BYTES})."
         )
 
+    try:
+        data, mime, scaled = fit_image_for_model(data, mime)
+    except Exception:
+        return f"`{rel}` could not be read as an image."
+
     encoded = base64.b64encode(data).decode("ascii")
     data_url = f"data:{mime};base64,{encoded}"
-    note = f"Showing `{rel}`."
+    return [_display_note(rel) + scaled, data_url]
+
+
+def _display_note(rel: str) -> str:
+    from open_webui.utils.artifacts import INTERMEDIATE_RESULTS_DIRNAME
+
     if INTERMEDIATE_RESULTS_DIRNAME in Path(rel).parts:
-        note = f"Showing `{rel}` (from intermediate_results)."
-    return [note, data_url]
+        return f"Showing `{rel}` (from intermediate_results)."
+    return f"Showing `{rel}`."
+
+
+def fit_image_for_model(data: bytes, mime: str) -> tuple[bytes, str, str]:
+    """data as is if a model can take it, else a WebP that fits, and a note if
+    it had to be scaled down."""
+    import io
+
+    from PIL import Image
+
+    from open_webui.utils.task_image import shrink_image
+
+    try:
+        image = Image.open(io.BytesIO(data))
+    except Exception:
+        if len(data) <= MODEL_IMAGE_MAX_BYTES:
+            return data, mime, ""
+        raise
+    with image:
+        if max(image.size) <= MODEL_IMAGE_MAX_SIDE and len(data) <= MODEL_IMAGE_MAX_BYTES:
+            return data, mime, ""
+        (w, h) = image.size
+        side = min(max(w, h), MODEL_IMAGE_MAX_SIDE)
+        # Bytes grow with pixel count, so shrink each side by the root of the excess.
+        small = shrink_image(image, (side, side), "WEBP", quality=90)
+        while len(small) > MODEL_IMAGE_MAX_BYTES:
+            side = int(side * 0.95 * (MODEL_IMAGE_MAX_BYTES / len(small)) ** 0.5)
+            small = shrink_image(image, (side, side), "WEBP", quality=90)
+    scaled = f" Scaled down from {w}×{h}; the file is unchanged." if side < max(w, h) else ""
+    return small, "image/webp", scaled
 
 
 DISPLAY_IMAGE_SPEC = {
@@ -2377,6 +2421,7 @@ async def read_artifact(
                 (
                     f"{allowed_note} "
                     "The image is attached as a vision input after this tool result."
+                    + shown[0].removeprefix(_display_note(rel))
                 ),
                 *shown[1:],
             ]
