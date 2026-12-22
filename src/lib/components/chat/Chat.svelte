@@ -448,6 +448,8 @@
 				loading = false;
 				loadingChatId = null;
 				revealApp();
+				// The new-chat screen skips its setup while a chat id is set.
+				chatId.set('');
 				await goto('/');
 				return;
 			}
@@ -1110,24 +1112,12 @@
 		settleScroll = true;
 		taskIds = null;
 		stopRequested = false;
-		chatId.set(id);
 
 		const token = localStorage.token;
 		const tasksPromise = getTaskIdsByChatId(token, id).catch(() => null);
 
-		let loadedChat = null;
-		try {
-			loadedChat = (await documentForOpen(token, id)).document;
-		} catch (error) {
-			if (loadingChatId === id) {
-				await goto('/');
-			}
-			return null;
-		}
-		if (loadingChatId !== id || !loadedChat) {
-			if (loadingChatId === id && !loadedChat) await goto('/');
-			return null;
-		}
+		const loadedChat = await documentForOpen(token, id).then((open) => open.document, () => null);
+		if (loadingChatId !== id || !loadedChat) return null;
 		// A chat from another of the user's orgs opens in that org, with its models and sidebar.
 		await switchOrganization(loadedChat.organization_id, token).catch((error) =>
 			toast.error(`${error}`)
