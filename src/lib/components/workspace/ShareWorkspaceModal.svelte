@@ -7,7 +7,8 @@
 		type WorkspaceAccess,
 		type WorkspaceSharing
 	} from '$lib/apis/workspaces';
-	import { WEBUI_BASE_URL } from '$lib/constants';
+	import { avatarSrc } from '$lib/utils';
+	import MemberPicker, { EVERYONE } from '$lib/components/common/MemberPicker.svelte';
 	import Modal from '$lib/components/common/Modal.svelte';
 	import Check from '$lib/components/icons/Check.svelte';
 	import UsersSolid from '$lib/components/icons/UsersSolid.svelte';
@@ -20,8 +21,6 @@
 	// The Share chat dialog's people section, with a level of access on each row.
 	export let show = false;
 	export let workspace: { id: string; name: string } | null = null;
-
-	const EVERYONE = 'everyone';
 
 	type Member = WorkspaceSharing['members'][number];
 
@@ -45,23 +44,6 @@
 	$: members = sharing?.members ?? [];
 	$: people = members.filter((m) => m.user_id in (sharing?.user_access ?? {}));
 	$: everyone = !!sharing?.organization_access;
-	$: query = search.trim().toLowerCase();
-	$: matchEveryone = !picked && !everyone && everyoneLabel.toLowerCase().includes(query);
-	$: matches = picked
-		? []
-		: members.filter(
-				(m) =>
-					!(m.user_id in (sharing?.user_access ?? {})) &&
-					`${m.name ?? ''} ${m.email ?? ''}`.toLowerCase().includes(query)
-			);
-
-	// The pictures member lists already trust; anything else shows the default.
-	const avatarSrc = (url: string | null) =>
-		url?.startsWith(WEBUI_BASE_URL) ||
-		url?.startsWith('https://www.gravatar.com/avatar/') ||
-		url?.startsWith('data:')
-			? url
-			: '/user.png';
 
 	const load = async (id: string) => {
 		try {
@@ -79,16 +61,6 @@
 		} catch (error) {
 			toast.error(`${error}`);
 		}
-	};
-
-	const pick = (entry: Member | typeof EVERYONE) => {
-		picked = entry;
-		search =
-			entry === EVERYONE
-				? everyoneLabel
-				: entry.name && entry.email
-					? `${entry.name} (${entry.email})`
-					: entry.name || entry.email || '';
 	};
 
 	// The selects hand over their value as a string.
@@ -134,107 +106,13 @@
 					</h3>
 
 					<form class="flex items-center gap-2" on:submit|preventDefault={addPicked}>
-						<!-- The matches show while the search has focus or text in it. -->
-						<div class="group relative flex-1">
-							<!-- The picked entry keeps its picture, as in the matches. -->
-							{#if picked}
-								<span
-									class="pointer-events-none absolute top-1/2 left-3 flex -translate-y-1/2"
-									aria-hidden="true"
-								>
-									{#if picked !== EVERYONE}
-										<img
-											src={avatarSrc(picked.profile_image_url)}
-											alt=""
-											class="size-5 shrink-0 rounded-full object-cover"
-										/>
-									{:else if sharing.organization_logo}
-										<img
-											src={sharing.organization_logo}
-											alt=""
-											class="size-5 shrink-0 rounded-full object-cover"
-										/>
-									{:else}
-										<span class="flex size-5 shrink-0 items-center justify-center text-muted">
-											<UsersSolid className="size-4" />
-										</span>
-									{/if}
-								</span>
-							{/if}
-							<input
-								class="field-outline focus:border-gray-500 {picked ? 'pl-10' : ''}"
-								type="search"
-								autocomplete="off"
-								placeholder={$i18n.t('Search people in {{NAME}}', {
-									NAME: sharing.organization_name
-								})}
-								aria-label={$i18n.t('Search people in {{NAME}}', {
-									NAME: sharing.organization_name
-								})}
-								bind:value={search}
-								on:input={() => {
-									picked = null;
-								}}
-								on:keydown={(e) => {
-									if (e.key === 'Enter' && !picked && (matchEveryone || matches.length)) {
-										e.preventDefault();
-										pick(matchEveryone ? EVERYONE : matches[0]);
-									}
-								}}
-							/>
-							{#if matchEveryone || matches.length}
-								<ul
-									class="menu-panel absolute top-full right-0 left-0 mt-1 max-h-48 flex-col overflow-y-auto {search.trim()
-										? 'flex'
-										: 'hidden group-focus-within:flex'}"
-								>
-									{#if matchEveryone}
-										<li>
-											<button
-												type="button"
-												class="menu-item w-full text-left"
-												on:click={() => pick(EVERYONE)}
-											>
-												<!-- The organization's logo, or the team icon when it has none. -->
-												{#if sharing.organization_logo}
-													<img
-														src={sharing.organization_logo}
-														alt=""
-														class="size-5 shrink-0 rounded-full object-cover"
-													/>
-												{:else}
-													<span class="flex size-5 shrink-0 items-center justify-center text-muted">
-														<UsersSolid className="size-4" />
-													</span>
-												{/if}
-												<span class="truncate">{everyoneLabel}</span>
-											</button>
-										</li>
-									{/if}
-									{#each matches as member (member.user_id)}
-										<li>
-											<button
-												type="button"
-												class="menu-item w-full text-left"
-												on:click={() => pick(member)}
-											>
-												<img
-													src={avatarSrc(member.profile_image_url)}
-													alt=""
-													class="size-5 shrink-0 rounded-full object-cover"
-												/>
-												<span class="truncate">
-													{member.name || member.email}
-													{#if member.name && member.email}
-														<span class="text-xs text-muted">{member.email}</span>
-													{/if}
-												</span>
-											</button>
-										</li>
-									{/each}
-								</ul>
-							{/if}
-						</div>
+						<MemberPicker
+							bind:picked
+							bind:search
+							members={members.filter((m) => !people.includes(m))}
+							everyone={everyone ? null : { label: everyoneLabel, logo: sharing.organization_logo }}
+							placeholder={$i18n.t('Search people in {{NAME}}', { NAME: sharing.organization_name })}
+						/>
 						<select
 							class="field-outline w-28 shrink-0 focus:border-gray-500"
 							aria-label={$i18n.t('Access')}

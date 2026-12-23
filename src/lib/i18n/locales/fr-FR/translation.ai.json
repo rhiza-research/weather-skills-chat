@@ -2266,11 +2266,6 @@
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-11-24T20:50:29Z"
 		},
-		"New chat with these artifacts": {
-			"ai_generated": true,
-			"model": "claude-opus-5-5",
-			"translated_at": "2026-11-24T20:50:29Z"
-		},
 		"New messages": {
 			"ai_generated": true,
 			"model": "claude-opus-5-5",
@@ -3416,11 +3411,6 @@
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-11-24T20:50:29Z"
 		},
-		"Start a new chat with a copy of these artifacts": {
-			"ai_generated": true,
-			"model": "claude-opus-5-5",
-			"translated_at": "2026-11-24T20:50:29Z"
-		},
 		"Still stuck? Contact": {
 			"ai_generated": true,
 			"model": "claude-opus-5-5",
@@ -4476,6 +4466,11 @@
 			"model": "claude-opus-5-5",
 			"translated_at": "2026-12-03T00:44:33Z"
 		},
+		"Copy API link": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-17T22:30:00Z"
+		},
 		"Copy code to open in Python": {
 			"ai_generated": true,
 			"model": "claude-opus-5-5",
@@ -4542,11 +4537,6 @@
 			"translated_at": "2026-12-09T22:04:31Z"
 		},
 		"Everyone who can read this chat can see all of its workspace's files.": {
-			"ai_generated": true,
-			"model": "claude-fable-5-2",
-			"translated_at": "2026-12-09T23:40:00Z"
-		},
-		"The chats and tasks may belong to other members.": {
 			"ai_generated": true,
 			"model": "claude-fable-5-2",
 			"translated_at": "2026-12-09T23:40:00Z"
@@ -4685,6 +4675,36 @@
 			"ai_generated": true,
 			"model": "claude-fable-5-2",
 			"translated_at": "2026-12-16T18:00:00Z"
+		},
+		"Transferred the workspace to {{NAME}}": {
+			"ai_generated": true,
+			"model": "claude-sonnet-5-5",
+			"translated_at": "2026-12-18T23:42:00Z"
+		},
+		"Transfer or delete this workspace?": {
+			"ai_generated": true,
+			"model": "claude-sonnet-5-5",
+			"translated_at": "2026-12-18T23:42:00Z"
+		},
+		"Transfer to {{NAME}}": {
+			"ai_generated": true,
+			"model": "claude-sonnet-5-5",
+			"translated_at": "2026-12-18T23:42:00Z"
+		},
+		"It is deleted for everyone it is shared with, whatever their access, and some of these chats and tasks may be theirs.": {
+			"ai_generated": true,
+			"model": "claude-sonnet-5-5",
+			"translated_at": "2026-12-18T23:42:00Z"
+		},
+		"Make this chat's files a workspace named “{{name}}”? You can then share it and use it in other chats and scheduled tasks.": {
+			"ai_generated": true,
+			"model": "claude-opus-5-5",
+			"translated_at": "2026-12-23T00:40:39Z"
+		},
+		"Transfer it to someone it is shared with, or delete it.": {
+			"ai_generated": true,
+			"model": "claude-sonnet-5-5",
+			"translated_at": "2026-12-18T23:44:12Z"
 		}
 	}
 }

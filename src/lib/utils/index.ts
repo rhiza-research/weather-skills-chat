@@ -1293,3 +1293,11 @@ export const convertOpenApiToToolPayload = (openApiSpec) => {
 
 	return toolPayload;
 };
+
+// The pictures member lists already trust; anything else shows the default.
+export const avatarSrc = (url: string | null) =>
+	url?.startsWith(WEBUI_BASE_URL) ||
+	url?.startsWith('https://www.gravatar.com/avatar/') ||
+	url?.startsWith('data:')
+		? url
+		: '/user.png';

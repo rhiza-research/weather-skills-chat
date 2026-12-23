@@ -82,16 +82,17 @@ class WorkspaceUpdateForm(BaseModel):
 
 class WorkspaceTable:
     def insert_new_workspace(
-        self, user_id: str, name: str, organization_id: str
+        self, user_id: str, name: str, organization_id: str, id: Optional[str] = None
     ) -> WorkspaceModel:
+        """id, when given, is a chat's: its folder becomes the workspace's."""
         now = int(time.time())
         with get_db() as db:
-            attempts = 3
+            attempts = 1 if id else 3
             while True:
-                id = str(uuid.uuid4())
+                workspace_id = id or str(uuid.uuid4())
                 row = Workspace(
-                    id=id,
-                    address_id=address_id(id),
+                    id=workspace_id,
+                    address_id=address_id(workspace_id),
                     name=name,
                     user_id=user_id,
                     organization_id=organization_id,
@@ -183,6 +184,15 @@ class WorkspaceTable:
                     )
             db.commit()
 
+    def set_owner(self, id: str, user_id: str) -> None:
+        """Make someone the owner, who no longer needs a share."""
+        with get_db() as db:
+            db.query(Workspace).filter_by(id=id).update(
+                {"user_id": user_id, "updated_at": int(time.time())}
+            )
+            db.query(WorkspaceShare).filter_by(workspace_id=id, user_id=user_id).delete()
+            db.commit()
+
     def update_workspace(self, id: str, updates: dict) -> Optional[WorkspaceModel]:
         with get_db() as db:
             db.query(Workspace).filter_by(id=id).update(
@@ -204,12 +214,40 @@ class WorkspaceTable:
                 "tasks": db.query(Automation).filter_by(workspace_id=id).count(),
             }
 
+    def hand_over(self, user_id: str, organization_id: Optional[str] = None) -> list[str]:
+        """Give each workspace the user owns to the first person it was shared
+        with to manage, else the first to write. Returns the ids with no one."""
+        orphans = []
+        with get_db() as db:
+            owned = db.query(Workspace).filter_by(user_id=user_id)
+            if organization_id:
+                owned = owned.filter_by(organization_id=organization_id)
+            for workspace in owned.all():
+                shares = (
+                    db.query(WorkspaceShare)
+                    .filter_by(workspace_id=workspace.id)
+                    .order_by(WorkspaceShare.created_at)
+                    .all()
+                )
+                heir = next(
+                    (s for level in ("manage", "write") for s in shares if s.access == level),
+                    None,
+                )
+                if heir:
+                    workspace.user_id = heir.user_id
+                    db.delete(heir)
+                else:
+                    orphans.append(workspace.id)
+            db.commit()
+        return orphans
+
     def delete_workspace(self, id: str) -> list[str]:
         """Delete the workspace row, archive its chats and turn off its tasks'
         scheduled runs. Returns the tasks' ids, whose jobs the caller removes.
 
-        The chats and tasks are detached, so they never resolve to the deleted
-        folder again.
+        The chats are detached, so they never resolve to the deleted folder
+        again. The tasks keep their workspace_id, so a run fails instead of
+        starting on files of its own.
         """
         from open_webui.models.automations import Automation
         from open_webui.models.chats import Chat
@@ -222,7 +260,7 @@ class WorkspaceTable:
                 {"archived": True, "workspace_id": None}, synchronize_session=False
             )
             db.query(Automation).filter_by(workspace_id=id).update(
-                {"enabled": False, "workspace_id": None}, synchronize_session=False
+                {"enabled": False}, synchronize_session=False
             )
             db.query(WorkspaceShare).filter_by(workspace_id=id).delete()
             db.query(Workspace).filter_by(id=id).delete()

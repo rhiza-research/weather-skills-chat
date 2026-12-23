@@ -11,6 +11,7 @@
 		chatArtifactLists,
 		chatWorkspace,
 		chatWorkspaceName,
+		chatWorkspaceRenamable,
 		artifactCopy,
 		revealArtifact
 	} from '$lib/stores';
@@ -23,7 +24,8 @@
 		uploadChatArtifact
 	} from '$lib/apis/artifacts';
 	import { shouldLoadArtifactList } from '$lib/chat/artifactsList';
-	import { ensureArtifacts, refreshArtifacts } from '$lib/chat/cache';
+	import { ensureArtifacts, refetchChat, refreshArtifacts } from '$lib/chat/cache';
+	import { createWorkspaceFromChat, updateWorkspaceById } from '$lib/apis/workspaces';
 	import XMark from '../icons/XMark.svelte';
 	import ArrowLeft from '../icons/ArrowLeft.svelte';
 	import { isUnsupportedArchive } from '$lib/utils';
@@ -34,11 +36,10 @@
 	import HtmlArtifactFrame from '../common/HtmlArtifactFrame.svelte';
 	import ArtifactBrowser from './ArtifactBrowser.svelte';
 	import { crumbsKey, openedCrumbs } from './ArtifactTreeNode.svelte';
-	import { goto } from '$app/navigation';
 	import ArrowUpTray from '../icons/ArrowUpTray.svelte';
-	import PencilSquare from '../icons/PencilSquare.svelte';
-	import { newChatWithArtifacts } from '$lib/apis/chats';
+	import PencilLine from '../icons/PencilLine.svelte';
 	import Spinner from '../common/Spinner.svelte';
+	import ConfirmDialog from '../common/ConfirmDialog.svelte';
 	import ProvenanceView from './ProvenanceView.svelte';
 
 	// A share link's frozen files: browse and download only.
@@ -64,16 +65,32 @@
 
 	// Set by Chat.svelte while this chat's files are copied in from another chat.
 	$: copyState = $artifactCopy?.chatId === $chatId ? $artifactCopy.state : null;
-	let startingChat = false;
-	const startChatWithArtifacts = async () => {
-		startingChat = true;
+	let renaming = false;
+	let renameValue = '';
+	let confirmName: string | null = null;
+	// Renames the chat's workspace, or, once confirmed, makes the chat's own files a workspace.
+	const rename = async () => {
+		const id = $chatId;
+		const name = renameValue.trim();
+		if (!id || !name) return;
+		if (!$chatWorkspace && confirmName === null) {
+			confirmName = name;
+			return;
+		}
+		confirmName = null;
 		try {
-			const created = await newChatWithArtifacts(localStorage.token, $chatId);
-			await goto(`/c/${created.id}`);
+			if ($chatWorkspace) {
+				chatWorkspaceName.set(
+					(await updateWorkspaceById(localStorage.token, $chatWorkspace, { name })).name
+				);
+			} else {
+				const workspace = await createWorkspaceFromChat(localStorage.token, id, name);
+				await refetchChat(localStorage.token, id);
+				chatWorkspace.set(workspace.id);
+			}
+			renaming = false;
 		} catch (error) {
 			toast.error(`${error}`);
-		} finally {
-			startingChat = false;
 		}
 	};
 	let uploading = false;
@@ -356,6 +373,18 @@
 	title={modalAlt}
 />
 
+<ConfirmDialog
+	show={confirmName !== null}
+	title={$i18n.t('New workspace')}
+	message={$i18n.t(
+		"Make this chat's files a workspace named “{{name}}”? You can then share it and use it in other chats and scheduled tasks.",
+		{ name: confirmName }
+	)}
+	confirmLabel={$i18n.t('Create')}
+	on:confirm={rename}
+	on:cancel={() => (confirmName = null)}
+/>
+
 <div class="w-full h-full max-h-full relative flex flex-col bg-surface min-h-0 overflow-hidden" data-tour="artifacts">
 	{#if hasPreview}
 		<div
@@ -445,7 +474,21 @@
 		<div class={bar}>
 			<div class="flex items-baseline gap-2 {barTitle}">
 				<span class="shrink-0">{$i18n.t('Artifacts')}</span>
-				{#if $chatWorkspace}
+				{#if renaming}
+					<form class="flex min-w-0 flex-1 rounded-md px-1.5" on:submit|preventDefault={rename}>
+						<!-- svelte-ignore a11y-autofocus -->
+						<input
+							class="field-bare min-w-0 flex-1 text-xs font-normal"
+							bind:value={renameValue}
+							maxlength="100"
+							autocomplete="off"
+							autofocus
+							placeholder={$i18n.t('Workspace name')}
+							aria-label={$i18n.t('Workspace name')}
+							on:keydown={(e) => e.key === 'Escape' && (renaming = false)}
+						/>
+					</form>
+				{:else if $chatWorkspace}
 					<Tooltip
 						className="flex min-w-0"
 						content={$i18n.t("These files are the workspace's: kept between chats and shared with its other chats and scheduled tasks")}
@@ -455,21 +498,25 @@
 							{$chatWorkspaceName || $i18n.t('In a workspace')}
 						</span>
 					</Tooltip>
+				{:else if !readOnly}
+					<span class="truncate text-xs font-normal text-muted">{$i18n.t('No workspace')}</span>
 				{/if}
 			</div>
-			<!-- The full row measures about 392px; narrower than 400px, the new-chat button drops its label. -->
+			<!-- Narrower than 400px, the button drops its label. -->
 			<div class={barActions}>
-				{#if !readOnly && !copyState && files.length > 0 && $chatId && $chatId !== 'local'}
-					<Tooltip content={$i18n.t('Start a new chat with a copy of these artifacts')} placement="bottom">
+				{#if !readOnly && $chatWorkspaceRenamable && copyState !== 'copying' && $chatId && $chatId !== 'local'}
+					<Tooltip content={$i18n.t('Rename')} placement="bottom">
 						<button
 							type="button"
 							class={barButton}
-							disabled={startingChat}
-							on:click={startChatWithArtifacts}
-							aria-label={$i18n.t('New chat with these artifacts')}
+							on:click={() => {
+								renameValue = $chatWorkspace ? $chatWorkspaceName : '';
+								renaming = true;
+							}}
+							aria-label={$i18n.t('Rename')}
 						>
-							<PencilSquare className="size-4" strokeWidth="2" />
-							<span class="hidden @min-[400px]:inline">{$i18n.t('New chat with these artifacts')}</span>
+							<PencilLine className="size-4" />
+							<span class="hidden @min-[400px]:inline">{$i18n.t('Rename')}</span>
 						</button>
 					</Tooltip>
 				{/if}

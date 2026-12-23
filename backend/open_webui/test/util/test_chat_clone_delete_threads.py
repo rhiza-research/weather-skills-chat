@@ -17,6 +17,7 @@ CHAT = SimpleNamespace(
     id="chat-1",
     title="Weekly rainfall",
     organization_id="u1",
+    workspace_id=None,
     meta={"tags": []},
     chat={"history": {"currentId": "m1", "messages": {}}},
 )
