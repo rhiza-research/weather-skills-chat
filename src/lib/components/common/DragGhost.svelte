@@ -12,7 +12,7 @@
 	});
 
 	onDestroy(() => {
-		document.body.removeChild(popupElement);
+		popupElement?.remove();
 		document.body.style.overflow = 'unset';
 	});
 </script>

@@ -106,16 +106,14 @@
 		document.body.style.overflow = 'hidden';
 	} else if (previewElement) {
 		window.removeEventListener('keydown', handleKeyDown);
-		document.body.removeChild(previewElement);
+		previewElement.remove();
 		document.body.style.overflow = 'unset';
 	}
 
 	onDestroy(() => {
 		show = false;
 
-		if (previewElement) {
-			document.body.removeChild(previewElement);
-		}
+		previewElement?.remove();
 	});
 </script>
 

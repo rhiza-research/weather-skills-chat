@@ -27,7 +27,7 @@
 	let promptsImportInputElement: HTMLInputElement;
 	let loaded = false;
 
-	let importFiles = '';
+	let importFiles;
 	let query = '';
 
 	let prompts = [];
@@ -224,7 +224,7 @@
 							prompts = await getPromptList(localStorage.token);
 							await _prompts.set(await getPrompts(localStorage.token));
 
-							importFiles = [];
+							importFiles = null;
 							promptsImportInputElement.value = '';
 						};
 

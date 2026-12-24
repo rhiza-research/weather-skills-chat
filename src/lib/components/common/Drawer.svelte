@@ -44,12 +44,8 @@
 
 	onDestroy(() => {
 		show = false;
-		if (modalElement) {
-			if (document.body.contains(modalElement)) {
-				document.body.removeChild(modalElement);
-				document.body.style.overflow = 'unset';
-			}
-		}
+		modalElement?.remove();
+		document.body.style.overflow = 'unset';
 	});
 </script>
 
