@@ -37,7 +37,7 @@
 			><button
 				class="btn-ghost p-1.5"
 				type="button"
-				on:click={(e) => {
+				onclickcapture={(e) => {
 					e.stopPropagation();
 					show = true;
 				}}

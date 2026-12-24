@@ -365,7 +365,7 @@
 						class="field-bare text-sm"
 						placeholder={searchPlaceholder}
 						autocomplete="off"
-						on:keydown={(e) => {
+						onkeydown={(e) => {
 							if (e.code === 'Enter' && filteredItems.length > 0) {
 								value = filteredItems[selectedModelIdx].value;
 								show = false;
@@ -390,7 +390,7 @@
 				{#if tags && items.filter((item) => !(item.model?.info?.meta?.hidden ?? false)).length > 0}
 					<div
 						class="flex w-full sticky top-0 z-10 bg-panel overflow-x-auto scrollbar-none"
-						on:wheel={(e) => {
+						onwheel={(e) => {
 							if (e.deltaY !== 0) {
 								e.preventDefault();
 								e.currentTarget.scrollLeft += e.deltaY;
@@ -407,7 +407,7 @@
 									selectedConnectionType === ''
 										? ''
 										: 'text-muted hover:text-strong'} capitalize"
-									on:click={() => {
+									onclick={() => {
 										selectedConnectionType = '';
 										selectedTag = '';
 									}}
@@ -421,7 +421,7 @@
 									class="tab outline-none {selectedConnectionType === 'ollama'
 										? ''
 										: 'text-muted hover:text-strong'} capitalize"
-									on:click={() => {
+									onclick={() => {
 										selectedTag = '';
 										selectedConnectionType = 'ollama';
 									}}
@@ -432,7 +432,7 @@
 									class="tab outline-none {selectedConnectionType === 'openai'
 										? ''
 										: 'text-muted hover:text-strong'} capitalize"
-									on:click={() => {
+									onclick={() => {
 										selectedTag = '';
 										selectedConnectionType = 'openai';
 									}}
@@ -446,7 +446,7 @@
 									class="tab outline-none {selectedConnectionType === 'direct'
 										? ''
 										: 'text-muted hover:text-strong'} capitalize"
-									on:click={() => {
+									onclick={() => {
 										selectedTag = '';
 										selectedConnectionType = 'direct';
 									}}
@@ -460,7 +460,7 @@
 									class="tab outline-none {selectedTag === tag
 										? ''
 										: 'text-muted hover:text-strong'} capitalize"
-									on:click={() => {
+									onclick={() => {
 										selectedConnectionType = '';
 										selectedTag = tag;
 									}}
@@ -478,8 +478,8 @@
 						class="menu-item w-full text-left {index === selectedModelIdx ? 'bg-tint' : ''}"
 						data-arrow-selected={index === selectedModelIdx}
 						data-value={item.value}
-						on:mousemove={() => (selectedModelIdx = index)}
-						on:click={() => {
+						onmousemove={() => (selectedModelIdx = index)}
+						onclick={() => {
 							value = item.value;
 							selectedModelIdx = index;
 
@@ -643,7 +643,7 @@
 					>
 						<button
 							class="flex w-full font-medium line-clamp-1 select-none items-center rounded-button py-2 pl-3 pr-1.5 text-sm text-strong outline-hidden transition-all duration-75 hover:bg-tint rounded-xl cursor-pointer data-highlighted:bg-muted"
-							on:click={() => {
+							onclick={() => {
 								pullModelHandler();
 							}}
 						>
@@ -710,7 +710,7 @@
 							<Tooltip content={$i18n.t('Cancel')}>
 								<button
 									class="text-strong"
-									on:click={() => {
+									onclick={() => {
 										cancelModelPullHandler(model);
 									}}
 								>
@@ -742,7 +742,7 @@
 				<div class="flex items-center mx-2 mb-2">
 					<button
 						class="flex justify-between w-full font-medium line-clamp-1 select-none items-center rounded-button py-2 px-3 text-sm text-strong outline-hidden transition-all duration-75 hover:bg-tint rounded-xl cursor-pointer data-highlighted:bg-muted"
-						on:click={async () => {
+						onclick={async () => {
 							temporaryChatEnabled.set(!$temporaryChatEnabled);
 							await goto('/');
 							const newChatButton = document.getElementById('new-chat-button');

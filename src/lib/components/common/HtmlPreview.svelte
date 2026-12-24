@@ -78,7 +78,7 @@
 				type="button"
 				class="p-3 rounded-xl hover:bg-white/10"
 				aria-label={$i18n.t('Close')}
-				on:click={() => {
+				onclick={() => {
 					show = false;
 				}}
 			>
@@ -115,7 +115,7 @@
 				class="p-3 rounded-xl hover:bg-white/10"
 				aria-label={$i18n.t('Download')}
 				title={$i18n.t('Download')}
-				on:click={download}
+				onclick={download}
 			>
 				<ArrowDownTrayMini className="size-6" />
 			</button>

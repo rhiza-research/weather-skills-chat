@@ -231,7 +231,8 @@
 
 <form
 	class="flex flex-col h-full justify-between space-y-3 text-sm"
-	on:submit|preventDefault={async () => {
+	onsubmit={async (event) => {
+		event.preventDefault();
 		saveHandler();
 	}}
 >
@@ -291,7 +292,7 @@
 							class="field-select"
 							bind:value={config.engine}
 							placeholder={$i18n.t('Select Engine')}
-							on:change={async () => {
+							onchange={async () => {
 								updateConfigHandler();
 							}}
 						>
@@ -320,7 +321,7 @@
 							<button
 								class="px-2.5 bg-surface hover:bg-gray-100 text-strong dark:hover:bg-gray-800 rounded-xl transition"
 								type="button"
-								on:click={async () => {
+								onclick={async () => {
 									await updateConfigHandler();
 									const res = await verifyConfigUrl(localStorage.token).catch((error) => {
 										toast.error(`${error}`);
@@ -445,7 +446,7 @@
 							<button
 								class="px-2.5 bg-surface hover:bg-gray-100 text-strong dark:hover:bg-gray-800 rounded-xl transition"
 								type="button"
-								on:click={async () => {
+								onclick={async () => {
 									await updateConfigHandler();
 									const res = await verifyConfigUrl(localStorage.token).catch((error) => {
 										toast.error(`${error}`);
@@ -494,7 +495,7 @@
 									hidden
 									type="file"
 									accept=".json"
-									on:change={(e) => {
+									onchange={(e) => {
 										const file = e.target.files[0];
 										const reader = new FileReader();
 
@@ -510,7 +511,7 @@
 								<button
 									class="w-full text-sm font-medium py-2 bg-transparent hover:bg-tint border border-dashed dark:border-gray-850 text-center rounded-xl"
 									type="button"
-									on:click={() => {
+									onclick={() => {
 										document.getElementById('upload-comfyui-workflow-input')?.click();
 									}}
 								>

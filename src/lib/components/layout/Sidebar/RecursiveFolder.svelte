@@ -432,22 +432,22 @@
 							id="folder-{folderId}-input"
 							type="text"
 							bind:value={name}
-							on:focus={(e) => {
+							onfocus={(e) => {
 								e.target.select();
 							}}
-							on:blur={() => {
+							onblur={() => {
 								nameUpdateHandler();
 								edit = false;
 							}}
-							on:click={(e) => {
+							onclick={(e) => {
 								// Prevent accidental collapse toggling when clicking inside input
 								e.stopPropagation();
 							}}
-							on:mousedown={(e) => {
+							onmousedown={(e) => {
 								// Prevent accidental collapse toggling when clicking inside input
 								e.stopPropagation();
 							}}
-							on:keydown={(e) => {
+							onkeydown={(e) => {
 								if (e.key === 'Enter') {
 									nameUpdateHandler();
 									edit = false;
@@ -462,7 +462,7 @@
 
 				<div
 					class="absolute z-10 right-2 invisible group-hover:visible self-center flex items-center dark:text-gray-300"
-					on:pointerup={(e) => {
+					onpointerup={(e) => {
 						e.stopPropagation();
 					}}
 				>
@@ -480,7 +480,7 @@
 							exportHandler();
 						}}
 					>
-						<button class="p-0.5 dark:hover:bg-white/5 rounded-lg touch-auto" on:click={(e) => {}}>
+						<button class="p-0.5 dark:hover:bg-white/5 rounded-lg touch-auto" onclick={(e) => {}}>
 							<EllipsisHorizontal className="size-4" strokeWidth="2.5" />
 						</button>
 					</FolderMenu>

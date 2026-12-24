@@ -86,7 +86,7 @@
 			<button
 				class="self-center"
 					aria-label={$i18n.t('Close')}
-				on:click={() => {
+				onclick={() => {
 					show = false;
 				}}
 			>
@@ -163,7 +163,7 @@
 														<Tooltip content={$i18n.t('Unarchive Chat')}>
 															<button
 																class="btn-ghost"
-																on:click={async () => {
+																onclick={async () => {
 																	unarchiveChatHandler(chat.id);
 																}}
 															>
@@ -187,7 +187,7 @@
 														<Tooltip content={$i18n.t('Delete Chat')}>
 															<button
 																class="btn-ghost"
-																on:click={async () => {
+																onclick={async () => {
 																	deleteChatHandler(chat.id);
 																}}
 															>
@@ -206,7 +206,7 @@
 						<div class="flex flex-wrap text-sm font-medium gap-1.5 mt-2 m-1 justify-end w-full">
 							<button
 								class=" px-4 py-1.5 font-medium hover:bg-tint outline outline-1 outline-gray-300 dark:outline-gray-800 rounded-3xl"
-								on:click={() => {
+								onclick={() => {
 									showUnarchiveAllConfirmDialog = true;
 								}}
 							>
@@ -215,7 +215,7 @@
 
 							<button
 								class="px-4 py-1.5 font-medium hover:bg-tint outline outline-1 outline-gray-300 dark:outline-gray-800 rounded-3xl"
-								on:click={() => {
+								onclick={() => {
 									exportChatsHandler();
 								}}
 							>

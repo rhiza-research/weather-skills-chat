@@ -139,7 +139,8 @@
 {#if show && !loading}
 	<form
 		class="flex flex-col h-full justify-between space-y-3 text-sm"
-		on:submit|preventDefault={() => {
+		onsubmit={(event) => {
+			event.preventDefault();
 			submitHandler();
 			dispatch('save');
 		}}
@@ -164,7 +165,7 @@
 						<select
 							class="field-bare rounded-sm px-1 py-2 text-xs"
 							bind:value={selectedId}
-							on:change={async () => {
+							onchange={async () => {
 								await tick();
 							}}
 						>

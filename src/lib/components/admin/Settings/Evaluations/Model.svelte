@@ -52,7 +52,7 @@
 			<button
 				class="btn-ghost btn-ghost-sm"
 				type="button"
-				on:click={() => {
+				onclick={() => {
 					showModel = true;
 				}}
 			>

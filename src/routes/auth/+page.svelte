@@ -257,7 +257,7 @@
 						<button
 							class="mt-5 btn-tonal"
 							type="button"
-							on:click={() => {
+							onclick={() => {
 								requestSent = false;
 								mode = 'signin';
 							}}
@@ -269,7 +269,7 @@
 					<div class="  my-auto pb-10 w-full dark:text-gray-100">
 						<form
 							class=" flex flex-col justify-center"
-							on:submit={(e) => {
+							onsubmit={(e) => {
 								e.preventDefault();
 								submitHandler();
 							}}
@@ -409,7 +409,7 @@
 												<button
 													class=" font-medium underline"
 													type="button"
-													on:click={() => {
+													onclick={() => {
 														if (mode === 'signin') {
 															mode = 'signup';
 														} else {
@@ -442,7 +442,7 @@
 								{#if $config?.oauth?.providers?.google}
 									<button
 										class="flex justify-center items-center btn-tonal"
-										on:click={() => oauthSignIn('google')}
+										onclick={() => oauthSignIn('google')}
 									>
 										<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" class="size-6 mr-3">
 											<path
@@ -465,7 +465,7 @@
 								{#if $config?.oauth?.providers?.microsoft}
 									<button
 										class="flex justify-center items-center btn-tonal"
-										on:click={() => oauthSignIn('microsoft')}
+										onclick={() => oauthSignIn('microsoft')}
 									>
 										<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 21 21" class="size-6 mr-3">
 											<rect x="1" y="1" width="9" height="9" fill="#f25022" /><rect
@@ -488,7 +488,7 @@
 								{#if $config?.oauth?.providers?.github}
 									<button
 										class="flex justify-center items-center btn-tonal"
-										on:click={() => oauthSignIn('github')}
+										onclick={() => oauthSignIn('github')}
 									>
 										<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="size-6 mr-3">
 											<path
@@ -502,7 +502,7 @@
 								{#if $config?.oauth?.providers?.oidc}
 									<button
 										class="flex justify-center items-center btn-tonal"
-										on:click={() => oauthSignIn('oidc')}
+										onclick={() => oauthSignIn('oidc')}
 									>
 										<svg
 											xmlns="http://www.w3.org/2000/svg"
@@ -534,7 +534,7 @@
 								<button
 									class="flex justify-center items-center text-xs w-full text-center underline"
 									type="button"
-									on:click={() => {
+									onclick={() => {
 										if (mode === 'ldap')
 											mode = ($config?.onboarding ?? false) ? 'signup' : 'signin';
 										else mode = 'ldap';

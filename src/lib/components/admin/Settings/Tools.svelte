@@ -51,7 +51,8 @@
 
 <form
 	class="flex flex-col h-full justify-between text-sm"
-	on:submit|preventDefault={() => {
+	onsubmit={(event) => {
+		event.preventDefault();
 		updateHandler();
 	}}
 >
@@ -73,7 +74,7 @@
 							<Tooltip content={$i18n.t(`Add Connection`)}>
 								<button
 									class="px-1"
-									on:click={() => {
+									onclick={() => {
 										showConnectionModal = true;
 									}}
 									type="button"

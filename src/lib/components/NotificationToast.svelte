@@ -32,7 +32,10 @@
 		type="button"
 		class="absolute top-1.5 right-1.5 z-10 rounded-md p-0.5 text-muted hover:text-gray-700 dark:hover:text-gray-200"
 		aria-label={$i18n.t('Close')}
-		on:click|stopPropagation={() => dispatch('closeToast')}
+		onclick={(event) => {
+			event.stopPropagation();
+			dispatch('closeToast');
+		}}
 	>
 		<XMark className="size-3" strokeWidth="2.5" />
 	</button>
@@ -40,7 +43,7 @@
 	<button
 		type="button"
 		class="flex gap-2.5 text-left w-full px-4 py-4 pr-8"
-		on:click={() => {
+		onclick={() => {
 			onClick();
 			dispatch('closeToast');
 		}}

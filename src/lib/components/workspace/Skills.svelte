@@ -315,7 +315,7 @@
 					<button
 						class="btn-primary rounded-lg py-2 disabled:opacity-50"
 						disabled={busy}
-						on:click={installHandler}
+						onclick={installHandler}
 					>
 						{$i18n.t('Install')}
 					</button>
@@ -376,8 +376,8 @@
 								<!-- svelte-ignore a11y-no-static-element-interactions -->
 								<div
 									class="flex flex-wrap gap-1.5 items-center"
-									on:click|stopPropagation
-									on:mousedown|stopPropagation
+									onclick={(event) => event.stopPropagation()}
+									onmousedown={(event) => event.stopPropagation()}
 								>
 									{#if orgAdmin}
 										<Tooltip content={pack.enabled ? $i18n.t('Enabled') : $i18n.t('Disabled')}>
@@ -427,8 +427,8 @@
 													<!-- svelte-ignore a11y-no-static-element-interactions -->
 													<div
 														class="shrink-0 pt-0.5"
-														on:click|stopPropagation
-														on:mousedown|stopPropagation
+														onclick={(event) => event.stopPropagation()}
+														onmousedown={(event) => event.stopPropagation()}
 													>
 														<Tooltip
 															content={skillEnabled(skill)
@@ -502,8 +502,8 @@
 							<!-- svelte-ignore a11y-no-static-element-interactions -->
 							<div
 								class="flex flex-wrap gap-2 items-center"
-								on:click|stopPropagation
-								on:mousedown|stopPropagation
+								onclick={(event) => event.stopPropagation()}
+								onmousedown={(event) => event.stopPropagation()}
 							>
 								{#if catalog === 'public' && canManage(pack)}
 									<Tooltip content={$i18n.t('Enabled by default')}>
@@ -563,7 +563,10 @@
 										type="button"
 										class="text-xs px-2.5 py-1.5 rounded-xl hover:bg-tint"
 										disabled={busy}
-										on:click|stopPropagation={() => updateHandler(pack)}
+										onclick={(event) => {
+											event.stopPropagation();
+											updateHandler(pack);
+										}}
 									>
 										{$i18n.t('Update')}
 									</button>
@@ -571,7 +574,8 @@
 										type="button"
 										class="text-xs px-2.5 py-1.5 rounded-xl text-red-600 hover:bg-red-50 dark:hover:bg-red-950"
 										disabled={busy}
-										on:click|stopPropagation={() => {
+										onclick={(event) => {
+											event.stopPropagation();
 											deletePackId = pack.id;
 											showDeleteConfirm = true;
 										}}
@@ -618,8 +622,8 @@
 												<!-- svelte-ignore a11y-no-static-element-interactions -->
 												<div
 													class="shrink-0 pt-0.5 flex flex-wrap items-center gap-2"
-													on:click|stopPropagation
-													on:mousedown|stopPropagation
+													onclick={(event) => event.stopPropagation()}
+													onmousedown={(event) => event.stopPropagation()}
 												>
 													{#if catalog === 'public'}
 														<Tooltip content={$i18n.t('Enabled by default')}>

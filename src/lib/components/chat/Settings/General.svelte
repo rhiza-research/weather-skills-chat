@@ -116,7 +116,7 @@
 					class="field-select"
 					bind:value={selectedTheme}
 					placeholder={$i18n.t('Select a theme')}
-					on:change={() => themeChangeHandler(selectedTheme)}
+					onchange={() => themeChangeHandler(selectedTheme)}
 				>
 					<option value="system">⚙️ {$i18n.t('System')}</option>
 					<option value="dark">🌑 {$i18n.t('Dark')}</option>
@@ -130,7 +130,7 @@
 					class="field-select"
 					bind:value={lang}
 					placeholder={$i18n.t('Select a language')}
-					on:change={() => {
+					onchange={() => {
 						changeLanguage(lang);
 					}}
 				>

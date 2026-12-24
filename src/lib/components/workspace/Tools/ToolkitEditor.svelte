@@ -204,7 +204,8 @@ class Tools:
 		<form
 			bind:this={formElement}
 			class=" flex flex-col max-h-[100dvh] h-full"
-			on:submit|preventDefault={() => {
+			onsubmit={(event) => {
+				event.preventDefault();
 				if (edit) {
 					submitHandler();
 				} else {
@@ -219,7 +220,7 @@ class Tools:
 							<Tooltip content={$i18n.t('Back')}>
 								<button
 									class="w-full text-left text-sm py-1.5 px-1 rounded-xl dark:text-gray-300 dark:hover:text-white hover:bg-tint"
-									on:click={() => {
+									onclick={() => {
 										goto('/workspace/tools');
 									}}
 									type="button"
@@ -245,7 +246,7 @@ class Tools:
 							<button
 								class="bg-gray-50 hover:bg-gray-100 text-black dark:bg-gray-850 dark:hover:bg-gray-800 dark:text-white transition px-2 py-1 rounded-full flex gap-1 items-center"
 								type="button"
-								on:click={() => {
+								onclick={() => {
 									showAccessControlModal = true;
 								}}
 							>

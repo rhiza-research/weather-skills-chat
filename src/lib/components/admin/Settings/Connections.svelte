@@ -126,7 +126,13 @@
 	onSubmit={addOpenAIConnectionHandler}
 />
 
-<form class="flex flex-col h-full justify-between text-sm" on:submit|preventDefault={submitHandler}>
+<form
+	class="flex flex-col h-full justify-between text-sm"
+	onsubmit={(event) => {
+		event.preventDefault();
+		submitHandler();
+	}}
+>
 	<div class=" overflow-y-scroll scrollbar-hidden h-full">
 		{#if ENABLE_OPENAI_API !== null}
 			<div class="my-2">
@@ -156,7 +162,7 @@
 								<Tooltip content={$i18n.t(`Add Connection`)}>
 									<button
 										class="px-1"
-										on:click={() => {
+										onclick={() => {
 											showAddOpenAIConnectionModal = true;
 										}}
 										type="button"

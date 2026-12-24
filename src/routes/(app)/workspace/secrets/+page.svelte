@@ -165,7 +165,10 @@
 	{#if showAdd}
 		<form
 			class="flex flex-col md:flex-row gap-2 mb-4 mt-2 p-3 rounded-xl bg-surface border border-line"
-			on:submit|preventDefault={submit}
+			onsubmit={(event) => {
+				event.preventDefault();
+				submit();
+			}}
 		>
 			<input
 				bind:this={nameInput}
@@ -219,7 +222,7 @@
 							<div class="flex self-center gap-0.5 -mr-1 translate-y-1">
 								<button
 									class="text-xs px-2 py-1.5 rounded-xl hover:bg-tint"
-									on:click={() => {
+									onclick={() => {
 										replacing = replacing === secret.id ? null : secret.id;
 										replaceValue = '';
 									}}
@@ -228,7 +231,7 @@
 								</button>
 								<button
 									class="text-xs px-2 py-1.5 rounded-xl text-red-600 hover:bg-red-50 dark:hover:bg-red-950"
-									on:click={() => {
+									onclick={() => {
 										selectedSecret = secret;
 										showDeleteConfirm = true;
 									}}
@@ -257,7 +260,13 @@
 					{/if}
 
 					{#if replacing === secret.id}
-						<form class="mt-3 flex gap-2" on:submit|preventDefault={() => replace(secret)}>
+						<form
+							class="mt-3 flex gap-2"
+							onsubmit={(event) => {
+								event.preventDefault();
+								replace(secret);
+							}}
+						>
 							<input
 								class="field flex-1"
 								type="password"
@@ -269,7 +278,7 @@
 							<button
 								class="text-xs px-2 py-1.5 rounded-lg text-muted"
 								type="button"
-								on:click={() => {
+								onclick={() => {
 									replacing = null;
 									replaceValue = '';
 								}}>{$i18n.t('Cancel')}</button

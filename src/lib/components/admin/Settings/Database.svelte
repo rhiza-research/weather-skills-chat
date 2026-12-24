@@ -27,7 +27,8 @@
 
 <form
 	class="flex flex-col h-full justify-between space-y-3 text-sm"
-	on:submit|preventDefault={async () => {
+	onsubmit={async (event) => {
+		event.preventDefault();
 		saveHandler();
 	}}
 >
@@ -40,7 +41,7 @@
 				hidden
 				type="file"
 				accept=".json"
-				on:change={(e) => {
+				onchange={(e) => {
 					const file = e.target.files[0];
 					const reader = new FileReader();
 
@@ -64,7 +65,7 @@
 			<button
 				type="button"
 				class=" flex rounded-xl py-2 px-3 w-full hover:bg-tint transition"
-				on:click={async () => {
+				onclick={async () => {
 					document.getElementById('config-json-input').click();
 				}}
 			>
@@ -91,7 +92,7 @@
 			<button
 				type="button"
 				class=" flex rounded-xl py-2 px-3 w-full hover:bg-tint transition"
-				on:click={async () => {
+				onclick={async () => {
 					const config = await exportConfig(localStorage.token);
 					const blob = new Blob([JSON.stringify(config)], {
 						type: 'application/json'
@@ -128,7 +129,7 @@
 					<button
 						class=" flex rounded-xl py-1.5 px-3 w-full hover:bg-tint transition"
 						type="button"
-						on:click={() => {
+						onclick={() => {
 							// exportAllUserChats();
 
 							downloadDatabase(localStorage.token).catch((error) => {
@@ -157,7 +158,7 @@
 
 				<button
 					class=" flex rounded-xl py-2 px-3 w-full hover:bg-tint transition"
-					on:click={() => {
+					onclick={() => {
 						exportAllUserChats();
 					}}
 				>

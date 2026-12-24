@@ -57,7 +57,13 @@
 			</a>
 		{:else}
 			<div class="text-xl font-medium dark:text-white">{$i18n.t('Choose a new password')}</div>
-			<form class="mt-6 flex flex-col gap-3" on:submit|preventDefault={submit}>
+			<form
+				class="mt-6 flex flex-col gap-3"
+				onsubmit={(event) => {
+					event.preventDefault();
+					submit();
+				}}
+			>
 				<label class="text-sm">
 					<span class="text-gray-600 dark:text-gray-300">{$i18n.t('New password')}</span>
 					<input

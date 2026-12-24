@@ -574,7 +574,7 @@
 							<Tooltip content="Update All Models" placement="top">
 								<button
 									class="flex gap-2 items-center bg-transparent rounded-lg transition"
-									on:click={() => {
+									onclick={() => {
 										updateModelsHandler();
 									}}
 								>
@@ -607,7 +607,7 @@
 						</div>
 						<button
 							class="px-2.5 bg-gray-50 hover:bg-gray-200 text-strong dark:bg-gray-850 dark:hover:bg-gray-800 rounded-xl transition"
-							on:click={() => {
+							onclick={() => {
 								pullModelHandler();
 							}}
 							disabled={modelTransferring}
@@ -697,7 +697,7 @@
 											<Tooltip content={$i18n.t('Cancel')}>
 												<button
 													class="text-strong"
-													on:click={() => {
+													onclick={() => {
 														cancelModelPullHandler(model);
 													}}
 												>
@@ -756,7 +756,7 @@
 						</div>
 						<button
 							class="px-2.5 bg-gray-50 hover:bg-gray-200 text-strong dark:bg-gray-850 dark:hover:bg-gray-800 rounded-xl transition"
-							on:click={() => {
+							onclick={() => {
 								showModelDeleteConfirm = true;
 							}}
 						>
@@ -801,7 +801,7 @@
 						<div class="flex self-start">
 							<button
 								class="px-2.5 py-2.5 bg-gray-50 hover:bg-gray-200 text-strong dark:bg-gray-850 dark:hover:bg-gray-800 rounded-xl transition disabled:cursor-not-allowed"
-								on:click={() => {
+								onclick={() => {
 									createModelHandler();
 								}}
 								disabled={createModelLoading}
@@ -853,7 +853,7 @@
 						<button
 							class="text-xs font-medium text-muted"
 							type="button"
-							on:click={() => {
+							onclick={() => {
 								showExperimentalOllama = !showExperimentalOllama;
 							}}>{showExperimentalOllama ? $i18n.t('Hide') : $i18n.t('Show')}</button
 						>
@@ -862,7 +862,8 @@
 
 				{#if showExperimentalOllama}
 					<form
-						on:submit|preventDefault={() => {
+						onsubmit={(event) => {
+							event.preventDefault();
 							uploadModelHandler();
 						}}
 					>
@@ -871,7 +872,7 @@
 
 							<button
 								class="p-1 px-3 text-xs flex rounded-sm transition"
-								on:click={() => {
+								onclick={() => {
 									if (modelUploadMode === 'file') {
 										modelUploadMode = 'url';
 									} else {
@@ -897,7 +898,7 @@
 											bind:this={modelUploadInputElement}
 											type="file"
 											bind:files={modelInputFile}
-											on:change={() => {
+											onchange={() => {
 												console.log(modelInputFile);
 											}}
 											accept=".gguf,.safetensors"
@@ -908,7 +909,7 @@
 										<button
 											type="button"
 											class="w-full rounded-lg text-left py-2 px-4 bg-gray-50 dark:text-gray-300 dark:bg-gray-850"
-											on:click={() => {
+											onclick={() => {
 												modelUploadInputElement.click();
 											}}
 										>

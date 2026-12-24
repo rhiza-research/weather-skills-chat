@@ -140,7 +140,7 @@
 				type="button"
 				class="flex items-center gap-1 flex-1 min-w-0 text-left text-xs px-1 py-1"
 				style={pad}
-				on:click={toggle}
+				onclick={toggle}
 			>
 				{#if open}
 					<ChevronDown className="size-3 shrink-0 text-subtle" />
@@ -159,7 +159,7 @@
 							type="button"
 							class={iconButton}
 							aria-label={$i18n.t('Download as zip')}
-							on:click={() => download(node.path, true)}
+							onclick={() => download(node.path, true)}
 						>
 							{#if checkingSize}
 								<Spinner className="size-3.5" />
@@ -199,7 +199,7 @@
 							type="button"
 							class={iconButton}
 							aria-label={$i18n.t('Provenance')}
-							on:click={openProvenance}
+							onclick={openProvenance}
 						>
 							<ProvenanceStamp className="size-3.5" />
 						</button>
@@ -212,7 +212,7 @@
 							type="button"
 							class={iconButton}
 							aria-label={$i18n.t('Copy code to open in Python')}
-							on:click={() => copyPython(file.path)}
+							onclick={() => copyPython(file.path)}
 						>
 							<CommandLine className="size-3.5" />
 						</button>
@@ -224,7 +224,7 @@
 							type="button"
 							class={iconButton}
 							aria-label={$i18n.t('Download')}
-							on:click={() => download(file.path, true)}
+							onclick={() => download(file.path, true)}
 						>
 							{#if checkingSize}
 								<Spinner className="size-3.5" />
@@ -242,7 +242,7 @@
 				class="w-full min-w-0 pb-0.5 text-left text-xs leading-snug text-muted hover:text-gray-700 dark:hover:text-gray-300 truncate transition"
 				style={pad}
 				title={crumbs.join(' → ')}
-				on:click={openProvenance}>{crumbs.join(' → ')}</button
+				onclick={openProvenance}>{crumbs.join(' → ')}</button
 			>
 		{/if}
 	</div>
@@ -259,7 +259,7 @@
 					type="button"
 					data-tour="artifact-file"
 					class="truncate flex items-center gap-1 text-left hover:underline min-w-0"
-					on:click={() => dispatch('openImage', { path: file.path })}
+					onclick={() => dispatch('openImage', { path: file.path })}
 				>
 					<span class="truncate" title={node.name}>{node.name}</span>
 					<span class="text-muted shrink-0">{file.kind}</span>
@@ -277,7 +277,7 @@
 							type="button"
 							class={iconButton}
 							aria-label={$i18n.t('Provenance')}
-							on:click={openProvenance}
+							onclick={openProvenance}
 						>
 							<ProvenanceStamp className="size-3.5" />
 						</button>
@@ -289,7 +289,7 @@
 							type="button"
 							class={iconButton}
 							aria-label={$i18n.t('Open')}
-							on:click={() => dispatch('openImage', { path: file.path })}
+							onclick={() => dispatch('openImage', { path: file.path })}
 						>
 							<ArrowsPointingOut className="size-3.5" />
 						</button>
@@ -299,7 +299,7 @@
 							type="button"
 							class={iconButton}
 							aria-label={$i18n.t('Copy link')}
-							on:click={() => copyLink(file.path, file.kind)}
+							onclick={() => copyLink(file.path, file.kind)}
 						>
 							<DocumentDuplicate className="size-3.5" />
 						</button>
@@ -309,7 +309,7 @@
 							type="button"
 							class={iconButton}
 							aria-label={$i18n.t('Download')}
-							on:click={() => download(file.path, false, file.size)}
+							onclick={() => download(file.path, false, file.size)}
 						>
 							{#if checkingSize}
 								<Spinner className="size-3.5" />
@@ -324,7 +324,7 @@
 							type="button"
 							class={iconButton}
 							aria-label={$i18n.t('Download')}
-							on:click={() => download(file.path, false, file.size)}
+							onclick={() => download(file.path, false, file.size)}
 						>
 							{#if checkingSize}
 								<Spinner className="size-3.5" />
@@ -342,7 +342,7 @@
 				class="w-full min-w-0 pb-0.5 text-left text-xs leading-snug text-muted hover:text-gray-700 dark:hover:text-gray-300 truncate transition"
 				style={pad}
 				title={crumbs.join(' → ')}
-				on:click={openProvenance}>{crumbs.join(' → ')}</button
+				onclick={openProvenance}>{crumbs.join(' → ')}</button
 			>
 		{/if}
 	</div>

@@ -46,7 +46,7 @@
 	type="file"
 	accept="image/*"
 	capture="environment"
-	on:change={handleFileChange}
+	onchange={handleFileChange}
 	style="display: none;"
 />
 

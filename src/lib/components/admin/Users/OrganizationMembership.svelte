@@ -243,7 +243,7 @@
 		<button
 			class="btn-primary px-3 flex items-center gap-1.5"
 			type="button"
-			on:click={openInvite}
+			onclick={openInvite}
 		>
 			<PlusSolid className="size-4" />
 			{$i18n.t('Invite a user')}
@@ -290,7 +290,7 @@
 				<button
 					class="self-center"
 					type="button"
-					on:click={() => {
+					onclick={() => {
 						showInvite = false;
 					}}
 				>
@@ -298,7 +298,13 @@
 				</button>
 			</div>
 			<hr class="border-line my-2" />
-			<form class="flex flex-col gap-3 p-5" on:submit|preventDefault={sendInvite}>
+			<form
+				class="flex flex-col gap-3 p-5"
+				onsubmit={(event) => {
+					event.preventDefault();
+					sendInvite();
+				}}
+			>
 				<input
 					class="field"
 					type="email"
@@ -454,14 +460,14 @@
 				<button
 					class="btn-primary rounded-lg text-xs px-2 whitespace-nowrap"
 					type="button"
-					on:click={() => resendInvite(row.invite.id)}
+					onclick={() => resendInvite(row.invite.id)}
 				>
 					{$i18n.t('Resend')}
 				</button>
 				<button
 					class="text-xs px-2 py-1.5 rounded-xl text-red-600 hover:bg-red-50 dark:hover:bg-red-950 whitespace-nowrap"
 					type="button"
-					on:click={() => cancelInvite(row.invite.id)}
+					onclick={() => cancelInvite(row.invite.id)}
 				>
 					{$i18n.t('Cancel')}
 				</button>
@@ -487,7 +493,7 @@
 					<select
 						class="bg-transparent text-sm pr-8 outline-hidden cursor-pointer w-fit max-w-full"
 						value={row.member.role}
-						on:change={(e) => changeRole(row.member.user_id, e.currentTarget.value)}
+						onchange={(e) => changeRole(row.member.user_id, e.currentTarget.value)}
 					>
 						{#if isOwner}
 							<option value="owner">{$i18n.t('Owner')}</option>
@@ -524,14 +530,14 @@
 					<Tooltip content={$i18n.t('Edit monthly usage limit')}>
 						<button
 							class="btn-ghost"
-							on:click={() => openLimitEditor(row.member)}
+							onclick={() => openLimitEditor(row.member)}
 						>
 							<PencilLine className="size-4" />
 						</button>
 					</Tooltip>
 					<button
 						class="text-xs text-red-600 px-2 py-1 rounded-xl hover:bg-red-50 dark:hover:bg-red-950"
-						on:click={() => askRemove(row.member)}
+						onclick={() => askRemove(row.member)}
 					>
 						{$i18n.t('Remove')}
 					</button>

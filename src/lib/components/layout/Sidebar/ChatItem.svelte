@@ -195,7 +195,7 @@
 				bind:value={chatTitle}
 				id="chat-title-input-{id}"
 				class="field-bare mr-10"
-				on:keydown={chatTitleInputKeydownHandler}
+				onkeydown={chatTitleInputKeydownHandler}
 			/>
 		</div>
 	{:else}
@@ -207,20 +207,20 @@
 					? 'bg-tint'
 					: 'group-hover:bg-tint'}  whitespace-nowrap text-ellipsis"
 			href="/c/{id}"
-			on:click={() => {
+			onclick={() => {
 				dispatch('select');
 
 				if ($mobile) {
 					showSidebar.set(false);
 				}
 			}}
-			on:mouseenter={(e) => {
+			onmouseenter={(e) => {
 				mouseOver = true;
 			}}
-			on:mouseleave={(e) => {
+			onmouseleave={(e) => {
 				mouseOver = false;
 			}}
-			on:focus={(e) => {}}
+			onfocus={(e) => {}}
 			draggable="false"
 		>
 			<div class=" flex self-center flex-1 w-full min-w-0 items-start gap-1">
@@ -278,10 +278,10 @@
 			: 'right-0'}  top-[4px] py-1 pr-0.5 mr-1.5 pl-5 bg-linear-to-l from-80%
 
               to-transparent"
-		on:mouseenter={(e) => {
+		onmouseenter={(e) => {
 			mouseOver = true;
 		}}
-		on:mouseleave={(e) => {
+		onmouseleave={(e) => {
 			mouseOver = false;
 		}}
 	>
@@ -292,7 +292,7 @@
 				<Tooltip content={$i18n.t('Confirm')}>
 					<button
 						class=" self-center dark:hover:text-white transition"
-						on:click={() => {
+						onclick={() => {
 							editChatTitle(id, chatTitle);
 							confirmEdit = false;
 							chatTitle = '';
@@ -305,7 +305,7 @@
 				<Tooltip content={$i18n.t('Cancel')}>
 					<button
 						class=" self-center dark:hover:text-white transition"
-						on:click={() => {
+						onclick={() => {
 							confirmEdit = false;
 							chatTitle = '';
 						}}
@@ -335,7 +335,7 @@
 					<button
 						aria-label={$i18n.t('Chat Menu')}
 						class=" self-center dark:hover:text-white transition"
-						on:click={() => {
+						onclick={() => {
 							dispatch('select');
 						}}
 					>
@@ -348,7 +348,7 @@
 					<button
 						id="delete-chat-button"
 						class="hidden"
-						on:click={() => menu.confirmDelete()}
+						onclick={() => menu.confirmDelete()}
 					>
 						<EllipsisHorizontalSolid className="size-4" />
 					</button>

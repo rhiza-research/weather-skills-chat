@@ -137,7 +137,7 @@
 			</div>
 			<button
 				class="self-center"
-				on:click={() => {
+				onclick={() => {
 					show = false;
 				}}
 			>
@@ -158,7 +158,8 @@
 			<div class=" flex flex-col w-full sm:flex-row sm:justify-center sm:space-x-6">
 				<form
 					class="flex flex-col w-full"
-					on:submit|preventDefault={() => {
+					onsubmit={(event) => {
+						event.preventDefault();
 						submitHandler();
 					}}
 				>
@@ -169,7 +170,7 @@
 								type="file"
 								hidden
 								accept="image/*"
-								on:change={(e) => {
+								onchange={(e) => {
 									const files = e.target.files ?? [];
 									let reader = new FileReader();
 									reader.onload = (event) => {
@@ -230,7 +231,7 @@
 							<button
 								class="relative rounded-full w-fit h-fit shrink-0"
 								type="button"
-								on:click={() => {
+								onclick={() => {
 									imageInputElement.click();
 								}}
 							>
@@ -314,7 +315,7 @@
 									<button
 										class="text-xs text-muted"
 										type="button"
-										on:click={() => {
+										onclick={() => {
 											filterMode = filterMode === 'include' ? 'exclude' : 'include';
 										}}
 									>
@@ -337,7 +338,7 @@
 											<div class="shrink-0">
 												<button
 													type="button"
-													on:click={() => {
+													onclick={() => {
 														modelIds = modelIds.filter((_, idx) => idx !== modelIdx);
 													}}
 												>
@@ -372,7 +373,7 @@
 							<div>
 								<button
 									type="button"
-									on:click={() => {
+									onclick={() => {
 										addModelHandler();
 									}}
 								>
@@ -387,7 +388,7 @@
 							<button
 								class="px-3.5 py-1.5 text-sm font-medium dark:bg-black dark:hover:bg-gray-950 dark:text-white bg-white text-black hover:bg-gray-100 transition rounded-full flex flex-row space-x-1 items-center"
 								type="button"
-								on:click={() => {
+								onclick={() => {
 									showDeleteConfirmDialog = true;
 								}}
 							>

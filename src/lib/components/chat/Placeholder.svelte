@@ -132,7 +132,7 @@
 								placement="top"
 							>
 								<button
-									on:click={() => {
+									onclick={() => {
 										selectedModelIdx = modelIdx;
 									}}
 								>

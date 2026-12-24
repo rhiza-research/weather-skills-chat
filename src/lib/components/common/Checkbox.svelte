@@ -18,7 +18,7 @@
 		: 'hover:outline-gray-500 hover:bg-gray-50 dark:hover:bg-gray-800'} text-white transition-all rounded-xl inline-block size-3.5 relative {disabled
 		? 'opacity-50 cursor-not-allowed'
 		: ''}"
-	on:click={() => {
+	onclick={() => {
 		if (disabled) return;
 
 		if (_state === 'unchecked') {

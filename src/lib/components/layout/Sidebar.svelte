@@ -594,7 +594,7 @@
 		class=" {$isApp
 			? ' ml-18 md:ml-0'
 			: ''} fixed md:hidden z-40 top-0 right-0 left-0 bottom-0 bg-black/60 w-full min-h-screen h-screen flex justify-center overflow-hidden overscroll-contain"
-		on:mousedown={() => {
+		onmousedown={() => {
 			showSidebar.set(!$showSidebar);
 		}}
 	/>
@@ -619,7 +619,7 @@
 		<div class="px-1.5 flex justify-between space-x-1 text-body">
 			<button
 				class=" cursor-pointer p-2 flex rounded-xl hover:bg-tint transition"
-				on:click={() => {
+				onclick={() => {
 					showSidebar.set(!$showSidebar);
 				}}
 			>
@@ -633,7 +633,7 @@
 				class="flex justify-between items-center flex-1 rounded-xl px-2 py-1 h-full text-right hover:bg-tint transition no-drag-region"
 				href="/"
 				draggable="false"
-				on:click={async (event) => {
+				onclick={async (event) => {
 					event.preventDefault();
 					selectedChatId = null;
 					await goto('/');
@@ -710,7 +710,7 @@
 			<a
 				class="nav-row grow"
 				href="/workspace"
-				on:click={() => {
+				onclick={() => {
 					selectedChatId = null;
 					chatId.set('');
 
@@ -747,7 +747,7 @@
 			<a
 				class="nav-row grow"
 				href="/scheduled-tasks"
-				on:click={() => {
+				onclick={() => {
 					selectedChatId = null;
 					chatId.set('');
 

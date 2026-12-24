@@ -37,7 +37,8 @@
 						<a
 							href="#"
 							class="hover:underline line-clamp-1"
-							on:click|preventDefault={() => {
+							onclick={(event) => {
+								event.preventDefault();
 								const target =
 									!isPDF && item.url
 										? safeLinkUrl(item.type === 'file' ? `${item.url}/content` : item.url)
@@ -54,7 +55,7 @@
 
 				<div>
 					<button
-						on:click={() => {
+						onclick={() => {
 							show = false;
 						}}
 					>

@@ -90,13 +90,13 @@
 			class="field-bare rounded-r-xl py-1.5 pl-2.5 text-sm dark:text-gray-300"
 			placeholder={placeholder ? placeholder : $i18n.t('Search')}
 			bind:value
-			on:input={() => {
+			oninput={() => {
 				dispatch('input');
 			}}
-			on:focus={() => {
+			onfocus={() => {
 				focused = true;
 			}}
-			on:keydown={(e) => {
+			onkeydown={(e) => {
 				if (e.key === 'Enter') {
 					if (filteredTags.length > 0) {
 						const tagElement = document.getElementById(`search-tag-${selectedIdx}`);
@@ -133,7 +133,7 @@
 			<div class="self-center pr-2 pl-1.5 translate-y-[0.5px] rounded-l-xl bg-transparent">
 				<button
 					class="p-0.5 rounded-full hover:bg-tint transition"
-					on:click={clearSearchInput}
+					onclick={clearSearchInput}
 				>
 					<XMark className="size-3" strokeWidth="2" />
 				</button>
@@ -146,10 +146,10 @@
 		<div
 			class="menu-panel absolute top-full left-0 mt-1"
 			in:fade={{ duration: 50 }}
-			on:mouseenter={() => {
+			onmouseenter={() => {
 				selectedIdx = null;
 			}}
-			on:mouseleave={() => {
+			onmouseleave={() => {
 				selectedIdx = 0;
 			}}
 		>
@@ -165,7 +165,8 @@
 									? 'bg-tint'
 									: ''}"
 								id="search-tag-{tagIdx}"
-								on:click|stopPropagation={async () => {
+								onclick={async (event) => {
+									event.stopPropagation();
 									const words = value.split(' ');
 
 									words.pop();
@@ -201,7 +202,8 @@
 									? 'bg-tint'
 									: ''}"
 								id="search-option-{optionIdx}"
-								on:click|stopPropagation={async () => {
+								onclick={async (event) => {
+									event.stopPropagation();
 									const words = value.split(' ');
 
 									words.pop();

@@ -268,7 +268,8 @@
 
 <form
 	class="flex flex-col h-full justify-between space-y-3 text-sm"
-	on:submit|preventDefault={() => {
+	onsubmit={(event) => {
+		event.preventDefault();
 		submitHandler();
 	}}
 >
@@ -424,7 +425,7 @@
 										class="field-select"
 										bind:value={embeddingEngine}
 										placeholder={$i18n.t('Select an embedding model engine')}
-										on:change={(e) => {
+										onchange={(e) => {
 											if (e.target.value === 'ollama') {
 												embeddingModel = '';
 											} else if (e.target.value === 'openai') {
@@ -500,7 +501,7 @@
 										{#if embeddingEngine === ''}
 											<button
 												class="px-2.5 bg-transparent text-strong dark:bg-transparent rounded-lg transition"
-												on:click={() => {
+												onclick={() => {
 													embeddingModelUpdateHandler();
 												}}
 												disabled={updateEmbeddingModelLoading}
@@ -617,7 +618,7 @@
 											</div>
 											<button
 												class="px-2.5 bg-transparent text-strong dark:bg-transparent rounded-lg transition"
-												on:click={() => {
+												onclick={() => {
 													rerankingModelUpdateHandler();
 												}}
 												disabled={updateRerankingModelLoading}
@@ -811,7 +812,7 @@
 						<div class="flex items-center relative">
 							<button
 								class="text-xs"
-								on:click={() => {
+								onclick={() => {
 									showResetUploadDirConfirm = true;
 								}}
 							>
@@ -824,7 +825,7 @@
 						<div class="flex items-center relative">
 							<button
 								class="text-xs"
-								on:click={() => {
+								onclick={() => {
 									showResetConfirm = true;
 								}}
 							>
@@ -836,7 +837,7 @@
 						<div class="flex items-center relative">
 							<button
 								class="text-xs"
-								on:click={() => {
+								onclick={() => {
 									showReindexConfirm = true;
 								}}
 							>

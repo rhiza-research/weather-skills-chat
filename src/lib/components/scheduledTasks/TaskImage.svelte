@@ -16,7 +16,7 @@
 		alt=""
 		class="{className} shrink-0 object-cover bg-surface"
 		loading="lazy"
-		on:error={() => (failed = true)}
+		onerror={() => (failed = true)}
 	/>
 {:else}
 	<div

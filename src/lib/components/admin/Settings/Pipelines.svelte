@@ -217,7 +217,8 @@
 
 <form
 	class="flex flex-col h-full justify-between space-y-3 text-sm"
-	on:submit|preventDefault={async () => {
+	onsubmit={async (event) => {
+		event.preventDefault();
 		updateHandler();
 	}}
 >
@@ -237,7 +238,7 @@
 								class="field"
 								bind:value={selectedPipelinesUrlIdx}
 								placeholder={$i18n.t('Select a pipeline url')}
-								on:change={async () => {
+								onchange={async () => {
 									await tick();
 									await setPipelines();
 								}}
@@ -273,7 +274,7 @@
 							<button
 								class="w-full text-sm font-medium py-2 bg-transparent hover:bg-tint border border-dashed dark:border-gray-850 text-center rounded-xl"
 								type="button"
-								on:click={() => {
+								onclick={() => {
 									document.getElementById('pipelines-upload-input')?.click();
 								}}
 							>
@@ -286,7 +287,7 @@
 						</div>
 						<button
 							class="px-2.5 bg-gray-100 hover:bg-gray-200 text-strong dark:bg-gray-850 dark:hover:bg-gray-800 rounded-xl transition"
-							on:click={() => {
+							onclick={() => {
 								uploadPipelineHandler();
 							}}
 							disabled={uploading}
@@ -355,7 +356,7 @@
 						</div>
 						<button
 							class="px-2.5 bg-gray-100 hover:bg-gray-200 text-strong dark:bg-gray-850 dark:hover:bg-gray-800 rounded-xl transition"
-							on:click={() => {
+							onclick={() => {
 								addPipelineHandler();
 							}}
 							disabled={downloading}
@@ -435,7 +436,7 @@
 											class="field"
 											bind:value={selectedPipelineIdx}
 											placeholder={$i18n.t('Select a pipeline')}
-											on:change={async () => {
+											onchange={async () => {
 												await tick();
 												await getValves(selectedPipelineIdx);
 											}}
@@ -450,7 +451,7 @@
 
 									<button
 										class="px-2.5 bg-gray-100 hover:bg-gray-200 text-strong dark:bg-gray-850 dark:hover:bg-gray-800 rounded-xl transition"
-										on:click={() => {
+										onclick={() => {
 											deletePipelineHandler();
 										}}
 										type="button"
@@ -484,7 +485,7 @@
 													<button
 														class="p-1 px-3 text-xs flex rounded-sm transition"
 														type="button"
-														on:click={() => {
+														onclick={() => {
 															valves[property] = (valves[property] ?? null) === null ? '' : null;
 														}}
 													>

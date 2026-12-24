@@ -76,7 +76,8 @@
 {#if taskConfig}
 	<form
 		class="flex flex-col h-full justify-between space-y-3 text-sm"
-		on:submit|preventDefault={() => {
+		onsubmit={(event) => {
+			event.preventDefault();
 			updateInterfaceHandler();
 			dispatch('save');
 		}}
@@ -272,7 +273,7 @@
 						<button
 							class="btn-secondary"
 							type="button"
-							on:click={() => {
+							onclick={() => {
 								if (banners.length === 0 || banners.at(-1).content !== '') {
 									banners = [
 										...banners,
@@ -351,7 +352,7 @@
 											value={banner.expires_at
 												? dayjs.unix(banner.expires_at).format('YYYY-MM-DD')
 												: ''}
-											on:change={(e) => {
+											onchange={(e) => {
 												const date = e.currentTarget.value;
 												banner.expires_at = date ? dayjs(date).endOf('day').unix() : null;
 											}}
@@ -369,7 +370,7 @@
 								<button
 									class="px-2"
 									type="button"
-									on:click={() => {
+									onclick={() => {
 										banners.splice(bannerIdx, 1);
 										banners = banners;
 									}}
@@ -391,7 +392,7 @@
 							<button
 								class="btn-secondary"
 								type="button"
-								on:click={() => {
+								onclick={() => {
 									if (promptSuggestions.length === 0 || promptSuggestions.at(-1).content !== '') {
 										promptSuggestions = [...promptSuggestions, { content: '', title: ['', ''] }];
 									}
@@ -433,7 +434,7 @@
 									<button
 										class="px-3"
 										type="button"
-										on:click={() => {
+										onclick={() => {
 											promptSuggestions.splice(promptIdx, 1);
 											promptSuggestions = promptSuggestions;
 										}}

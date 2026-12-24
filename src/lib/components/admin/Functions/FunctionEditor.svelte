@@ -288,7 +288,8 @@ class Pipe:
 		<form
 			bind:this={formElement}
 			class=" flex flex-col max-h-[100dvh] h-full"
-			on:submit|preventDefault={() => {
+			onsubmit={(event) => {
+				event.preventDefault();
 				if (edit) {
 					submitHandler();
 				} else {
@@ -303,7 +304,7 @@ class Pipe:
 							<Tooltip content={$i18n.t('Back')}>
 								<button
 									class="w-full text-left text-sm py-1.5 px-1 rounded-xl dark:text-gray-300 dark:hover:text-white hover:bg-tint"
-									on:click={() => {
+									onclick={() => {
 										goto('/admin/functions');
 									}}
 									type="button"

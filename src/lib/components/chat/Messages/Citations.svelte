@@ -112,7 +112,7 @@
 					<button
 						id={`source-${id}-${idx + 1}`}
 						class="no-toggle outline-hidden flex dark:text-gray-300 p-1 bg-page rounded-xl max-w-96"
-						on:click={() => {
+						onclick={() => {
 							showCitationModal = true;
 							selectedCitation = citation;
 						}}
@@ -151,11 +151,11 @@
 								{#each citations.slice(0, 2) as citation, idx}
 									<button
 										class="no-toggle outline-hidden flex dark:text-gray-300 p-1 bg-gray-50 hover:bg-gray-100 dark:bg-gray-900 dark:hover:bg-gray-850 transition rounded-xl max-w-96"
-										on:click={() => {
+										onclick={() => {
 											showCitationModal = true;
 											selectedCitation = citation;
 										}}
-										on:pointerup={(e) => {
+										onpointerup={(e) => {
 											e.stopPropagation();
 										}}
 									>
@@ -191,7 +191,7 @@
 							<button
 								id={`source-${id}-${idx + 1}`}
 								class="no-toggle outline-hidden flex dark:text-gray-300 p-1 bg-gray-50 hover:bg-gray-100 dark:bg-gray-900 dark:hover:bg-gray-850 transition rounded-xl max-w-96"
-								on:click={() => {
+								onclick={() => {
 									showCitationModal = true;
 									selectedCitation = citation;
 								}}

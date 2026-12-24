@@ -83,10 +83,10 @@
 				class="field-bare text-sm"
 				placeholder={searchPlaceholder}
 				autocomplete="off"
-				on:input={() => {
+				oninput={() => {
 					highlighted = 0;
 				}}
-				on:keydown={(e) => {
+				onkeydowncapture={(e) => {
 					if (e.key === 'Enter') {
 						e.preventDefault();
 						if (filteredItems[highlighted]) {
@@ -113,8 +113,8 @@
 					type="button"
 					class="menu-item w-full text-left {index === highlighted ? 'bg-tint' : ''}"
 					data-highlighted-item={index === highlighted}
-					on:click={() => choose(item)}
-					on:mousemove={() => {
+					onclick={() => choose(item)}
+					onmousemove={() => {
 						highlighted = index;
 					}}
 				>

@@ -94,7 +94,7 @@
 		<button
 			type="button"
 			class="inline-flex items-center px-2 py-0.5 rounded-full border border-line-strong hover:bg-tint text-sm transition"
-			on:click={() => feedbackDraft.set(feedbackDraftFor(token.href ?? '') ?? {})}
+			onclick={() => feedbackDraft.set(feedbackDraftFor(token.href ?? '') ?? {})}
 		>
 			{#if token.tokens}
 				<svelte:self id={`${id}-a`} tokens={token.tokens} {onSourceClick} />
@@ -151,7 +151,7 @@
 					class="absolute right-1.5 bottom-2.5 rounded-lg bg-black/60 p-1 text-white opacity-0 group-hover/image:opacity-100 focus-visible:opacity-100 hover:bg-black/80"
 					aria-label={$i18n.t('Show in artifacts')}
 					title={$i18n.t('Show in artifacts')}
-					on:click={() => openInArtifacts(path)}
+					onclick={() => openInArtifacts(path)}
 				>
 					<FolderOpen className="size-3.5" strokeWidth="2" />
 				</button>
@@ -172,7 +172,7 @@
 			<!-- svelte-ignore a11y-no-noninteractive-element-interactions -->
 			<code
 				class="codespan cursor-pointer"
-				on:click={() => {
+				onclick={() => {
 					copyToClipboard(codespanText);
 					toast.success($i18n.t('Copied to clipboard'));
 				}}>{codespanText}</code
