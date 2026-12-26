@@ -561,6 +561,7 @@
 
 	onDestroy(() => {
 		setSidebarRefresh(null);
+		showArchivedChats.set(false);
 		window.removeEventListener('touchstart', onTouchStart);
 		window.removeEventListener('touchend', onTouchEnd);
 

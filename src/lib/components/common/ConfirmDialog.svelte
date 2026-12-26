@@ -81,7 +81,7 @@
 			document.body.style.overflow = 'hidden';
 		} else if (modalElement) {
 			window.removeEventListener('keydown', handleKeyDown);
-			document.body.removeChild(modalElement);
+			modalElement.remove();
 
 			document.body.style.overflow = 'unset';
 		}

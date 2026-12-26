@@ -96,7 +96,10 @@
 	let localDBChats = [];
 	let stopRoleSync = () => {};
 
-	onDestroy(() => stopRoleSync());
+	onDestroy(() => {
+		stopRoleSync();
+		showSettings.set(false);
+	});
 
 	onMount(async () => {
 		if (!localStorage.token) {

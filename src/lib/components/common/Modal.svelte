@@ -104,7 +104,7 @@
 	} else if (modalElement) {
 		window.removeEventListener('keydown', handleKeyDown);
 		window.removeEventListener('focusin', keepFocus, true);
-		document.body.removeChild(modalElement);
+		modalElement.remove();
 		document.body.style.overflow = 'unset';
 		if (opener?.isConnected) opener.focus();
 		opener = null;
@@ -112,11 +112,9 @@
 	}
 
 	onDestroy(() => {
-		show = false;
+		window.removeEventListener('keydown', handleKeyDown);
 		window.removeEventListener('focusin', keepFocus, true);
-		if (modalElement) {
-			document.body.removeChild(modalElement);
-		}
+		modalElement?.remove();
 	});
 </script>
 

@@ -12,7 +12,7 @@
 		document.body.appendChild(overlayElement);
 		document.body.style.overflow = 'hidden';
 	} else if (overlayElement) {
-		document.body.removeChild(overlayElement);
+		overlayElement.remove();
 		document.body.style.overflow = 'unset';
 	}
 </script>
