@@ -190,7 +190,7 @@
 							<button
 								type="button"
 								class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-line-strong text-xs font-medium hover:bg-tint transition"
-								on:click={() => showArtifacts.set(!$showArtifacts)}
+								onclick={() => showArtifacts.set(!$showArtifacts)}
 								aria-pressed={$showArtifacts}
 							>
 								<DocumentChartBar className="size-4 shrink-0" />
@@ -227,7 +227,7 @@
 				<div class="pb-5">
 					<button
 						class="px-4 py-2 text-sm font-medium bg-inverse hover:bg-gray-900 text-on-inverse dark:hover:bg-gray-100 transition rounded-full"
-						on:click={cloneSharedChat}
+						onclick={cloneSharedChat}
 					>
 						{$i18n.t('Clone Chat')}
 					</button>

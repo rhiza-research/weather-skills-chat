@@ -6,6 +6,7 @@
 	import { updateOrganizationMemberLimit } from '$lib/apis/organizations';
 	import { formatCreditAmount, formatUsd } from '$lib/utils/usage';
 	import Modal from '$lib/components/common/Modal.svelte';
+	import { preventDefault } from '$lib/utils/events';
 
 	const i18n = getContext('i18n');
 	const dispatch = createEventDispatcher();
@@ -70,7 +71,7 @@
 			<button
 				class="self-center"
 					aria-label={$i18n.t('Close')}
-				on:click={() => {
+				onclick={() => {
 					show = false;
 				}}
 			>
@@ -82,9 +83,9 @@
 		<div class="flex flex-col w-full p-5 dark:text-gray-200">
 			<form
 				class="flex flex-col w-full"
-				on:submit|preventDefault={() => {
+				onsubmit={preventDefault(() => {
 					submitHandler();
-				}}
+				})}
 			>
 				<div class="text-sm mb-3">
 					{member?.name ?? member?.user_id ?? ''}

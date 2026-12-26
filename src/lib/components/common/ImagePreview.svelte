@@ -131,12 +131,12 @@
 				type="button"
 				class="p-3 rounded-xl hover:bg-white/10"
 				aria-label={$i18n.t('Close')}
-				on:pointerdown={(e) => {
+				onpointerdown={(e) => {
 					e.stopImmediatePropagation();
 					e.preventDefault();
 					show = false;
 				}}
-				on:click={() => {
+				onclick={() => {
 					show = false;
 				}}
 			>
@@ -147,11 +147,11 @@
 				type="button"
 				class="p-3 rounded-xl hover:bg-white/10"
 				aria-label={$i18n.t('Download')}
-				on:pointerdown={(e) => {
+				onpointerdown={(e) => {
 					e.stopImmediatePropagation();
 					e.preventDefault();
 				}}
-				on:click={(e) => {
+				onclick={(e) => {
 					e.stopPropagation();
 					downloadImage(src, downloadBasename(alt, src));
 				}}

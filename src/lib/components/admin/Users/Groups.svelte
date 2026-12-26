@@ -164,7 +164,7 @@
 					<Tooltip content={$i18n.t('Create Group')}>
 						<button
 							class=" p-2 rounded-xl hover:bg-gray-100 dark:bg-gray-900 dark:hover:bg-gray-850 transition font-medium text-sm flex items-center space-x-1"
-							on:click={() => {
+							onclick={() => {
 								showCreateGroupModal = !showCreateGroupModal;
 							}}
 						>
@@ -191,7 +191,7 @@
 					<button
 						class=" px-4 py-1.5 text-sm rounded-full bg-black hover:bg-gray-800 text-white dark:bg-white dark:text-black dark:hover:bg-gray-100 transition font-medium flex items-center space-x-1"
 						aria-label={$i18n.t('Create Group')}
-						on:click={() => {
+						onclick={() => {
 							showCreateGroupModal = true;
 						}}
 					>
@@ -231,7 +231,7 @@
 
 		<button
 			class="flex items-center justify-between rounded-lg w-full transition pt-1"
-			on:click={() => {
+			onclick={() => {
 				showDefaultPermissionsModal = true;
 			}}
 		>

@@ -625,7 +625,7 @@
 	type="file"
 	multiple
 	hidden
-	on:change={async () => {
+	onchange={async () => {
 		if (inputFiles && inputFiles.length > 0) {
 			for (const file of inputFiles) {
 				await uploadFileHandler(file);
@@ -656,7 +656,7 @@
 								bind:value={knowledge.name}
 								placeholder={$i18n.t('Knowledge Name')}
 								disabled={!canWrite}
-								on:input={() => {
+								oninput={() => {
 									if (canWrite) changeDebounceHandler();
 								}}
 							/>
@@ -682,7 +682,7 @@
 							bind:value={knowledge.description}
 							placeholder={$i18n.t('Knowledge Description')}
 							disabled={!canWrite}
-							on:input={() => {
+							oninput={() => {
 								if (canWrite) changeDebounceHandler();
 							}}
 						/>
@@ -701,7 +701,7 @@
 									<div class="-translate-x-2">
 										<button
 											class="w-full text-left text-sm p-1.5 rounded-xl dark:text-gray-300 dark:hover:text-white hover:bg-tint"
-											on:click={() => {
+											onclick={() => {
 												pane.expand();
 											}}
 										>
@@ -723,7 +723,7 @@
 								<div>
 									<button
 										class="self-center w-fit text-sm py-1 px-2.5 dark:text-gray-300 dark:hover:text-white hover:bg-tint rounded-xl"
-										on:click={() => {
+										onclick={() => {
 											updateFileContentHandler();
 										}}
 									>
@@ -767,7 +767,7 @@
 								<div class="mr-2">
 									<button
 										class="w-full text-left text-sm p-1.5 rounded-xl dark:text-gray-300 dark:hover:text-white hover:bg-tint"
-										on:click={() => {
+										onclick={() => {
 											selectedFileId = null;
 										}}
 									>
@@ -781,7 +781,7 @@
 								<div>
 									<button
 										class="self-center w-fit text-sm py-1 px-2.5 dark:text-gray-300 dark:hover:text-white hover:bg-tint rounded-xl"
-										on:click={() => {
+										onclick={() => {
 											updateFileContentHandler();
 										}}
 									>
@@ -828,7 +828,7 @@
 									class="field-bare text-sm pr-4 py-1 rounded-r-xl"
 									bind:value={query}
 									placeholder={$i18n.t('Search Collection')}
-									on:focus={() => {
+									onfocus={() => {
 										selectedFileId = null;
 									}}
 								/>

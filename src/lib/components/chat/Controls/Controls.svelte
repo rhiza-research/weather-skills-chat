@@ -22,7 +22,7 @@
 		<div class="modal-title">{$i18n.t('Chat Controls')}</div>
 		<button
 			class="self-center"
-			on:click={() => {
+			onclick={() => {
 				dispatch('close');
 			}}
 		>

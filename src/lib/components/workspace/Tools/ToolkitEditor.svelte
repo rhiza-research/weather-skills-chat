@@ -13,6 +13,7 @@
 	import AccessControlModal from '../common/AccessControlModal.svelte';
 	import { user } from '$lib/stores';
 	import { userCanSetSharingAccess } from '$lib/utils/accessControl';
+	import { preventDefault } from '$lib/utils/events';
 
 	let formElement = null;
 	let loading = false;
@@ -204,13 +205,13 @@ class Tools:
 		<form
 			bind:this={formElement}
 			class=" flex flex-col max-h-[100dvh] h-full"
-			on:submit|preventDefault={() => {
+			onsubmit={preventDefault(() => {
 				if (edit) {
 					submitHandler();
 				} else {
 					showConfirm = true;
 				}
-			}}
+			})}
 		>
 			<div class="flex flex-col flex-1 overflow-auto h-0 rounded-lg">
 				<div class="w-full mb-2 flex flex-col gap-0.5">
@@ -219,7 +220,7 @@ class Tools:
 							<Tooltip content={$i18n.t('Back')}>
 								<button
 									class="w-full text-left text-sm py-1.5 px-1 rounded-xl dark:text-gray-300 dark:hover:text-white hover:bg-tint"
-									on:click={() => {
+									onclick={() => {
 										goto('/workspace/tools');
 									}}
 									type="button"
@@ -245,7 +246,7 @@ class Tools:
 							<button
 								class="bg-gray-50 hover:bg-gray-100 text-black dark:bg-gray-850 dark:hover:bg-gray-800 dark:text-white transition px-2 py-1 rounded-full flex gap-1 items-center"
 								type="button"
-								on:click={() => {
+								onclick={() => {
 									showAccessControlModal = true;
 								}}
 							>

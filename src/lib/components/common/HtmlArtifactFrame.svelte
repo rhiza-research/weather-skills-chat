@@ -97,7 +97,7 @@
 		: 'width: 100%; height: 100%;';
 </script>
 
-<svelte:window on:message={onMessage} bind:innerHeight={viewportHeight} />
+<svelte:window onmessage={onMessage} bind:innerHeight={viewportHeight} />
 
 <!-- One iframe throughout: switching to the scaled layout must not reload the page. -->
 <div
@@ -116,7 +116,7 @@
 			sandbox="allow-scripts allow-downloads"
 			referrerpolicy="no-referrer"
 			loading={lazy ? 'lazy' : 'eager'}
-			on:load={onLoad}
+			onload={onLoad}
 		/>
 		{#if !revealed}
 			<div class="pointer-events-none absolute inset-0 flex items-center justify-center">

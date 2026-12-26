@@ -16,6 +16,7 @@
 
 	import OpenAIConnection from './Connections/OpenAIConnection.svelte';
 	import AddConnectionModal from '$lib/components/AddConnectionModal.svelte';
+	import { preventDefault } from '$lib/utils/events';
 
 	const i18n = getContext('i18n');
 
@@ -126,7 +127,7 @@
 	onSubmit={addOpenAIConnectionHandler}
 />
 
-<form class="flex flex-col h-full justify-between text-sm" on:submit|preventDefault={submitHandler}>
+<form class="flex flex-col h-full justify-between text-sm" onsubmit={preventDefault(submitHandler)}>
 	<div class=" overflow-y-scroll scrollbar-hidden h-full">
 		{#if ENABLE_OPENAI_API !== null}
 			<div class="my-2">
@@ -156,7 +157,7 @@
 								<Tooltip content={$i18n.t(`Add Connection`)}>
 									<button
 										class="px-1"
-										on:click={() => {
+										onclick={() => {
 											showAddOpenAIConnectionModal = true;
 										}}
 										type="button"

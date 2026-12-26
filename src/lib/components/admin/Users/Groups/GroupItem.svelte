@@ -57,7 +57,7 @@
 
 <button
 	class="flex items-center gap-3 justify-between px-1 text-xs w-full transition"
-	on:click={() => {
+	onclick={() => {
 		showEdit = true;
 	}}
 >

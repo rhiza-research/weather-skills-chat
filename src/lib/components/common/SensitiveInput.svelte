@@ -28,7 +28,7 @@
 		class={showButtonClassName}
 		type="button"
 		aria-label={show ? $i18n.t('Hide') : $i18n.t('Show')}
-		on:click={(e) => {
+		onclick={(e) => {
 			e.preventDefault();
 			show = !show;
 		}}

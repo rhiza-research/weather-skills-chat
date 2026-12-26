@@ -86,9 +86,9 @@
 <div
 	bind:this={tooltipElement}
 	class={className}
-	on:pointerenter={() => (active = hovering = true)}
-	on:pointerleave={() => (hovering = false)}
-	on:focusin={() => (active = true)}
+	onpointerenter={() => (active = hovering = true)}
+	onpointerleave={() => (hovering = false)}
+	onfocusin={() => (active = true)}
 >
 	<slot />
 </div>

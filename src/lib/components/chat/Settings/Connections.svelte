@@ -15,6 +15,7 @@
 	import Connection from './Connections/Connection.svelte';
 
 	import AddConnectionModal from '$lib/components/AddConnectionModal.svelte';
+	import { preventDefault } from '$lib/utils/events';
 
 	export let saveSettings: Function;
 
@@ -71,9 +72,9 @@
 
 <form
 	class="flex flex-col h-full justify-between text-sm"
-	on:submit|preventDefault={() => {
+	onsubmit={preventDefault(() => {
 		updateHandler();
-	}}
+	})}
 >
 	<div class=" overflow-y-scroll scrollbar-hidden h-full">
 		{#if config !== null}
@@ -86,7 +87,7 @@
 							<Tooltip content={$i18n.t(`Add Connection`)}>
 								<button
 									class="px-1"
-									on:click={() => {
+									onclick={() => {
 										showConnectionModal = true;
 									}}
 									type="button"

@@ -10,6 +10,7 @@
 	import Tooltip from './Tooltip.svelte';
 	import Plus from '../icons/Plus.svelte';
 	import { dropTarget } from '$lib/stores';
+	import { stopPropagation } from '$lib/utils/events';
 
 	export let open = true;
 
@@ -174,8 +175,8 @@
 					<!-- svelte-ignore a11y-click-events-have-key-events -->
 					<div
 						class="absolute z-10 right-2 self-center flex items-center text-muted"
-						on:pointerup|stopPropagation
-						on:click|stopPropagation
+						onpointerup={stopPropagation()}
+						onclick={stopPropagation()}
 					>
 						<slot name="actions" />
 					</div>
@@ -184,10 +185,10 @@
 				{#if onAdd}
 					<button
 						class="absolute z-10 right-2 invisible group-hover:visible self-center flex items-center dark:text-gray-300"
-						on:pointerup={(e) => {
+						onpointerup={(e) => {
 							e.stopPropagation();
 						}}
-						on:click={(e) => {
+						onclick={(e) => {
 							e.stopPropagation();
 							onAdd();
 						}}
@@ -195,7 +196,7 @@
 						<Tooltip content={onAddLabel}>
 							<button
 								class="p-0.5 dark:hover:bg-white/5 rounded-lg touch-auto"
-								on:click={(e) => {}}
+								onclick={(e) => {}}
 							>
 								<Plus className=" size-3" strokeWidth="2.5" />
 							</button>

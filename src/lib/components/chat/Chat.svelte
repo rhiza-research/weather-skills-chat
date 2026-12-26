@@ -136,6 +136,7 @@
 	import Placeholder from './Placeholder.svelte';
 	import NotificationToast from '../NotificationToast.svelte';
 	import Spinner from '../common/Spinner.svelte';
+	import { on } from 'svelte/events';
 
 	export let chatIdProp = '';
 
@@ -2993,9 +2994,9 @@
 							bind:this={messagesContainerElement}
 							use:stickToEnd
 							style="overflow-anchor: none"
-							on:wheel|passive={leaveTailFromUser}
-							on:touchmove|passive={leaveTailFromUser}
-							on:load|capture={() => {
+							{@attach (node) => on(node, 'wheel', leaveTailFromUser, { passive: true })}
+							ontouchmove={leaveTailFromUser}
+							onloadcapture={() => {
 								if (!settleScroll || !messagesContainerElement) return;
 								if (autoScroll) {
 									pinScrollToEnd();
@@ -3003,7 +3004,7 @@
 								}
 								placeSavedScroll(messagesContainerElement);
 							}}
-							on:scroll={() => {
+							onscroll={() => {
 								if (
 									holdingReadPosition ||
 									pinningScroll ||
@@ -3111,7 +3112,7 @@
 											class="btn-primary rounded-full shrink-0 flex items-center gap-1 px-3 py-1 text-sm disabled:opacity-70"
 											disabled={cloning}
 											aria-busy={cloning}
-											on:click={async () => {
+											onclick={async () => {
 												cloning = true;
 												try {
 													const cloned = await cloneChatById(localStorage.token, $chatId).catch(

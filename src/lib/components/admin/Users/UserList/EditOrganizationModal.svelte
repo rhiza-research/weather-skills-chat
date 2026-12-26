@@ -7,6 +7,7 @@
 	import { ORG_FLAGS } from '$lib/utils/catalog';
 	import Modal from '$lib/components/common/Modal.svelte';
 	import Textarea from '$lib/components/common/Textarea.svelte';
+	import { preventDefault } from '$lib/utils/events';
 
 	const i18n = getContext('i18n');
 	const dispatch = createEventDispatcher();
@@ -82,7 +83,7 @@
 			<button
 				class="self-center"
 					aria-label={$i18n.t('Close')}
-				on:click={() => {
+				onclick={() => {
 					show = false;
 				}}
 			>
@@ -94,9 +95,9 @@
 		<div class="flex flex-col w-full p-5 dark:text-gray-200">
 			<form
 				class="flex flex-col w-full"
-				on:submit|preventDefault={() => {
+				onsubmit={preventDefault(() => {
 					submitHandler();
-				}}
+				})}
 			>
 				{#if !isPersonal}
 					<div class="flex flex-col w-full">

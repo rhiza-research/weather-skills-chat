@@ -32,7 +32,7 @@
 			class="field-bare text-sm w-[6.5rem]"
 			placeholder={$i18n.t('Add a tag')}
 			list="tagOptions"
-			on:keydown={(event) => {
+			onkeydown={(event) => {
 				if (event.key === 'Enter') addTagHandler();
 				if (event.key === 'Escape') showTagInput = false;
 			}}
@@ -47,7 +47,7 @@
 			class="btn-ghost p-1"
 			type="button"
 			aria-label={$i18n.t('Save Tag')}
-			on:click={addTagHandler}
+			onclick={addTagHandler}
 		>
 			<Check className="size-4" />
 		</button>
@@ -55,13 +55,13 @@
 			class="btn-ghost p-1"
 			type="button"
 			aria-label={$i18n.t('Cancel')}
-			on:click={() => (showTagInput = false)}
+			onclick={() => (showTagInput = false)}
 		>
 			<XMark className="size-4" />
 		</button>
 	</div>
 {:else if label}
-	<button class="menu-item w-full" type="button" on:click={() => (showTagInput = true)}>
+	<button class="menu-item w-full" type="button" onclick={() => (showTagInput = true)}>
 		<Plus className="size-4" strokeWidth="1.5" />
 		{label}
 	</button>
@@ -70,7 +70,7 @@
 		class="self-center p-0.5 flex rounded-full border border-dashed border-line-strong hover:bg-tint transition"
 		type="button"
 		aria-label={$i18n.t('Add Tag')}
-		on:click={() => (showTagInput = true)}
+		onclick={() => (showTagInput = true)}
 	>
 		<Plus className="size-3" />
 	</button>

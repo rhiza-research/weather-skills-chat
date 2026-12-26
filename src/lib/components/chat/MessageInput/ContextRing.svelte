@@ -88,7 +88,7 @@
 						type="button"
 						class="btn-tonal mt-2 disabled:cursor-not-allowed disabled:opacity-50"
 						disabled={!canCompact}
-						on:click={() => onCompact?.()}
+						onclick={() => onCompact?.()}
 					>
 						{compacting ? $i18n.t('Compacting…') : $i18n.t('Compact now')}
 					</button>

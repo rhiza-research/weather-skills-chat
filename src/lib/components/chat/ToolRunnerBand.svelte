@@ -221,7 +221,7 @@
 	$: tip = [statusLabel, sizeName].filter(Boolean).join(' · ');
 </script>
 
-<svelte:window on:pointerdown={closeOnOutside} on:keydown={closeOnEscape} />
+<svelte:window onpointerdown={closeOnOutside} onkeydown={closeOnEscape} />
 
 {#if visible && state !== 'hidden'}
 	<div class="relative" bind:this={root}>
@@ -229,7 +229,7 @@
 			<button
 				type="button"
 				class="btn-ghost h-9"
-				on:click={toggle}
+				onclick={toggle}
 				aria-label={tip}
 				aria-expanded={open}
 				aria-haspopup="true"
@@ -320,7 +320,7 @@
 									? 'border-line-strong bg-tint-strong'
 									: 'border-line-strong hover:bg-tint'} disabled:opacity-60"
 								disabled={!!switching}
-								on:click={() => pickSize(option)}
+								onclick={() => pickSize(option)}
 							>
 								<span class="flex w-full items-center justify-between gap-2">
 									<span class="flex items-center gap-1 font-medium text-strong">

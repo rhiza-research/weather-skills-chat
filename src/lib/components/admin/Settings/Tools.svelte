@@ -16,6 +16,7 @@
 
 	import AddServerModal from '$lib/components/AddServerModal.svelte';
 	import { getToolServerConnections, setToolServerConnections } from '$lib/apis/configs';
+	import { preventDefault } from '$lib/utils/events';
 
 	export let saveSettings: Function;
 
@@ -51,9 +52,9 @@
 
 <form
 	class="flex flex-col h-full justify-between text-sm"
-	on:submit|preventDefault={() => {
+	onsubmit={preventDefault(() => {
 		updateHandler();
-	}}
+	})}
 >
 	<div class=" overflow-y-scroll scrollbar-hidden h-full">
 		{#if servers !== null}
@@ -73,7 +74,7 @@
 							<Tooltip content={$i18n.t(`Add Connection`)}>
 								<button
 									class="px-1"
-									on:click={() => {
+									onclick={() => {
 										showConnectionModal = true;
 									}}
 									type="button"

@@ -83,7 +83,7 @@
 					<button
 						class="cursor-pointer p-2.5 flex rounded-full hover:bg-tint transition shadow-xl"
 						type="button"
-						on:click={async () => {
+						onclick={async () => {
 							try {
 								let stream = await navigator.mediaDevices
 									.getUserMedia({ audio: true })

@@ -29,14 +29,15 @@
 		}
 	});
 	import SettingRow from '$lib/components/common/SettingRow.svelte';
+	import { preventDefault } from '$lib/utils/events';
 </script>
 
 <form
 	class="flex flex-col h-full justify-between space-y-3 text-sm"
-	on:submit|preventDefault={async () => {
+	onsubmit={preventDefault(async () => {
 		await submitHandler();
 		saveHandler();
-	}}
+	})}
 >
 	<div class=" space-y-3 overflow-y-scroll scrollbar-hidden h-full">
 		{#if config}

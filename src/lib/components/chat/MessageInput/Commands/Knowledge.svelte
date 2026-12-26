@@ -160,11 +160,11 @@
 								? ' bg-surface dark:text-gray-100 selected-command-option-button'
 								: ''}"
 							type="button"
-							on:click={() => {
+							onclick={() => {
 								console.log(item);
 								confirmSelect(item);
 							}}
-							on:mousemove={() => {
+							onmousemove={() => {
 								selectedIdx = idx;
 							}}
 						>

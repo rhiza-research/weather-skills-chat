@@ -27,6 +27,7 @@
 	export let size: number;
 
 	import { deleteFileById } from '$lib/apis/files';
+	import { stopPropagation } from '$lib/utils/events';
 
 	let showModal = false;
 
@@ -48,7 +49,7 @@
 		? 'rounded-xl'
 		: 'rounded-2xl'} text-left"
 	type="button"
-	on:click={async () => {
+	onclick={async () => {
 		if (item?.file?.data?.content) {
 			showModal = !showModal;
 		} else {
@@ -127,9 +128,9 @@
 			<button
 				class=" bg-white text-black border border-gray-50 rounded-full group-hover:visible invisible transition"
 				type="button"
-				on:click|stopPropagation={() => {
+				onclick={stopPropagation(() => {
 					dispatch('dismiss');
-				}}
+				})}
 			>
 				<XMarkSolid className="size-4" />
 			</button>

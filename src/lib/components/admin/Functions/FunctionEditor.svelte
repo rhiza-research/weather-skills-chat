@@ -9,6 +9,7 @@
 	import Badge from '$lib/components/common/Badge.svelte';
 	import Tooltip from '$lib/components/common/Tooltip.svelte';
 	import ChevronLeft from '$lib/components/icons/ChevronLeft.svelte';
+	import { preventDefault } from '$lib/utils/events';
 
 	let formElement = null;
 	let loading = false;
@@ -288,13 +289,13 @@ class Pipe:
 		<form
 			bind:this={formElement}
 			class=" flex flex-col max-h-[100dvh] h-full"
-			on:submit|preventDefault={() => {
+			onsubmit={preventDefault(() => {
 				if (edit) {
 					submitHandler();
 				} else {
 					showConfirm = true;
 				}
-			}}
+			})}
 		>
 			<div class="flex flex-col flex-1 overflow-auto h-0 rounded-lg">
 				<div class="w-full mb-2 flex flex-col gap-0.5">
@@ -303,7 +304,7 @@ class Pipe:
 							<Tooltip content={$i18n.t('Back')}>
 								<button
 									class="w-full text-left text-sm py-1.5 px-1 rounded-xl dark:text-gray-300 dark:hover:text-white hover:bg-tint"
-									on:click={() => {
+									onclick={() => {
 										goto('/admin/functions');
 									}}
 									type="button"

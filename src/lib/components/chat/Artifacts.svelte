@@ -339,7 +339,7 @@
 	});
 </script>
 
-<svelte:window on:keydown={stepPreview} />
+<svelte:window onkeydown={stepPreview} />
 
 <!-- The panel shows the smaller copy; full screen shows and downloads the original. -->
 <ImagePreview
@@ -372,7 +372,7 @@
 						<button
 							type="button"
 							class={barButton}
-							on:click={() => (provenancePath ? (provenanceFullscreen = true) : expandPreview())}
+							onclick={() => (provenancePath ? (provenanceFullscreen = true) : expandPreview())}
 							aria-label={$i18n.t('Expand image')}
 						>
 							<ArrowsPointingOut className="size-4" strokeWidth="2" />
@@ -382,7 +382,7 @@
 						<button
 							type="button"
 							class={barButton}
-							on:click={() => (provenancePath ? closeProvenance() : clearPreview())}
+							onclick={() => (provenancePath ? closeProvenance() : clearPreview())}
 							aria-label={$i18n.t('Back')}
 						>
 							<ArrowLeft className="size-4" strokeWidth="2" />
@@ -428,7 +428,7 @@
 				<button
 					type="button"
 					class="flex-1 min-h-0 w-full flex items-center justify-center overflow-hidden px-3 pb-2 cursor-zoom-in"
-					on:click={(e) => {
+					onclick={(e) => {
 						if (e.detail) e.currentTarget.blur();
 						expandPreview();
 					}}
@@ -454,7 +454,7 @@
 							type="button"
 							class={barButton}
 							disabled={startingChat}
-							on:click={startChatWithArtifacts}
+							onclick={startChatWithArtifacts}
 							aria-label={$i18n.t('New chat with these artifacts')}
 						>
 							<PencilSquare className="size-4" strokeWidth="2" />
@@ -473,7 +473,7 @@
 							type="button"
 							class={barButton}
 							disabled={uploading || !$chatId || $chatId === 'local'}
-							on:click={() => fileInput?.click()}
+							onclick={() => fileInput?.click()}
 						>
 							<ArrowUpTray className="size-4" strokeWidth="2" />
 							{uploading ? $i18n.t('Uploading...') : $i18n.t('Upload')}
@@ -483,14 +483,14 @@
 						bind:this={fileInput}
 						type="file"
 						class="hidden"
-						on:change={onUpload}
+						onchange={onUpload}
 					/>
 				{/if}
 				<Tooltip content={$i18n.t('Close artifacts')} placement="bottom">
 					<button
 						type="button"
 						class={barButton}
-						on:click={closePanel}
+						onclick={closePanel}
 						aria-label={$i18n.t('Close artifacts')}
 					>
 						<XMark className="size-4" />

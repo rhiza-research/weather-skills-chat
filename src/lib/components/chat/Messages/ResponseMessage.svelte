@@ -660,11 +660,11 @@
 									bind:this={editTextAreaElement}
 									class="field-bare resize-none"
 									bind:value={editedContent}
-									on:input={(e) => {
+									oninput={(e) => {
 										e.target.style.height = '';
 										e.target.style.height = `${e.target.scrollHeight}px`;
 									}}
-									on:keydown={(e) => {
+									onkeydown={(e) => {
 										if (e.key === 'Escape') {
 											document.getElementById('close-edit-message-button')?.click();
 										}
@@ -683,7 +683,7 @@
 										<button
 											id="save-new-message-button"
 											class="px-4 py-2 bg-gray-50 hover:bg-gray-100 dark:bg-gray-800 dark:hover:bg-gray-700 border border-line text-body transition rounded-3xl"
-											on:click={() => {
+											onclick={() => {
 												saveAsCopyHandler();
 											}}
 										>
@@ -695,7 +695,7 @@
 										<button
 											id="close-edit-message-button"
 											class="px-4 py-2 bg-page hover:bg-gray-100 text-strong transition rounded-3xl"
-											on:click={() => {
+											onclick={() => {
 												cancelEditMessage();
 											}}
 										>
@@ -705,7 +705,7 @@
 										<button
 											id="confirm-edit-message-button"
 											class="px-4 py-2 bg-inverse hover:bg-gray-850 text-gray-100 dark:text-gray-800 transition rounded-3xl"
-											on:click={() => {
+											onclick={() => {
 												editMessageConfirmHandler();
 											}}
 										>
@@ -873,7 +873,7 @@
 											<button
 												type="button"
 												class="text-sm px-3 py-1.5 rounded-xl border border-transparent bg-inverse text-on-inverse hover:bg-gray-900 dark:hover:bg-gray-100 transition"
-												on:click={() => compactAndRetry(message)}
+												onclick={() => compactAndRetry(message)}
 											>
 												{$i18n.t('Compact and retry')}
 											</button>
@@ -881,7 +881,7 @@
 										<button
 											type="button"
 											class="text-sm px-3 py-1.5 rounded-xl border border-line-strong hover:bg-tint transition"
-											on:click={() => stopResponse()}
+											onclick={() => stopResponse()}
 										>
 											{$i18n.t('Cancel')}
 										</button>
@@ -906,7 +906,7 @@
 												<button
 													type="button"
 													class="text-sm px-3 py-1.5 rounded-xl border border-transparent bg-inverse text-on-inverse hover:bg-gray-900 dark:hover:bg-gray-100 transition"
-													on:click={() => {
+													onclick={() => {
 														showRateComment = false;
 														compactAndRetry(message);
 													}}
@@ -917,7 +917,7 @@
 											<button
 												type="button"
 												class="text-sm px-3 py-1.5 rounded-xl border border-line-strong hover:bg-tint transition"
-												on:click={() => {
+												onclick={() => {
 													showRateComment = false;
 													regenerateResponse(message);
 												}}
@@ -949,7 +949,7 @@
 								<div class="flex self-center min-w-fit" dir="ltr">
 									<button
 										class="btn-ghost p-1"
-										on:click={() => {
+										onclick={() => {
 											showPreviousMessage(message);
 										}}
 									>
@@ -966,14 +966,14 @@
 												value={siblings.indexOf(message.id) + 1}
 												min="1"
 												max={siblings.length}
-												on:focus={(e) => {
+												onfocus={(e) => {
 													e.target.select();
 												}}
-												on:blur={(e) => {
+												onblur={(e) => {
 													gotoMessage(message, e.target.value - 1);
 													messageIndexEdit = false;
 												}}
-												on:keydown={(e) => {
+												onkeydown={(e) => {
 													if (e.key === 'Enter') {
 														gotoMessage(message, e.target.value - 1);
 														messageIndexEdit = false;
@@ -986,7 +986,7 @@
 										<!-- svelte-ignore a11y-no-static-element-interactions -->
 										<div
 											class="text-sm tracking-widest font-semibold self-center dark:text-gray-100 min-w-fit"
-											on:dblclick={async () => {
+											ondblclick={async () => {
 												messageIndexEdit = true;
 
 												await tick();
@@ -1003,7 +1003,7 @@
 
 									<button
 										class="btn-ghost p-1"
-										on:click={() => {
+										onclick={() => {
 											showNextMessage(message);
 										}}
 									>
@@ -1018,7 +1018,7 @@
 										class="{isLastMessage
 											? 'visible'
 											: 'invisible group-hover:visible'} p-1.5 hover:bg-tint rounded-xl dark:hover:text-white hover:text-black transition copy-response-button"
-										on:click={() => {
+										onclick={() => {
 											copyToClipboard(message.content);
 										}}
 									>
@@ -1033,7 +1033,7 @@
 											class="{isLastMessage
 												? 'visible'
 												: 'invisible group-hover:visible'} p-1.5 hover:bg-tint rounded-xl dark:hover:text-white hover:text-black transition"
-											on:click={() => {
+											onclick={() => {
 												if (!loadingSpeech) {
 													toggleSpeakMessage();
 												}
@@ -1112,7 +1112,7 @@
 											class="{isLastMessage
 												? 'visible'
 												: 'invisible group-hover:visible'}  p-1.5 hover:bg-tint rounded-xl dark:hover:text-white hover:text-black transition"
-											on:click={() => {
+											onclick={() => {
 												if (!generatingImage) {
 													generateImage(message);
 												}
@@ -1189,7 +1189,7 @@
 											class=" {isLastMessage
 												? 'visible'
 												: 'invisible group-hover:visible'} p-1.5 hover:bg-tint rounded-xl dark:hover:text-white hover:text-black transition whitespace-pre-wrap"
-											on:click={() => {
+											onclick={() => {
 												console.log(message);
 											}}
 											id="info-{message.id}"
@@ -1224,7 +1224,7 @@
 													? 'bg-gray-100 dark:bg-gray-800'
 													: ''} dark:hover:text-white hover:text-black transition disabled:cursor-progress disabled:hover:bg-transparent"
 												disabled={feedbackLoading}
-												on:click={async () => {
+												onclick={async () => {
 													await feedbackHandler(1);
 													window.setTimeout(() => {
 														document
@@ -1260,7 +1260,7 @@
 													? 'bg-gray-100 dark:bg-gray-800'
 													: ''} dark:hover:text-white hover:text-black transition disabled:cursor-progress disabled:hover:bg-transparent"
 												disabled={feedbackLoading}
-												on:click={async () => {
+												onclick={async () => {
 													await feedbackHandler(-1);
 													window.setTimeout(() => {
 														document
@@ -1293,7 +1293,7 @@
 											class="{isLastMessage
 												? 'visible'
 												: 'invisible group-hover:visible'} p-1.5 hover:bg-tint rounded-xl dark:hover:text-white hover:text-black transition regenerate-response-button"
-											on:click={() => {
+											onclick={() => {
 												showRateComment = false;
 												regenerateResponse(message);
 
@@ -1335,7 +1335,7 @@
 												class="{isLastMessage
 													? 'visible'
 													: 'invisible group-hover:visible'} p-1.5 hover:bg-tint rounded-xl dark:hover:text-white hover:text-black transition regenerate-response-button"
-												on:click={() => {
+												onclick={() => {
 													showDeleteConfirm = true;
 												}}
 											>
@@ -1352,7 +1352,7 @@
 													class="{isLastMessage
 														? 'visible'
 														: 'invisible group-hover:visible'} p-1.5 hover:bg-tint rounded-xl dark:hover:text-white hover:text-black transition"
-													on:click={() => {
+													onclick={() => {
 														actionMessage(action.id, message);
 													}}
 												>

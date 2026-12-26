@@ -7,6 +7,7 @@
 	import { MIN_PASSWORD_LENGTH, WEBUI_BASE_URL } from '$lib/constants';
 
 	import Modal from '$lib/components/common/Modal.svelte';
+	import { preventDefault } from '$lib/utils/events';
 
 	const i18n = getContext('i18n');
 	const dispatch = createEventDispatcher();
@@ -125,7 +126,7 @@
 			<div class="modal-title">{$i18n.t('Add User')}</div>
 			<button
 				class="self-center"
-				on:click={() => {
+				onclick={() => {
 					show = false;
 				}}
 			>
@@ -146,9 +147,9 @@
 			<div class=" flex flex-col w-full sm:flex-row sm:justify-center sm:space-x-6">
 				<form
 					class="flex flex-col w-full"
-					on:submit|preventDefault={() => {
+					onsubmit={preventDefault(() => {
 						submitHandler();
-					}}
+					})}
 				>
 					<div
 						class="flex -mt-2 mb-1.5 gap-1 scrollbar-none overflow-x-auto w-fit text-center text-sm font-medium rounded-full bg-transparent dark:text-gray-200"
@@ -158,7 +159,7 @@
 								? ''
 								: 'tab-idle'}"
 							type="button"
-							on:click={() => {
+							onclick={() => {
 								tab = '';
 							}}>{$i18n.t('Form')}</button
 						>
@@ -168,7 +169,7 @@
 								? ''
 								: 'tab-idle'}"
 							type="button"
-							on:click={() => {
+							onclick={() => {
 								tab = 'import';
 							}}>{$i18n.t('CSV Import')}</button
 						>
@@ -235,7 +236,7 @@
 									<button
 										class="w-full text-sm font-medium py-3 bg-transparent hover:bg-tint border border-dashed dark:border-gray-850 text-center rounded-xl"
 										type="button"
-										on:click={() => {
+										onclick={() => {
 											document.getElementById('upload-user-csv-input')?.click();
 										}}
 									>

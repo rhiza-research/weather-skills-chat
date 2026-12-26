@@ -437,7 +437,7 @@
 				<div class="flex items-center gap-0.5 translate-y-[1px]">
 					<button
 						class="flex gap-1 items-center bg-none border-none bg-surface hover:bg-gray-100 dark:hover:bg-gray-800 transition rounded-xl px-1.5 py-0.5"
-						on:click={collapseCodeBlock}
+						onclick={collapseCodeBlock}
 					>
 						<div>
 							<ChevronUpDown className="size-3" />
@@ -456,7 +456,7 @@
 						{:else if run}
 							<button
 								class="flex gap-1 items-center run-code-button bg-none border-none bg-surface hover:bg-gray-100 dark:hover:bg-gray-800 transition rounded-xl px-1.5 py-0.5"
-								on:click={async () => {
+								onclick={async () => {
 									code = _code;
 									await tick();
 									executePython(code);
@@ -476,7 +476,7 @@
 					{#if save}
 						<button
 							class="save-code-button bg-none border-none bg-surface hover:bg-gray-100 dark:hover:bg-gray-800 transition rounded-xl px-1.5 py-0.5"
-							on:click={saveCode}
+							onclick={saveCode}
 						>
 							{saved ? $i18n.t('Saved') : $i18n.t('Save')}
 						</button>
@@ -484,7 +484,7 @@
 
 					<button
 						class="copy-code-button bg-none border-none bg-surface hover:bg-gray-100 dark:hover:bg-gray-800 transition rounded-xl px-1.5 py-0.5"
-						on:click={copyCode}>{copied ? $i18n.t('Copied') : $i18n.t('Copy')}</button
+						onclick={copyCode}>{copied ? $i18n.t('Copied') : $i18n.t('Copy')}</button
 					>
 				</div>
 			</div>

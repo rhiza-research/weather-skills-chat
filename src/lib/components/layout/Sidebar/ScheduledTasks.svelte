@@ -200,7 +200,7 @@
 						class="shrink-0 rounded text-muted hover:text-strong"
 						aria-label={runs[task.id] ? $i18n.t('Hide recent runs') : $i18n.t('Show recent runs')}
 						aria-expanded={!!runs[task.id]}
-						on:click={() => toggleRuns(task.id)}
+						onclick={() => toggleRuns(task.id)}
 					>
 						{#if runs[task.id]}
 							<ChevronDown className="size-3" strokeWidth="2.5" />
@@ -210,7 +210,7 @@
 					</button>
 					<button
 						class="flex-1 min-w-0 flex items-center gap-2 text-left"
-						on:click={() => openTask(task)}
+						onclick={() => openTask(task)}
 					>
 						<TaskImage {task} className="size-5 rounded text-xs" />
 						<Tooltip

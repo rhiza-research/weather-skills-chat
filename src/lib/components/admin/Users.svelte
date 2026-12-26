@@ -97,7 +97,7 @@
 
 			<button
 				class="flex items-center justify-between rounded-lg w-full transition pt-1"
-				on:click={() => {
+				onclick={() => {
 					showDefaultPermissionsModal = true;
 				}}
 			>

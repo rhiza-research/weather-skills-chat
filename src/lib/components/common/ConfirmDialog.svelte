@@ -95,14 +95,14 @@
 		bind:this={modalElement}
 		class=" fixed top-0 right-0 left-0 bottom-0 bg-black/60 w-full h-screen max-h-[100dvh] flex justify-center z-99999999 overflow-hidden overscroll-contain"
 		in:fade={{ duration: 10 }}
-		on:mousedown={() => {
+		onmousedown={() => {
 			dismiss();
 		}}
 	>
 		<div
 			class=" m-auto rounded-2xl max-w-full w-[32rem] mx-2 bg-gray-50 dark:bg-gray-950 max-h-[100dvh] shadow-3xl"
 			in:flyAndScale
-			on:mousedown={(e) => {
+			onmousedown={(e) => {
 				e.stopPropagation();
 			}}
 		>
@@ -152,7 +152,7 @@
 						{#each choices as choice (choice.value)}
 							<button
 								class="border border-gray-200 hover:bg-tint text-gray-800 dark:border-gray-800 dark:text-white font-medium w-full py-2.5 rounded-xl transition"
-								on:click={() => choose(choice.value)}
+								onclick={() => choose(choice.value)}
 								type="button"
 							>
 								{choice.label}
@@ -164,7 +164,7 @@
 				<div class="{choices.length ? 'mt-1.5' : 'mt-6'} flex justify-between gap-1.5">
 					<button
 						class="bg-surface hover:bg-gray-200 text-gray-800 dark:hover:bg-gray-800 dark:text-white font-medium w-full py-2.5 rounded-xl transition"
-						on:click={() => {
+						onclick={() => {
 							dismiss();
 						}}
 						type="button"
@@ -174,7 +174,7 @@
 					<button
 						class="bg-gray-900 hover:bg-gray-850 text-gray-100 dark:bg-gray-100 dark:hover:bg-white dark:text-gray-800 font-medium w-full py-2.5 rounded-xl transition disabled:opacity-40 disabled:cursor-not-allowed"
 						disabled={!matched}
-						on:click={() => {
+						onclick={() => {
 							confirmHandler();
 						}}
 						type="button"

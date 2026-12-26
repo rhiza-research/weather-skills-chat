@@ -126,7 +126,7 @@
 			<button
 				class="self-center"
 					aria-label={$i18n.t('Close')}
-				on:click={() => {
+				onclick={() => {
 					show = false;
 				}}
 			>
@@ -138,7 +138,7 @@
 			<div class=" flex flex-col w-full sm:flex-row sm:justify-center sm:space-x-6">
 				<form
 					class="flex flex-col w-full"
-					on:submit={(e) => {
+					onsubmit={(e) => {
 						e.preventDefault();
 						submitHandler();
 					}}
@@ -154,7 +154,7 @@
 									'general'
 										? ''
 										: ' text-muted hover:text-strong'}"
-									on:click={() => {
+									onclick={() => {
 										selectedTab = 'general';
 									}}
 									type="button"
@@ -172,7 +172,7 @@
 									'permissions'
 										? ''
 										: ' text-muted hover:text-strong'}"
-									on:click={() => {
+									onclick={() => {
 										selectedTab = 'permissions';
 									}}
 									type="button"
@@ -190,7 +190,7 @@
 									'users'
 										? ''
 										: ' text-muted hover:text-strong'}"
-									on:click={() => {
+									onclick={() => {
 										selectedTab = 'users';
 									}}
 									type="button"
@@ -270,7 +270,7 @@
 							<button
 								class="px-4 py-1.5 text-sm font-medium dark:bg-black dark:hover:bg-gray-900 bg-white text-strong hover:bg-gray-100 transition rounded-full flex flex-row space-x-1 items-center"
 								type="button"
-								on:click={() => {
+								onclick={() => {
 									showDeleteConfirmDialog = true;
 								}}
 							>

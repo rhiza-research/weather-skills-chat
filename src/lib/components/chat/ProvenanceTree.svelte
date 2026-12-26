@@ -77,7 +77,7 @@
 			{@const steps = branch?.steps || loaded?.[branchIdx]?.steps || []}
 			{@const branchTitle = crumbLabel(branch, branchIdx, branches.length)}
 			<!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
-			<div on:pointerup|capture={(e) => onBranchPress(e, branchIdx, branch)}>
+			<div onpointerupcapture={(e) => onBranchPress(e, branchIdx, branch)}>
 				<Collapsible
 					title={null}
 					open={opened[branchIdx] ?? false}

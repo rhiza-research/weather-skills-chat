@@ -321,7 +321,7 @@
 							<div class=" mt-6 mx-auto relative group w-fit">
 								<button
 									class="relative z-20 flex px-5 py-2 rounded-full bg-white border border-gray-100 dark:border-none hover:bg-gray-100 transition font-medium text-sm"
-									on:click={async () => {
+									onclick={async () => {
 										let blob = new Blob([JSON.stringify(localDBChats)], {
 											type: 'application/json'
 										});
@@ -343,7 +343,7 @@
 
 								<button
 									class="text-xs text-center w-full mt-2 text-muted underline"
-									on:click={async () => {
+									onclick={async () => {
 										localDBChats = [];
 									}}>{$i18n.t('Close')}</button
 								>

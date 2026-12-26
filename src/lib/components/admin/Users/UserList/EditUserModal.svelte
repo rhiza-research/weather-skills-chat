@@ -11,6 +11,7 @@
 
 	import Modal from '$lib/components/common/Modal.svelte';
 	import localizedFormat from 'dayjs/plugin/localizedFormat';
+	import { preventDefault } from '$lib/utils/events';
 
 	const i18n = getContext('i18n');
 	const dispatch = createEventDispatcher();
@@ -92,7 +93,7 @@
 			<button
 				class="self-center"
 					aria-label={$i18n.t('Close')}
-				on:click={() => {
+				onclick={() => {
 					show = false;
 				}}
 			>
@@ -105,9 +106,9 @@
 			<div class=" flex flex-col w-full sm:flex-row sm:justify-center sm:space-x-6">
 				<form
 					class="flex flex-col w-full"
-					on:submit|preventDefault={() => {
+					onsubmit={preventDefault(() => {
 						submitHandler();
-					}}
+					})}
 				>
 					<div class=" flex items-center rounded-md py-2 px-4 w-full">
 						<div class=" self-center mr-5">

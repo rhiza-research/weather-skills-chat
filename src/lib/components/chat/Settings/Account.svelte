@@ -107,7 +107,7 @@
 			type="file"
 			hidden
 			accept="image/*"
-			on:change={(e) => {
+			onchange={(e) => {
 				const files = profileImageInputElement.files ?? [];
 				let reader = new FileReader();
 				reader.onload = (event) => {
@@ -172,7 +172,7 @@
 						<button
 							class="relative rounded-full dark:bg-gray-700"
 							type="button"
-							on:click={() => {
+							onclick={() => {
 								profileImageInputElement.click();
 							}}
 						>
@@ -208,7 +208,7 @@
 					<div class="flex flex-wrap gap-1.5">
 						<button
 							class="btn-secondary"
-							on:click={async () => {
+							onclick={async () => {
 								if (canvasPixelTest()) {
 									profileImageUrl = generateInitialsImage(name);
 								} else {
@@ -226,7 +226,7 @@
 
 						<button
 							class="btn-secondary"
-							on:click={async () => {
+							onclick={async () => {
 								const url = await getGravatarUrl(localStorage.token, $user?.email);
 
 								profileImageUrl = url;
@@ -235,7 +235,7 @@
 
 						<button
 							class="btn-secondary"
-							on:click={async () => {
+							onclick={async () => {
 								profileImageUrl = '/user.png';
 							}}>{$i18n.t('Remove')}</button
 						>
@@ -275,7 +275,7 @@
 			<button
 				class="btn-secondary shrink-0"
 				type="button"
-				on:click={() => {
+				onclick={() => {
 					showSignOutEverywhereConfirm = true;
 				}}>{$i18n.t('Sign out')}</button
 			>
@@ -299,7 +299,7 @@
 				<button
 					class="btn-secondary"
 					type="button"
-					on:click={() => {
+					onclick={() => {
 						showAPIKeys = !showAPIKeys;
 					}}>{showAPIKeys ? $i18n.t('Hide') : $i18n.t('Show')}</button
 				>
@@ -319,7 +319,7 @@
 
 								<button
 									class="ml-1.5 px-1.5 py-1 dark:hover:bg-white/5 transition rounded-lg"
-									on:click={() => {
+									onclick={() => {
 										copyToClipboard(APIKey);
 										APIKeyCopied = true;
 										setTimeout(() => {
@@ -337,7 +337,7 @@
 								<Tooltip content={$i18n.t('Create new key')}>
 									<button
 										class=" px-1.5 py-1 dark:hover:bg-gray-850transition rounded-lg"
-										on:click={() => {
+										onclick={() => {
 											createAPIKeyHandler();
 										}}
 									>
@@ -347,7 +347,7 @@
 							{:else}
 								<button
 									class="flex gap-1.5 items-center font-medium px-4 py-1.5 rounded-xl bg-gray-100/70 hover:bg-gray-100 dark:bg-gray-850 dark:hover:bg-gray-850 transition"
-									on:click={() => {
+									onclick={() => {
 										createAPIKeyHandler();
 									}}
 								>
@@ -366,7 +366,7 @@
 	<div class="modal-actions">
 		<button
 			class="btn-primary"
-			on:click={async () => {
+			onclick={async () => {
 				const res = await submitHandler();
 
 				if (res) {

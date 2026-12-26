@@ -9,6 +9,7 @@
 	import Spinner from '$lib/components/common/Spinner.svelte';
 	import SettingToggle from '$lib/components/common/SettingToggle.svelte';
 	import SettingRow from '$lib/components/common/SettingRow.svelte';
+	import { preventDefault } from '$lib/utils/events';
 	const dispatch = createEventDispatcher();
 
 	const i18n = getContext('i18n');
@@ -154,7 +155,7 @@
 
 <form
 	class="flex flex-col h-full justify-between space-y-3 text-sm"
-	on:submit|preventDefault={async () => {
+	onsubmit={preventDefault(async () => {
 		saveSettings({
 			audio: {
 				stt: {
@@ -171,7 +172,7 @@
 			}
 		});
 		dispatch('save');
-	}}
+	})}
 >
 	<div class="settings-pane space-y-3">
 		<div>

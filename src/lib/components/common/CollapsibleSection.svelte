@@ -38,7 +38,7 @@
 <div class={className}>
 	<!-- svelte-ignore a11y-no-static-element-interactions -->
 	<!-- svelte-ignore a11y-click-events-have-key-events -->
-	<div class="{buttonClassName} cursor-pointer" on:pointerup={toggleOpen}>
+	<div class="{buttonClassName} cursor-pointer" onpointerup={toggleOpen}>
 		<div>
 			<div class="flex items-start justify-between">
 				<slot />

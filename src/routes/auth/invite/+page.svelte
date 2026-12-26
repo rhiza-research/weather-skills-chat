@@ -9,6 +9,7 @@
 	import { acceptInvitation, getInvitation } from '$lib/apis/invitations';
 	import { openInvitedOrganization } from '$lib/utils/organizationContext';
 	import HelpContact from '$lib/components/common/HelpContact.svelte';
+	import { preventDefault } from '$lib/utils/events';
 
 	const i18n = getContext('i18n');
 
@@ -126,7 +127,7 @@
 			<button
 				class="mt-6 px-4 py-2 rounded-full bg-inverse text-on-inverse text-sm font-medium"
 				type="button"
-				on:click={signOut}
+				onclick={signOut}
 			>
 				{$i18n.t('Sign out')}
 			</button>
@@ -157,12 +158,12 @@
 					class="mt-6 px-4 py-2 rounded-full bg-inverse text-on-inverse text-sm font-medium disabled:opacity-50"
 					type="button"
 					disabled={submitting}
-					on:click={accept}
+					onclick={accept}
 				>
 					{$i18n.t('Accept invitation')}
 				</button>
 			{:else}
-				<form class="mt-6 flex flex-col gap-3" on:submit|preventDefault={accept}>
+				<form class="mt-6 flex flex-col gap-3" onsubmit={preventDefault(accept)}>
 					<label class="text-sm">
 						<span class="text-body">{$i18n.t('Name')}</span>
 						<input

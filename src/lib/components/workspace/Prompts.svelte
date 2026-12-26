@@ -201,7 +201,7 @@
 					type="file"
 					accept=".json"
 					hidden
-					on:change={() => {
+					onchange={() => {
 						console.log(importFiles);
 
 						const reader = new FileReader();
@@ -234,7 +234,7 @@
 
 				<button
 					class="btn-secondary"
-					on:click={() => {
+					onclick={() => {
 						promptsImportInputElement.click();
 					}}
 				>
@@ -259,7 +259,7 @@
 				{#if prompts.length}
 					<button
 						class="btn-secondary"
-						on:click={async () => {
+						onclick={async () => {
 							let blob = new Blob([JSON.stringify(prompts)], {
 								type: 'application/json'
 							});

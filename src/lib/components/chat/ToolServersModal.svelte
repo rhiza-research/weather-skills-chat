@@ -104,7 +104,7 @@
 			<button
 				class="self-center"
 				aria-label={$i18n.t('Close')}
-				on:click={() => {
+				onclick={() => {
 					show = false;
 				}}
 			>
@@ -168,7 +168,7 @@
 									? 'cursor-pointer'
 									: 'cursor-default'}"
 								aria-expanded={description ? !!expanded[tool.id] : undefined}
-								on:click={() => {
+								onclick={() => {
 									if (description) {
 										expanded = { ...expanded, [tool.id]: !expanded[tool.id] };
 									}

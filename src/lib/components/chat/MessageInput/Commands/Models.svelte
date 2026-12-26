@@ -81,13 +81,13 @@
 								? 'bg-surface selected-command-option-button'
 								: ''}"
 							type="button"
-							on:click={() => {
+							onclick={() => {
 								confirmSelect(model);
 							}}
-							on:mousemove={() => {
+							onmousemove={() => {
 								selectedIdx = modelIdx;
 							}}
-							on:focus={() => {}}
+							onfocus={() => {}}
 						>
 							<div class="flex font-medium text-black dark:text-gray-100 line-clamp-1">
 								<img

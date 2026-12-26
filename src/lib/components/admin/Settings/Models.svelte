@@ -236,7 +236,7 @@
 						<button
 							class=" p-1 rounded-full flex gap-1 items-center"
 							type="button"
-							on:click={() => {
+							onclick={() => {
 								showConfigModal = true;
 							}}
 						>
@@ -273,7 +273,7 @@
 						<button
 							class=" flex flex-1 text-left space-x-3 cursor-pointer w-full"
 							type="button"
-							on:click={() => {
+							onclick={() => {
 								selectedModelId = model.id;
 							}}
 						>
@@ -322,7 +322,7 @@
 									<button
 										class="btn-ghost"
 										type="button"
-										on:click={() => {
+										onclick={() => {
 											hideModelHandler(model);
 										}}
 									>
@@ -337,7 +337,7 @@
 								<button
 									class="btn-ghost"
 									type="button"
-									on:click={() => {
+									onclick={() => {
 										selectedModelId = model.id;
 									}}
 								>
@@ -398,7 +398,7 @@
 						type="file"
 						accept=".json"
 						hidden
-						on:change={() => {
+						onchange={() => {
 							console.log(importFiles);
 
 							let reader = new FileReader();
@@ -436,7 +436,7 @@
 
 					<button
 						class="btn-secondary"
-						on:click={() => {
+						onclick={() => {
 							modelsImportInputElement.click();
 						}}
 					>
@@ -462,7 +462,7 @@
 
 					<button
 						class="btn-secondary"
-						on:click={async () => {
+						onclick={async () => {
 							downloadModels(models);
 						}}
 					>

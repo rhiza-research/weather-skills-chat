@@ -63,6 +63,7 @@
 	import Photo from '../icons/Photo.svelte';
 	import { whenAppIdle } from '$lib/utils/idle';
 	import Wrench from '../icons/Wrench.svelte';
+	import { preventDefault } from '$lib/utils/events';
 
 	const i18n = getContext('i18n');
 
@@ -417,7 +418,7 @@
 						>
 							<button
 								class="bg-panel border border-line rounded-full pointer-events-auto flex items-center gap-1.5 px-3 py-1.5"
-								on:click={() => {
+								onclick={() => {
 									autoScroll = true;
 									newMessagesBelow = false;
 									scrollToBottom();
@@ -466,7 +467,7 @@
 									<div>
 										<button
 											class="flex items-center dark:text-gray-500"
-											on:click={() => {
+											onclick={() => {
 												atSelectedModel = undefined;
 											}}
 										>
@@ -513,7 +514,7 @@
 						type="file"
 						hidden
 						multiple
-						on:change={async () => {
+						onchange={async () => {
 							if (inputFiles && inputFiles.length > 0) {
 								const _inputFiles = Array.from(inputFiles);
 								inputFilesHandler(_inputFiles);
@@ -544,7 +545,7 @@
 										<button
 											type="button"
 											class="shrink-0 rounded-full px-2 py-0.5 text-xs font-medium text-body hover:bg-tint hover:text-gray-800 dark:hover:text-gray-100 transition"
-											on:click={() => onSendQueuedNow(idx)}
+											onclick={() => onSendQueuedNow(idx)}
 										>
 											{$i18n.t('Send now')}
 										</button>
@@ -554,7 +555,7 @@
 											type="button"
 											class="shrink-0 rounded-full p-1 text-muted hover:bg-tint hover:text-gray-700 dark:hover:text-gray-200 transition"
 											aria-label={$i18n.t('Delete queued send')}
-											on:click={() => onDeleteQueuedSend(idx)}
+											onclick={() => onDeleteQueuedSend(idx)}
 										>
 											<GarbageBin className="size-4" />
 										</button>
@@ -591,10 +592,10 @@
 					{:else}
 						<form
 							class="w-full flex gap-1.5"
-							on:submit|preventDefault={() => {
+							onsubmit={preventDefault(() => {
 								// check if selectedModels support image input
 								dispatch('submit', prompt);
-							}}
+							})}
 						>
 							<div
 								data-tour="composer"
@@ -655,7 +656,7 @@
 														<button
 															class=" bg-white text-black border border-white rounded-full group-hover:visible invisible transition"
 															type="button"
-															on:click={() => {
+															onclick={() => {
 																files.splice(fileIdx, 1);
 																files = files;
 															}}
@@ -895,9 +896,9 @@
 											class="scrollbar-hidden field-bare dark:text-gray-100 pt-3 resize-none"
 											placeholder={placeholder ? placeholder : $i18n.t('Send a Message')}
 											bind:value={prompt}
-											on:compositionstart={() => (isComposing = true)}
-											on:compositionend={() => (isComposing = false)}
-											on:keydown={async (e) => {
+											oncompositionstart={() => (isComposing = true)}
+											oncompositionend={() => (isComposing = false)}
+											onkeydown={async (e) => {
 												const isCtrlPressed = e.ctrlKey || e.metaKey; // metaKey is for Cmd key on Mac
 
 												const commandsContainerElement =
@@ -1028,15 +1029,15 @@
 												}
 											}}
 											rows="1"
-											on:input={async (e) => {
+											oninput={async (e) => {
 												e.target.style.height = '';
 												e.target.style.height = Math.min(e.target.scrollHeight, 320) + 'px';
 											}}
-											on:focus={async (e) => {
+											onfocus={async (e) => {
 												e.target.style.height = '';
 												e.target.style.height = Math.min(e.target.scrollHeight, 320) + 'px';
 											}}
-											on:paste={async (e) => {
+											onpaste={async (e) => {
 												const clipboardData = e.clipboardData || window.clipboardData;
 
 												if (clipboardData && clipboardData.items) {
@@ -1154,7 +1155,7 @@
 														data-tour="tools"
 														aria-label={$i18n.t('Available Tools')}
 														type="button"
-														on:click={() => {
+														onclick={() => {
 															showTools = !showTools;
 														}}
 													>
@@ -1178,7 +1179,7 @@
 														placement="top"
 													>
 														<button
-															on:click|preventDefault={() => (webSearchEnabled = !webSearchEnabled)}
+															onclick={preventDefault(() => (webSearchEnabled = !webSearchEnabled))}
 															type="button"
 															data-tour="web-search"
 															class="px-1.5 @xl:px-2.5 py-1.5 flex gap-1.5 items-center text-sm rounded-full font-medium transition-colors duration-300 focus:outline-hidden shrink-0 border {webSearchOn
@@ -1196,8 +1197,8 @@
 												{#if $config?.features?.enable_image_generation && ($_user.role === 'admin' || $_user?.permissions?.features?.image_generation)}
 													<Tooltip content={$i18n.t('Generate an image')} placement="top">
 														<button
-															on:click|preventDefault={() =>
-																(imageGenerationEnabled = !imageGenerationEnabled)}
+															onclick={preventDefault(() =>
+																(imageGenerationEnabled = !imageGenerationEnabled))}
 															type="button"
 															class="px-1.5 @xl:px-2.5 py-1.5 flex gap-1.5 items-center text-sm rounded-full font-medium transition-colors duration-300 focus:outline-hidden shrink-0 border {imageGenerationEnabled
 																? 'bg-gray-50 dark:bg-gray-400/10 border-line text-gray-600 dark:text-gray-400'
@@ -1220,8 +1221,8 @@
 														placement="top"
 													>
 														<button
-															on:click|preventDefault={() =>
-																(codeInterpreterEnabled = !codeInterpreterEnabled)}
+															onclick={preventDefault(() =>
+																(codeInterpreterEnabled = !codeInterpreterEnabled))}
 															type="button"
 															aria-pressed={codeInterpreterEnabled}
 															class="px-1.5 @xl:px-2.5 py-1.5 flex gap-1.5 items-center text-sm rounded-full font-medium transition-colors duration-300 focus:outline-hidden shrink-0 border {codeInterpreterEnabled
@@ -1245,8 +1246,8 @@
 													placement="top"
 												>
 													<button
-														on:click|preventDefault={() =>
-															(readArtifactsEnabled = !readArtifactsEnabled)}
+														onclick={preventDefault(() =>
+															(readArtifactsEnabled = !readArtifactsEnabled))}
 														type="button"
 														data-tour="read-files"
 														aria-pressed={readArtifactsEnabled}
@@ -1277,7 +1278,7 @@
 													id="voice-input-button"
 													class="text-body hover:text-gray-700 dark:hover:text-gray-200 transition rounded-full p-1.5 mr-0.5 self-center"
 													type="button"
-													on:click={async () => {
+													onclick={async () => {
 														try {
 															let stream = await navigator.mediaDevices
 																.getUserMedia({ audio: true })
@@ -1339,7 +1340,7 @@
 														type="button"
 														aria-label={$i18n.t('Stop')}
 														class="bg-white hover:bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-white dark:hover:bg-gray-800 transition rounded-full p-1.5"
-														on:click={() => {
+														onclick={() => {
 															stopResponse();
 														}}
 													>

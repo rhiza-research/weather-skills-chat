@@ -228,7 +228,7 @@
 							: `border-line border-dashed ${
 									$mobile ? 'min-w-full' : 'min-w-80'
 								}`} transition-all p-5 rounded-2xl"
-						on:click={async () => {
+						onclick={async () => {
 							if (messageId != _messageId) {
 								let currentMessageId = _messageId;
 								let messageChildrenIds = history.messages[currentMessageId].childrenIds;
@@ -319,7 +319,7 @@
 									class="{true
 										? 'visible'
 										: 'invisible group-hover:visible'} p-1 hover:bg-tint rounded-xl dark:hover:text-white hover:text-black transition regenerate-response-button"
-									on:click={() => {
+									onclick={() => {
 										mergeResponsesHandler();
 									}}
 								>

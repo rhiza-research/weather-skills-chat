@@ -19,6 +19,7 @@
 	import Plus from '$lib/components/icons/Plus.svelte';
 	import ChevronUp from '$lib/components/icons/ChevronUp.svelte';
 	import ChevronDown from '$lib/components/icons/ChevronDown.svelte';
+	import { preventDefault } from '$lib/utils/events';
 
 	export let show = false;
 	export let initHandler = () => {};
@@ -127,7 +128,7 @@
 			<button
 				class="self-center"
 					aria-label={$i18n.t('Close')}
-				on:click={() => {
+				onclick={() => {
 					show = false;
 				}}
 			>
@@ -140,16 +141,16 @@
 				{#if config}
 					<form
 						class="flex flex-col w-full"
-						on:submit|preventDefault={() => {
+						onsubmit={preventDefault(() => {
 							submitHandler();
-						}}
+						})}
 					>
 						<div>
 							<div class="flex flex-col w-full">
 								<button
 									class="mb-1 flex gap-2"
 									type="button"
-									on:click={() => {
+									onclick={() => {
 										sortKey = 'model';
 
 										if (sortOrder === 'asc') {
@@ -226,7 +227,7 @@
 												<div class="shrink-0">
 													<button
 														type="button"
-														on:click={() => {
+														onclick={() => {
 															defaultModelIds = defaultModelIds.filter(
 																(_, idx) => idx !== modelIdx
 															);
@@ -251,7 +252,7 @@
 								<button
 									class="px-4 py-1.5 text-sm font-medium dark:bg-black dark:hover:bg-gray-950 bg-white text-strong hover:bg-gray-100 transition rounded-full flex flex-row space-x-1 items-center"
 									type="button"
-									on:click={() => {
+									onclick={() => {
 										showResetModal = true;
 									}}
 								>

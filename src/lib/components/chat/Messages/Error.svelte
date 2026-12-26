@@ -34,7 +34,7 @@
 			<button
 				class="self-start mt-1 px-3 py-1 text-xs font-medium bg-inverse hover:bg-gray-900 text-on-inverse dark:hover:bg-gray-100 transition rounded-full"
 				type="button"
-				on:click={() => {
+				onclick={() => {
 					showCreditRequest = true;
 				}}
 			>
@@ -46,7 +46,7 @@
 				<button
 					type="button"
 					class="underline font-medium hover:text-gray-900 dark:hover:text-gray-200"
-					on:click={() => {
+					onclick={() => {
 						const text = typeof content === 'string' ? content : JSON.stringify(content);
 						feedbackDraft.set({ description: `Error: ${text}\n\n` });
 					}}
