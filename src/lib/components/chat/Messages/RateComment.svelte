@@ -120,7 +120,7 @@
 		<!-- <div class=" text-sm">{$i18n.t('Tell us more:')}</div> -->
 
 		<button
-			on:click={() => {
+			onclick={() => {
 				show = false;
 			}}
 		>
@@ -138,7 +138,7 @@
 						rating
 							? 'bg-gray-100 dark:bg-gray-800'
 							: ''} transition rounded-full disabled:cursor-not-allowed disabled:text-gray-500 disabled:bg-white dark:disabled:bg-gray-900"
-						on:click={() => {
+						onclick={() => {
 							detailedRating = rating;
 						}}
 						disabled={message?.annotation?.rating === -1 ? rating > 5 : rating < 6}
@@ -171,7 +171,7 @@
 						reason
 							? 'bg-gray-100 dark:bg-gray-800'
 							: ''} transition rounded-xl"
-						on:click={() => {
+						onclick={() => {
 							selectedReason = reason;
 						}}
 					>
@@ -240,7 +240,7 @@
 
 		<button
 			class="btn-primary"
-			on:click={() => {
+			onclick={() => {
 				saveHandler();
 			}}
 		>

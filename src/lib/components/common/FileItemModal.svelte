@@ -10,6 +10,7 @@
 	import Info from '../icons/Info.svelte';
 	import Switch from './Switch.svelte';
 	import Tooltip from './Tooltip.svelte';
+	import { preventDefault } from '$lib/utils/events';
 
 	export let item;
 	export let show = false;
@@ -37,7 +38,7 @@
 						<a
 							href="#"
 							class="hover:underline line-clamp-1"
-							on:click|preventDefault={() => {
+							onclick={preventDefault(() => {
 								const target =
 									!isPDF && item.url
 										? safeLinkUrl(item.type === 'file' ? `${item.url}/content` : item.url)
@@ -45,7 +46,7 @@
 								if (target) {
 									window.open(target, '_blank');
 								}
-							}}
+							})}
 						>
 							{item?.name ?? 'File'}
 						</a>
@@ -54,7 +55,7 @@
 
 				<div>
 					<button
-						on:click={() => {
+						onclick={() => {
 							show = false;
 						}}
 					>

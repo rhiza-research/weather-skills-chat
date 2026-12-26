@@ -54,7 +54,7 @@
 			type="button"
 			class="flex w-full items-center gap-2 text-xs muted hover:text-gray-700 dark:hover:text-gray-200 transition"
 			aria-expanded={open}
-			on:click={() => (open = !open)}
+			onclick={() => (open = !open)}
 		>
 			<span class="flex-1 border-t border-line-strong" />
 			<span>{$i18n.t('Chat compacted. The model sees a summary of the messages above.')}</span>

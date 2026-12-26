@@ -44,12 +44,8 @@
 
 	onDestroy(() => {
 		show = false;
-		if (modalElement) {
-			if (document.body.contains(modalElement)) {
-				document.body.removeChild(modalElement);
-				document.body.style.overflow = 'unset';
-			}
-		}
+		modalElement?.remove();
+		document.body.style.overflow = 'unset';
 	});
 </script>
 
@@ -62,13 +58,13 @@
 		? ' ml-18 max-w-[calc(100%-4.5rem)]'
 		: ''} left-0 bottom-0 bg-black/60 w-full h-screen max-h-[100dvh] flex justify-center z-999 overflow-hidden overscroll-contain"
 	in:fly={{ y: 100, duration: 100 }}
-	on:mousedown={() => {
+	onmousedown={() => {
 		show = false;
 	}}
 >
 	<div
 		class=" mt-auto w-full bg-gray-50 dark:bg-gray-900 dark:text-gray-100 {className} max-h-[100dvh] overflow-y-auto scrollbar-hidden"
-		on:mousedown={(e) => {
+		onmousedown={(e) => {
 			e.stopPropagation();
 		}}
 	>

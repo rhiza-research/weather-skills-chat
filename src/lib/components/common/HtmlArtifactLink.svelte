@@ -17,7 +17,7 @@
 	title={linkTitle}
 	target="_blank"
 	rel="noopener noreferrer"
-	on:click={(e) => {
+	onclick={(e) => {
 		if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
 		e.preventDefault();
 		showPreview = true;

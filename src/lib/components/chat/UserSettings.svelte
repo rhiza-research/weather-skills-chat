@@ -346,7 +346,7 @@
 				<button
 					class="self-center"
 					aria-label={$i18n.t('Close')}
-					on:click={() => {
+					onclick={() => {
 						dispatch('close');
 					}}
 				>
@@ -374,7 +374,7 @@
 					<input
 						class="field-bare py-1.5 text-sm dark:text-gray-300"
 						bind:value={search}
-						on:input={searchDebounceHandler}
+						oninput={searchDebounceHandler}
 						placeholder={$i18n.t('Search')}
 					/>
 				</div>
@@ -451,7 +451,7 @@
 									'admin'
 										? ''
 										: ' text-muted hover:text-strong'}"
-									on:click={async () => {
+									onclick={async () => {
 										await goto('/admin/settings');
 										dispatch('close');
 									}}

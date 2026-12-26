@@ -36,11 +36,11 @@
 				role: message.role === 'user' ? $i18n.t('a user') : $i18n.t('an assistant')
 			})}
 			rows="1"
-			on:input={(e) => {
+			oninput={(e) => {
 				textAreaElement.style.height = '';
 				textAreaElement.style.height = textAreaElement.scrollHeight + 'px';
 			}}
-			on:focus={(e) => {
+			onfocus={(e) => {
 				textAreaElement.style.height = '';
 				textAreaElement.style.height = textAreaElement.scrollHeight + 'px';
 
@@ -53,7 +53,7 @@
 	<div class=" pt-1">
 		<button
 			class=" group-hover:text-gray-500 dark:text-gray-900 dark:hover:text-gray-300 transition"
-			on:click={() => {
+			onclick={() => {
 				onDelete();
 			}}
 		>

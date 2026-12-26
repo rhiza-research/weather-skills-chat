@@ -11,6 +11,7 @@
     FEEDBACK_SUBJECT_MAX,
   } from "$lib/utils/feedback";
   import Modal from "$lib/components/common/Modal.svelte";
+	import { preventDefault } from '$lib/utils/events';
 
   const i18n = getContext("i18n");
 
@@ -81,7 +82,7 @@
       <button
         class="self-center"
         aria-label={$i18n.t("Close")}
-        on:click={() => {
+        onclick={() => {
           show = false;
         }}
       >
@@ -99,7 +100,7 @@
           <button
             class="btn-primary"
             type="button"
-            on:click={() => {
+            onclick={() => {
               show = false;
             }}
           >
@@ -109,7 +110,7 @@
       {:else}
         <form
           class="flex flex-col w-full"
-          on:submit|preventDefault={submitHandler}
+          onsubmit={preventDefault(submitHandler)}
         >
           <div
             class="text-xs text-muted mb-3 flex flex-col gap-0.5 break-all"

@@ -21,6 +21,7 @@
 	import Spinner from '$lib/components/common/Spinner.svelte';
 	import Valves from '$lib/components/common/Valves.svelte';
 	import { toolSelectionLabel } from '$lib/utils/toolDisplay';
+	import { preventDefault } from '$lib/utils/events';
 
 	const dispatch = createEventDispatcher();
 
@@ -139,10 +140,10 @@
 {#if show && !loading}
 	<form
 		class="flex flex-col h-full justify-between space-y-3 text-sm"
-		on:submit|preventDefault={() => {
+		onsubmit={preventDefault(() => {
 			submitHandler();
 			dispatch('save');
-		}}
+		})}
 	>
 		<div class="flex flex-col">
 			<div class="space-y-1">
@@ -164,7 +165,7 @@
 						<select
 							class="field-bare rounded-sm px-1 py-2 text-xs"
 							bind:value={selectedId}
-							on:change={async () => {
+							onchange={async () => {
 								await tick();
 							}}
 						>

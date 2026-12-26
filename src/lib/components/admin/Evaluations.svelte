@@ -41,7 +41,7 @@
 				'leaderboard'
 					? ''
 					: ' tab-idle'}"
-				on:click={() => {
+				onclick={() => {
 					selectedTab = 'leaderboard';
 				}}
 			>
@@ -67,7 +67,7 @@
 				'feedbacks'
 					? ''
 					: ' tab-idle'}"
-				on:click={() => {
+				onclick={() => {
 					selectedTab = 'feedbacks';
 				}}
 			>

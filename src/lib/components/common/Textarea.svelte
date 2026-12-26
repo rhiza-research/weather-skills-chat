@@ -42,10 +42,10 @@
 	style="field-sizing: content;"
 	{rows}
 	{required}
-	on:input={(e) => {
+	oninput={(e) => {
 		resize();
 	}}
-	on:focus={() => {
+	onfocus={() => {
 		resize();
 	}}
 />

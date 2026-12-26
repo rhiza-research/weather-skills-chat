@@ -87,7 +87,7 @@
 				       px-4 py-2 rounded-xl bg-transparent hover:bg-tint
 				        transition group"
 				style="animation-delay: {idx * 60}ms"
-				on:click={() => dispatch('select', prompt.content)}
+				onclick={() => dispatch('select', prompt.content)}
 			>
 				<div class="flex flex-col text-left">
 					{#if prompt.title && prompt.title[0] !== ''}

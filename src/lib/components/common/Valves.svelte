@@ -24,7 +24,7 @@
 				<button
 					class="p-1 px-3 text-xs flex rounded-sm transition"
 					type="button"
-					on:click={() => {
+					onclick={() => {
 						valves[property] =
 							(valves[property] ?? null) === null
 								? (valvesSpec.properties[property]?.default ?? '')
@@ -55,7 +55,7 @@
 							<select
 								class="field-outline"
 								bind:value={valves[property]}
-								on:change={() => {
+								onchange={() => {
 									dispatch('change');
 								}}
 							>
@@ -88,7 +88,7 @@
 								bind:value={valves[property]}
 								autocomplete="off"
 								required
-								on:change={() => {
+								onchange={() => {
 									dispatch('change');
 								}}
 							/>
@@ -99,7 +99,7 @@
 								bind:value={valves[property]}
 								autocomplete="off"
 								required
-								on:change={() => {
+								onchange={() => {
 									dispatch('change');
 								}}
 							/>

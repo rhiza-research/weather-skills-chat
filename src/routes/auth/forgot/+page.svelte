@@ -3,6 +3,7 @@
 	import { toast } from 'svelte-sonner';
 	import { requestPasswordReset } from '$lib/apis/auths';
 	import HelpContact from '$lib/components/common/HelpContact.svelte';
+	import { preventDefault } from '$lib/utils/events';
 
 	const i18n = getContext('i18n');
 
@@ -36,7 +37,7 @@
 			<p class="mt-3 text-sm text-gray-600 dark:text-gray-300">
 				{$i18n.t("Enter your account's email and we'll send you a link to choose a new password.")}
 			</p>
-			<form class="mt-6 flex flex-col gap-3" on:submit|preventDefault={submit}>
+			<form class="mt-6 flex flex-col gap-3" onsubmit={preventDefault(submit)}>
 				<label class="text-sm">
 					<span class="text-gray-600 dark:text-gray-300">{$i18n.t('Email')}</span>
 					<input

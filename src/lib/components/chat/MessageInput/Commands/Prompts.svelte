@@ -191,13 +191,13 @@
 								? '  bg-surface selected-command-option-button'
 								: ''}"
 							type="button"
-							on:click={() => {
+							onclick={() => {
 								confirmPrompt(prompt);
 							}}
-							on:mousemove={() => {
+							onmousemove={() => {
 								selectedPromptIdx = promptIdx;
 							}}
-							on:focus={() => {}}
+							onfocus={() => {}}
 						>
 							<div class=" font-medium text-black dark:text-gray-100">
 								{prompt.command}

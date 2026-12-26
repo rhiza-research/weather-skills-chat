@@ -73,7 +73,7 @@
 		<button
 			class="self-center"
 					aria-label={$i18n.t('Close')}
-			on:click={() => {
+			onclick={() => {
 				show = false;
 			}}
 		>
@@ -95,7 +95,7 @@
 										<th
 											scope="col"
 											class="px-3 py-2 cursor-pointer select-none"
-											on:click={() => setSortKey('title')}
+											onclick={() => setSortKey('title')}
 										>
 											{$i18n.t('Title')}
 											{#if sortKey === 'title'}
@@ -107,7 +107,7 @@
 										<th
 											scope="col"
 											class="px-3 py-2 hidden md:flex cursor-pointer select-none justify-end"
-											on:click={() => setSortKey('updated_at')}
+											onclick={() => setSortKey('updated_at')}
 										>
 											{$i18n.t('Updated at')}
 											{#if sortKey === 'updated_at'}
@@ -148,7 +148,7 @@
 													<Tooltip content={$i18n.t('Delete Chat')}>
 														<button
 															class="btn-ghost"
-															on:click={async () => {
+															onclick={async () => {
 																chatToDelete = chat.id;
 																showDeleteConfirmDialog = true;
 															}}

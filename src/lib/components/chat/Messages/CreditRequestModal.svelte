@@ -6,6 +6,7 @@
 	import { requestCreditIncrease } from '$lib/apis/usage';
 	import Modal from '$lib/components/common/Modal.svelte';
 	import Textarea from '$lib/components/common/Textarea.svelte';
+	import { preventDefault } from '$lib/utils/events';
 
 	const i18n = getContext('i18n');
 
@@ -52,7 +53,7 @@
 			<button
 				class="self-center"
 				aria-label={$i18n.t('Close')}
-				on:click={() => {
+				onclick={() => {
 					show = false;
 				}}
 			>
@@ -62,7 +63,7 @@
 		<hr class="border-line my-2" />
 
 		<div class="flex flex-col w-full p-5 dark:text-gray-200">
-			<form class="flex flex-col w-full" on:submit|preventDefault={submitHandler}>
+			<form class="flex flex-col w-full" onsubmit={preventDefault(submitHandler)}>
 				<div class="text-sm text-muted mb-3">
 					{$i18n.t('Your request is emailed to the admins who can raise this limit.')}
 				</div>

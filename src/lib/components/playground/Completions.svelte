@@ -164,7 +164,7 @@
 				{#if !loading}
 					<button
 						class="btn-primary"
-						on:click={() => {
+						onclick={() => {
 							submitHandler();
 						}}
 					>
@@ -173,7 +173,7 @@
 				{:else}
 					<button
 						class="px-3 py-1.5 text-sm font-medium bg-gray-300 text-black transition rounded-full"
-						on:click={() => {
+						onclick={() => {
 							stopResponse();
 						}}
 					>

@@ -166,14 +166,15 @@
 		await getModels();
 	});
 	import SettingRow from '$lib/components/common/SettingRow.svelte';
+	import { preventDefault } from '$lib/utils/events';
 </script>
 
 <form
 	class="flex flex-col h-full justify-between space-y-3 text-sm"
-	on:submit|preventDefault={async () => {
+	onsubmit={preventDefault(async () => {
 		await updateConfigHandler();
 		dispatch('save');
-	}}
+	})}
 >
 	<div class=" space-y-3 overflow-y-scroll scrollbar-hidden h-full">
 		<div class="flex flex-col gap-3">
@@ -306,7 +307,7 @@
 
 							<button
 								class="px-2.5 bg-surface hover:bg-gray-200 text-strong dark:hover:bg-gray-800 rounded-xl transition"
-								on:click={() => {
+								onclick={() => {
 									sttModelUpdateHandler();
 								}}
 								disabled={STT_WHISPER_MODEL_LOADING}
@@ -375,7 +376,7 @@
 							class="field-select"
 							bind:value={TTS_ENGINE}
 							placeholder={$i18n.t('Select a mode')}
-							on:change={async (e) => {
+							onchange={async (e) => {
 								await updateConfigHandler();
 								await getVoices();
 								await getModels();

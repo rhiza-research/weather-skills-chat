@@ -14,7 +14,7 @@
 <script lang="ts">
 	import { v4 as uuidv4 } from 'uuid';
 
-	import { getContext, createEventDispatcher, onDestroy } from 'svelte';
+	import { getContext, createEventDispatcher, onDestroy, onMount } from 'svelte';
 	const i18n = getContext('i18n');
 
 	import dayjs from '$lib/dayjs';
@@ -79,7 +79,13 @@
 	$: if (!userControlled) {
 		localOpen = open;
 	}
-	$: dispatch('change', localOpen);
+	// Only report changes: Svelte 5 attaches listeners before the first run.
+	let mounted = false;
+	onMount(() => {
+		mounted = true;
+	});
+	const notify = (value: boolean) => mounted && dispatch('change', value);
+	$: notify(localOpen);
 
 	const toggleOpen = () => {
 		if (disabled) return;
@@ -435,7 +441,7 @@
 		<!-- svelte-ignore a11y-click-events-have-key-events -->
 		<div
 			class="{buttonClassName} cursor-pointer"
-			on:pointerup={toggleOpen}
+			onpointerup={toggleOpen}
 		>
 			<div
 				class=" w-full font-medium flex items-center justify-between gap-2 {attributes?.done &&
@@ -513,7 +519,7 @@
 		<!-- svelte-ignore a11y-click-events-have-key-events -->
 		<div
 			class="{buttonClassName} cursor-pointer"
-			on:pointerup={toggleOpen}
+			onpointerup={toggleOpen}
 		>
 			<div>
 				<div class="flex items-start justify-between">
@@ -534,7 +540,7 @@
 					{#if localOpen && !hide}
 						<div
 							transition:slide={{ duration: 300, easing: quintOut, axis: 'y' }}
-							on:pointerup={(e) => {
+							onpointerup={(e) => {
 								e.stopPropagation();
 							}}
 						>
@@ -552,7 +558,7 @@
 				<div
 					class="mt-1.5 ml-1 border-l border-line-strong pl-3"
 					transition:slide={{ duration: 300, easing: quintOut, axis: 'y' }}
-					on:pointerup={(e) => e.stopPropagation()}
+					onpointerup={(e) => e.stopPropagation()}
 				>
 					<svelte:component
 						this={ToolCallDetails}
@@ -603,7 +609,7 @@
 							type="button"
 							class="w-fit max-w-full flex items-center gap-2 font-medium text-muted hover:text-gray-700 dark:hover:text-gray-300 transition"
 							aria-expanded={displayProvenanceOpen}
-							on:click={toggleDisplayProvenance}
+							onclick={toggleDisplayProvenance}
 						>
 							<!-- The provenance mark the plot skill draws on its figures. -->
 							<svg

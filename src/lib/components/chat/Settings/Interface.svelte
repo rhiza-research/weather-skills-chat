@@ -8,6 +8,7 @@
 	import { getUserPosition } from '$lib/utils';
 	import SettingToggle from '$lib/components/common/SettingToggle.svelte';
 	import SettingRow from '$lib/components/common/SettingRow.svelte';
+	import { preventDefault } from '$lib/utils/events';
 	const dispatch = createEventDispatcher();
 
 	const i18n = getContext('i18n');
@@ -279,10 +280,10 @@
 
 <form
 	class="flex flex-col h-full justify-between space-y-3 text-sm"
-	on:submit|preventDefault={() => {
+	onsubmit={preventDefault(() => {
 		updateInterfaceHandler();
 		dispatch('save');
-	}}
+	})}
 >
 	<input
 		bind:this={filesInputElement}
@@ -290,7 +291,7 @@
 		type="file"
 		hidden
 		accept="image/*"
-		on:change={() => {
+		onchange={() => {
 			let reader = new FileReader();
 			reader.onload = (event) => {
 				let originalImageUrl = `${event.target.result}`;

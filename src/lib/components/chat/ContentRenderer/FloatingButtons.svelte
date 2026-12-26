@@ -232,7 +232,7 @@
 			>
 				<button
 					class="px-1 hover:bg-tint rounded-xl flex items-center gap-1 min-w-fit"
-					on:click={async () => {
+					onclick={async () => {
 						selectedText = window.getSelection().toString();
 						floatingInput = true;
 
@@ -251,7 +251,7 @@
 				</button>
 				<button
 					class="px-1 hover:bg-tint rounded-xl flex items-center gap-1 min-w-fit"
-					on:click={() => {
+					onclick={() => {
 						selectedText = window.getSelection().toString();
 						explainHandler();
 					}}
@@ -271,7 +271,7 @@
 					class="field-bare ml-5 flex-1 text-sm"
 					placeholder={$i18n.t('Ask a question')}
 					bind:value={floatingInputValue}
-					on:keydown={(e) => {
+					onkeydown={(e) => {
 						if (e.key === 'Enter') {
 							askHandler();
 						}
@@ -283,7 +283,7 @@
 						class="{floatingInputValue !== ''
 							? 'bg-inverse text-on-inverse hover:bg-gray-900 dark:hover:bg-gray-100'
 							: 'text-on-inverse bg-gray-200 dark:bg-gray-700 disabled'} transition rounded-full p-1.5 m-0.5 self-center"
-						on:click={() => {
+						onclick={() => {
 							askHandler();
 						}}
 					>
@@ -312,7 +312,7 @@
 						<div class="modal-actions">
 							<button
 								class="btn-primary"
-								on:click={addHandler}
+								onclick={addHandler}
 							>
 								{$i18n.t('Add')}
 							</button>

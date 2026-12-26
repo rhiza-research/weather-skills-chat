@@ -7,10 +7,14 @@
 	const dispatch = createEventDispatcher();
 	let el: HTMLButtonElement;
 
-	$: if (!disabled) dispatch('change', state);
+	// Only report changes: Svelte 5 attaches listeners before the first run.
+	let mounted = false;
+	const notify = (value: boolean) => mounted && dispatch('change', value);
+	$: if (!disabled) notify(state);
 
 	// Name the switch from the label beside it when the caller gave none.
 	onMount(() => {
+		mounted = true;
 		if (el?.hasAttribute('aria-label') || el?.hasAttribute('aria-labelledby')) return;
 		for (let node: Element | null = el, i = 0; node && i < 3; node = node.parentElement, i++) {
 			const text = node.previousElementSibling?.textContent?.trim();

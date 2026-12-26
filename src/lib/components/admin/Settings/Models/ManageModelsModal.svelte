@@ -44,7 +44,7 @@
 			</div>
 			<button
 				class="self-center"
-				on:click={() => {
+				onclick={() => {
 					show = false;
 				}}
 			>
@@ -78,7 +78,7 @@
 								class="tab {selected === 'ollama'
 									? ''
 									: 'tab-idle'}"
-								on:click={() => {
+								onclick={() => {
 									selected = 'ollama';
 								}}>{$i18n.t('Ollama')}</button
 							>

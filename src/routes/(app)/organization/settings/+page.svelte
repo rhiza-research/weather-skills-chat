@@ -144,11 +144,11 @@
 				</div>
 			{/if}
 			<div class="flex flex-col gap-2">
-				<input bind:this={fileInput} type="file" accept="image/*" hidden on:change={onLogo} />
+				<input bind:this={fileInput} type="file" accept="image/*" hidden onchange={onLogo} />
 				<button
 					class="px-3 py-1.5 rounded-xl bg-surface hover:bg-gray-100 dark:hover:bg-gray-800 transition font-medium"
 					type="button"
-					on:click={() => fileInput.click()}
+					onclick={() => fileInput.click()}
 				>
 					{$i18n.t('Upload logo')}
 				</button>
@@ -156,7 +156,7 @@
 					<button
 						class="self-start text-xs text-muted hover:text-gray-800 dark:hover:text-gray-200"
 						type="button"
-						on:click={() => {
+						onclick={() => {
 							logo = '';
 						}}
 					>
@@ -172,7 +172,7 @@
 			class="btn-primary"
 			type="button"
 			disabled={saving}
-			on:click={save}
+			onclick={save}
 		>
 			{$i18n.t('Save')}
 		</button>
@@ -188,7 +188,7 @@
 		<button
 			class="self-start px-3 py-1.5 rounded-xl bg-surface hover:bg-gray-100 dark:hover:bg-gray-800 transition font-medium"
 			type="button"
-			on:click={() => (showArchiveConfirm = true)}
+			onclick={() => (showArchiveConfirm = true)}
 		>
 			{$i18n.t('Archive shared chats')}
 		</button>

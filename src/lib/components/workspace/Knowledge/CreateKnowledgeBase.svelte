@@ -7,6 +7,7 @@
 	import { toast } from 'svelte-sonner';
 	import { knowledge } from '$lib/stores';
 	import Switch from '$lib/components/common/Switch.svelte';
+	import { preventDefault } from '$lib/utils/events';
 
 	export let catalog: 'public' | 'org' = 'org';
 
@@ -52,7 +53,7 @@
 <div class="w-full max-h-full">
 	<button
 		class="flex space-x-1"
-		on:click={() => {
+		onclick={() => {
 			goto(basePath + '/knowledge');
 		}}
 	>
@@ -75,9 +76,9 @@
 
 	<form
 		class="flex flex-col max-w-lg mx-auto mt-10 mb-10"
-		on:submit|preventDefault={() => {
+		onsubmit={preventDefault(() => {
 			submitHandler();
-		}}
+		})}
 	>
 		<div class=" w-full flex flex-col justify-center">
 			<div class=" text-2xl font-medium font-primary mb-2.5">

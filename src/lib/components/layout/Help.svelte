@@ -20,7 +20,7 @@
 	<button
 		id="show-shortcuts-button"
 		class="hidden"
-		on:click={() => {
+		onclick={() => {
 			showShortcuts = !showShortcuts;
 		}}
 	/>

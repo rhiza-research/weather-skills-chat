@@ -59,8 +59,8 @@
 						selectedIdx
 							? 'bg-gray-50 dark:bg-gray-800 selected-command-option-button'
 							: ''}"
-						on:click={() => confirm(secret)}
-						on:mousemove={() => (selectedIdx = idx)}
+						onclick={() => confirm(secret)}
+						onmousemove={() => (selectedIdx = idx)}
 					>
 						<div class="font-mono">{secret.name}</div>
 						<div class="text-xs text-muted">

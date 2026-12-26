@@ -338,7 +338,7 @@
 
 
              rounded-full"
-			on:click={async () => {
+			onclick={async () => {
 				stopRecording();
 				dispatch('cancel');
 			}}
@@ -480,7 +480,7 @@
 				<button
 					type="button"
 					class="p-1.5 bg-blue-500 text-white dark:bg-blue-500 dark:text-blue-950 rounded-full"
-					on:click={async () => {
+					onclick={async () => {
 						await confirmRecording();
 					}}
 				>

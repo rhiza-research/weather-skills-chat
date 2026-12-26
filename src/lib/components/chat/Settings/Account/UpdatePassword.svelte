@@ -3,6 +3,7 @@
 	import { toast } from 'svelte-sonner';
 	import { updateUserPassword } from '$lib/apis/auths';
 	import { MIN_PASSWORD_LENGTH } from '$lib/constants';
+	import { preventDefault } from '$lib/utils/events';
 
 	const i18n = getContext('i18n');
 
@@ -41,16 +42,16 @@
 
 <form
 	class="flex flex-col text-sm"
-	on:submit|preventDefault={() => {
+	onsubmit={preventDefault(() => {
 		updatePasswordHandler();
-	}}
+	})}
 >
 	<div class="flex justify-between items-center text-sm">
 		<div class="my-1.5 text-sm font-medium">{$i18n.t('Change Password')}</div>
 		<button
 			class="btn-secondary"
 			type="button"
-			on:click={() => {
+			onclick={() => {
 				show = !show;
 			}}>{show ? $i18n.t('Hide') : $i18n.t('Show')}</button
 		>

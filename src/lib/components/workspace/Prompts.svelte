@@ -27,7 +27,7 @@
 	let promptsImportInputElement: HTMLInputElement;
 	let loaded = false;
 
-	let importFiles = '';
+	let importFiles;
 	let query = '';
 
 	let prompts = [];
@@ -201,7 +201,7 @@
 					type="file"
 					accept=".json"
 					hidden
-					on:change={() => {
+					onchange={() => {
 						console.log(importFiles);
 
 						const reader = new FileReader();
@@ -224,7 +224,7 @@
 							prompts = await getPromptList(localStorage.token);
 							await _prompts.set(await getPrompts(localStorage.token));
 
-							importFiles = [];
+							importFiles = null;
 							promptsImportInputElement.value = '';
 						};
 
@@ -234,7 +234,7 @@
 
 				<button
 					class="btn-secondary"
-					on:click={() => {
+					onclick={() => {
 						promptsImportInputElement.click();
 					}}
 				>
@@ -259,7 +259,7 @@
 				{#if prompts.length}
 					<button
 						class="btn-secondary"
-						on:click={async () => {
+						onclick={async () => {
 							let blob = new Blob([JSON.stringify(prompts)], {
 								type: 'application/json'
 							});

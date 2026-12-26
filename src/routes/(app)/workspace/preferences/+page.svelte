@@ -15,6 +15,7 @@
 	import Search from '$lib/components/icons/Search.svelte';
 	import Spinner from '$lib/components/common/Spinner.svelte';
 	import Switch from '$lib/components/common/Switch.svelte';
+	import { preventDefault } from '$lib/utils/events';
 
 	const i18n = getContext('i18n');
 
@@ -158,7 +159,7 @@
 	{#if showAdd}
 		<form
 			class="flex flex-col gap-2 mb-4 mt-2 p-3 rounded-xl bg-surface border border-line"
-			on:submit|preventDefault={submit}
+			onsubmit={preventDefault(submit)}
 		>
 			<input
 				class="field-bare text-sm rounded-lg py-2 px-3"
@@ -235,13 +236,13 @@
 						<div class="flex gap-2">
 							<button
 								class="btn-primary rounded-lg text-xs px-2"
-								on:click={() => saveEdit(preference)}
+								onclick={() => saveEdit(preference)}
 							>
 								{$i18n.t('Save')}
 							</button>
 							<button
 								class="text-xs px-2 py-1.5 rounded-xl hover:bg-tint"
-								on:click={() => (editing = null)}
+								onclick={() => (editing = null)}
 							>
 								{$i18n.t('Cancel')}
 							</button>
@@ -255,7 +256,7 @@
 						<div class="mt-2 flex gap-1">
 							<button
 								class="text-xs px-2 py-1.5 rounded-xl hover:bg-tint"
-								on:click={() => {
+								onclick={() => {
 									editing = preference.id;
 									editTitle = preference.title;
 									editContent = preference.content;
@@ -265,7 +266,7 @@
 							</button>
 							<button
 								class="text-xs px-2 py-1.5 rounded-xl text-red-600 hover:bg-red-50 dark:hover:bg-red-950"
-								on:click={() => {
+								onclick={() => {
 									selectedPreference = preference;
 									showDeleteConfirm = true;
 								}}

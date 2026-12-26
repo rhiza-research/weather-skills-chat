@@ -126,7 +126,7 @@
 			<div class="flex self-start">
 				{#if banner.dismissible}
 					<button
-						on:click={() => {
+						onclick={() => {
 							dismiss(banner.id);
 						}}
 						class="-mt-1 -mb-2 -translate-y-[1px] ml-1.5 mr-1 text-muted dark:hover:text-white"
