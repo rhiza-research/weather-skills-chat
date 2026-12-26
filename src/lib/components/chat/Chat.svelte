@@ -6,7 +6,7 @@
 	import { getContext, onDestroy, onMount, tick } from 'svelte';
 	const i18n: Writable<i18nType> = getContext('i18n');
 
-	import { goto } from '$app/navigation';
+	import { beforeNavigate, goto } from '$app/navigation';
 	import { page } from '$app/stores';
 
 	import { derived, get, type Unsubscriber, type Writable } from 'svelte/store';
@@ -768,11 +768,15 @@
 		chats.subscribe(() => {});
 	});
 
+	// onDestroy runs after the pane has left the page, too late to measure it.
+	beforeNavigate(() => {
+		if (scrollChatId) saveChatScroll(scrollChatId);
+	});
+
 	onDestroy(() => {
 		chatAlive = false;
 		clearTimeout(artifactCopyTimer);
 		artifactCopy.set(null);
-		if (scrollChatId) saveChatScroll(scrollChatId);
 		stopDocumentWatch();
 		stopLostWatch();
 		stopPaint();
