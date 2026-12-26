@@ -1593,7 +1593,13 @@
 		endLive(responseMessageId);
 	};
 
-	const chatActionHandler = async (chatId, actionId, modelId, responseMessageId, event = null) => {
+	const chatActionHandler = async (
+		actionChatId,
+		actionId,
+		modelId,
+		responseMessageId,
+		event = null
+	) => {
 		const messages = createMessagesList(history, responseMessageId);
 
 		const res = await chatAction(localStorage.token, actionId, {
@@ -1608,7 +1614,7 @@
 			})),
 			...(event ? { event: event } : {}),
 			model_item: $models.find((m) => m.id === modelId),
-			chat_id: chatId,
+			chat_id: actionChatId,
 			session_id: $socket?.id,
 			id: responseMessageId
 		}).catch((error) => {
@@ -1630,16 +1636,16 @@
 			}
 		}
 
-		if ($chatId == chatId && !$temporaryChatEnabled && res?.messages?.length) {
+		if ($chatId == actionChatId && !$temporaryChatEnabled && res?.messages?.length) {
 			const upsert = {};
 			for (const message of res.messages) {
 				if (message?.id && history.messages[message.id]) {
 					upsert[message.id] = history.messages[message.id];
 				}
 			}
-			applyChatHistoryPatch(localStorage.token, chatId, {
+			applyChatHistoryPatch(localStorage.token, actionChatId, {
 				upsert,
-				expected_revision: revisionOf(chatId)
+				expected_revision: revisionOf(actionChatId)
 			}).catch(() => {});
 		}
 	};
