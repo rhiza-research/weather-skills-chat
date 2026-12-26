@@ -14,7 +14,7 @@
 <script lang="ts">
 	import { v4 as uuidv4 } from 'uuid';
 
-	import { getContext, createEventDispatcher, onDestroy } from 'svelte';
+	import { getContext, createEventDispatcher, onDestroy, onMount } from 'svelte';
 	const i18n = getContext('i18n');
 
 	import dayjs from '$lib/dayjs';
@@ -79,7 +79,13 @@
 	$: if (!userControlled) {
 		localOpen = open;
 	}
-	$: dispatch('change', localOpen);
+	// Only report changes: Svelte 5 attaches listeners before the first run.
+	let mounted = false;
+	onMount(() => {
+		mounted = true;
+	});
+	const notify = (value: boolean) => mounted && dispatch('change', value);
+	$: notify(localOpen);
 
 	const toggleOpen = () => {
 		if (disabled) return;

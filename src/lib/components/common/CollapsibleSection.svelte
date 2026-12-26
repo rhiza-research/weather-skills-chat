@@ -1,6 +1,6 @@
 <script lang="ts">
 	// Collapsible's header-and-content mode, without its tool-call code, for the sidebar folders.
-	import { createEventDispatcher } from 'svelte';
+	import { createEventDispatcher, onMount } from 'svelte';
 	import { slide } from 'svelte/transition';
 	import { quintOut } from 'svelte/easing';
 
@@ -19,7 +19,13 @@
 	$: if (!userControlled) {
 		localOpen = open;
 	}
-	$: dispatch('change', localOpen);
+	// Only report changes: Svelte 5 attaches listeners before the first run.
+	let mounted = false;
+	onMount(() => {
+		mounted = true;
+	});
+	const notify = (value: boolean) => mounted && dispatch('change', value);
+	$: notify(localOpen);
 
 	const toggleOpen = () => {
 		if (disabled) return;
