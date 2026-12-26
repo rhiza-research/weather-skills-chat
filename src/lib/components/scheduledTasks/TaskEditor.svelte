@@ -239,7 +239,13 @@
 	builtinGroups={['email', 'preferences']}
 />
 
-<form class="flex flex-col gap-4" on:submit|preventDefault={save}>
+<form
+	class="flex flex-col gap-4"
+	onsubmit={(event) => {
+		event.preventDefault();
+		save();
+	}}
+>
 	<label class="flex flex-col gap-1">
 		<span class="text-xs font-medium text-muted">{$i18n.t('Name')}</span>
 		<input
@@ -291,7 +297,7 @@
 					<button
 						type="button"
 						class="text-xs text-muted hover:text-gray-800 dark:hover:text-gray-100"
-						on:click={() => (editingSchedule = true)}
+						onclick={() => (editingSchedule = true)}
 					>
 						{$i18n.t('Change')}
 					</button>
@@ -312,7 +318,7 @@
 				<button
 					type="button"
 					class="ml-auto hover:text-gray-800 dark:hover:text-gray-100"
-					on:click={() => (showCron = !showCron)}
+					onclick={() => (showCron = !showCron)}
 				>
 					{showCron ? $i18n.t('Hide cron') : $i18n.t('Show cron')}
 				</button>
@@ -384,7 +390,7 @@
 				type="button"
 				class="flex items-center gap-1.5 rounded-full border border-line-strong px-2.5 py-1.5 text-sm text-body hover:bg-tint transition disabled:opacity-50"
 				disabled={!canManage || !toolsReady}
-				on:click={() => (showTools = true)}
+				onclick={() => (showTools = true)}
 			>
 				<Wrench className="size-4" strokeWidth="1.75" />
 				{$i18n.t('{{COUNT}} tools', { COUNT: selectedToolIds.length })}
@@ -399,7 +405,7 @@
 					class="flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-sm transition {on
 						? 'bg-blue-100 dark:bg-blue-500/20 border-blue-400/20 text-blue-500 dark:text-blue-400'
 						: 'border-line-strong text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-850'}"
-					on:click={() => toggleFeature(toggle.key)}
+					onclick={() => toggleFeature(toggle.key)}
 				>
 					<svelte:component this={toggle.icon} className="size-4" strokeWidth="1.75" />
 					{on ? toggle.on : toggle.off}

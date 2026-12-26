@@ -26,7 +26,7 @@
 				<button
 					id="sidebar-toggle-button"
 					class="btn-ghost btn-ghost-sm"
-					on:click={() => {
+					onclick={() => {
 						showSidebar.set(!$showSidebar);
 					}}
 					aria-label={$i18n.t('Toggle Sidebar')}

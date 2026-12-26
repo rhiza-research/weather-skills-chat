@@ -452,7 +452,7 @@
 				<button
 					class="btn-primary px-3 flex items-center gap-1.5"
 					type="button"
-					on:click={() => {
+					onclick={() => {
 						inviteEmail = '';
 						inviteLimit = 300;
 						inviteUnlimited = false;
@@ -475,7 +475,7 @@
 			<button
 				class="self-center"
 				type="button"
-				on:click={() => {
+				onclick={() => {
 					showInvite = false;
 				}}
 			>
@@ -483,7 +483,13 @@
 			</button>
 		</div>
 		<hr class="border-line my-2" />
-		<form class="flex flex-col gap-3 p-5" on:submit|preventDefault={sendInvite}>
+		<form
+			class="flex flex-col gap-3 p-5"
+			onsubmit={(event) => {
+				event.preventDefault();
+				sendInvite();
+			}}
+		>
 			<input
 				class="field"
 				type="email"
@@ -617,7 +623,7 @@
 				{:else}
 					<button
 						class="flex items-center gap-2 min-w-0 text-left"
-						on:click={() => {
+						onclick={() => {
 							const opening = expandedId !== row.id;
 							expandedId = opening ? row.id : '';
 							showAddMember = false;
@@ -710,14 +716,14 @@
 						<button
 							class="btn-primary rounded-lg text-xs px-2 whitespace-nowrap"
 							type="button"
-							on:click={() => resendInvite(row.invite.id)}
+							onclick={() => resendInvite(row.invite.id)}
 						>
 							{$i18n.t('Resend')}
 						</button>
 						<button
 							class="text-xs px-2 py-1.5 rounded-xl text-red-600 hover:bg-red-50 dark:hover:bg-red-950 whitespace-nowrap"
 							type="button"
-							on:click={() => cancelInvite(row.invite.id)}
+							onclick={() => cancelInvite(row.invite.id)}
 						>
 							{$i18n.t('Cancel')}
 						</button>
@@ -725,7 +731,7 @@
 						<button
 							class="btn-primary rounded-lg text-xs px-2 disabled:opacity-50 whitespace-nowrap"
 							disabled={activating === row.id}
-							on:click={() => activate(row.id)}
+							onclick={() => activate(row.id)}
 						>
 							{$i18n.t('Activate')}
 						</button>
@@ -735,7 +741,7 @@
 						{#if row.person.role === 'pending'}
 							<button
 								class="btn-primary rounded-lg text-xs px-2"
-								on:click={() => updateRoleHandler(row.person.id, 'user')}
+								onclick={() => updateRoleHandler(row.person.id, 'user')}
 							>
 								{$i18n.t('Activate')}
 							</button>
@@ -745,7 +751,7 @@
 							<Tooltip content={$i18n.t('Chats')}>
 								<button
 									class="btn-ghost"
-									on:click={() => {
+									onclick={() => {
 										showUserChatsModal = !showUserChatsModal;
 										selectedUser = row.person;
 									}}
@@ -759,7 +765,7 @@
 						<Tooltip content={editTip($i18n.t('Edit User'), row)}>
 							<button
 								class="btn-ghost"
-								on:click={() => {
+								onclick={() => {
 									showEditUserModal = !showEditUserModal;
 									selectedUser = row.person;
 								}}
@@ -773,7 +779,7 @@
 							<Tooltip content={$i18n.t('Delete User')}>
 								<button
 									class="btn-ghost"
-									on:click={() => {
+									onclick={() => {
 										selectedUser = row.person;
 										openDelete('user', row.person.id, row.person.name);
 									}}
@@ -786,7 +792,7 @@
 						<Tooltip content={editTip($i18n.t('Edit Organization'), row)}>
 							<button
 								class="btn-ghost"
-								on:click={() => {
+								onclick={() => {
 									selectedOrg = row;
 									showEditOrgModal = !showEditOrgModal;
 								}}
@@ -799,7 +805,7 @@
 							<Tooltip content={$i18n.t('Delete Organization')}>
 								<button
 									class="btn-ghost"
-									on:click={() => openDelete('organization', row.id, row.name)}
+									onclick={() => openDelete('organization', row.id, row.name)}
 								>
 									<Trash className="size-4" />
 								</button>
@@ -815,7 +821,7 @@
 						<button
 							class="btn-primary rounded-lg px-2.5 text-xs flex items-center gap-1.5"
 							type="button"
-							on:click={() => {
+							onclick={() => {
 								showAddMember = !showAddMember;
 								if (showAddMember) {
 									memberUserId = memberQuery = '';
@@ -830,7 +836,10 @@
 					{#if showAddMember}
 					<form
 						class="flex flex-wrap items-center gap-2 py-1.5"
-						on:submit|preventDefault={() => addExistingMember(row)}
+						onsubmit={(event) => {
+							event.preventDefault();
+							addExistingMember(row);
+						}}
 					>
 						<div class="relative min-w-[14rem] flex-1">
 							<input
@@ -839,7 +848,7 @@
 								placeholder={$i18n.t('Search users by name or email')}
 								aria-label={$i18n.t('Search users by name or email')}
 								bind:value={memberQuery}
-								on:input={() => (memberUserId = '')}
+								oninput={() => (memberUserId = '')}
 							/>
 							{#if !memberUserId && memberQuery.trim()}
 								<div
@@ -849,7 +858,7 @@
 										<button
 											class="w-full flex items-center gap-2 px-2 py-1.5 text-left text-sm hover:bg-tint"
 											type="button"
-											on:click={() => {
+											onclick={() => {
 												memberUserId = person.id;
 												memberQuery = person.email || person.name;
 											}}
@@ -915,7 +924,7 @@
 											<button
 												class="self-center w-fit text-sm p-1 hover:bg-tint rounded-xl text-muted hover:text-red-600"
 												type="button"
-												on:click={() => askRemoveMember(row, member)}
+												onclick={() => askRemoveMember(row, member)}
 											>
 												<Trash className="size-4" />
 											</button>

@@ -347,7 +347,7 @@
 			type="file"
 			hidden
 			accept="image/*"
-			on:change={() => {
+			onchange={() => {
 				let reader = new FileReader();
 				reader.onload = (event) => {
 					let originalImageUrl = `${event.target.result}`;
@@ -412,7 +412,8 @@
 		{#if !edit || (edit && model)}
 			<form
 				class="flex flex-col md:flex-row w-full gap-3 md:gap-6"
-				on:submit|preventDefault={() => {
+				onsubmit={(event) => {
+					event.preventDefault();
 					submitHandler();
 				}}
 			>
@@ -424,7 +425,7 @@
 								? 'bg-transparent'
 								: 'bg-white'} shadow-xl group relative"
 							type="button"
-							on:click={() => {
+							onclick={() => {
 								filesInputElement.click();
 							}}
 						>
@@ -460,7 +461,7 @@
 						<div class="flex w-full mt-1 justify-end">
 							<button
 								class="px-2 py-1 text-muted rounded-lg text-xs"
-								on:click={() => {
+								onclick={() => {
 									info.meta.profile_image_url = '/static/favicon.png';
 								}}
 								type="button"
@@ -563,7 +564,7 @@
 							<button
 								class="p-1 text-xs flex rounded-sm transition"
 								type="button"
-								on:click={() => {
+								onclick={() => {
 									enableDescription = !enableDescription;
 								}}
 							>
@@ -641,7 +642,7 @@
 								<button
 									class="btn-secondary"
 									type="button"
-									on:click={() => {
+									onclick={() => {
 										showAdvanced = !showAdvanced;
 									}}
 								>
@@ -679,7 +680,7 @@
 								<button
 									class="p-1 text-xs flex rounded-sm transition"
 									type="button"
-									on:click={() => {
+									onclick={() => {
 										if ((info?.meta?.suggestion_prompts ?? null) === null) {
 											info.meta.suggestion_prompts = [{ content: '' }];
 										} else {
@@ -699,7 +700,7 @@
 								<button
 									class="p-1 px-2 text-xs flex rounded-sm transition"
 									type="button"
-									on:click={() => {
+									onclick={() => {
 										if (
 											info.meta.suggestion_prompts.length === 0 ||
 											info.meta.suggestion_prompts.at(-1).content !== ''
@@ -730,7 +731,7 @@
 											<button
 												class="px-2"
 												type="button"
-												on:click={() => {
+												onclick={() => {
 													info.meta.suggestion_prompts.splice(promptIdx, 1);
 													info.meta.suggestion_prompts = info.meta.suggestion_prompts;
 												}}
@@ -772,7 +773,7 @@
 							<button
 								class="btn-secondary"
 								type="button"
-								on:click={() => {
+								onclick={() => {
 									showPreview = !showPreview;
 								}}
 							>

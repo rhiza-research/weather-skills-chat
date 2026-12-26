@@ -168,7 +168,7 @@
 </script>
 
 	<svelte:window
-		on:keydown={(e) => {
+		onkeydown={(e) => {
 			if (e.key === 'Escape' && !largeScreen && !touchScreen && $showControls) closePanel();
 		}}
 	/>

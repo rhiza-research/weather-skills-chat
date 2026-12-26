@@ -107,7 +107,7 @@
 		<Tooltip content={$i18n.t('Configure')} className="self-start">
 			<button
 				class="btn-ghost p-1"
-				on:click={() => {
+				onclick={() => {
 					showConfigModal = true;
 				}}
 				type="button"

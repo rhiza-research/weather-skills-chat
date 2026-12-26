@@ -110,7 +110,7 @@
 					<button
 						class="btn-ghost"
 						aria-label="Toggle Sidebar"
-						on:click={() => showSidebar.set(!$showSidebar)}
+						onclick={() => showSidebar.set(!$showSidebar)}
 					>
 						<MenuLines />
 					</button>
@@ -129,11 +129,11 @@
 			{#if task}
 				<div class="flex items-center gap-2 mr-2 text-sm shrink-0">
 					{#if canManage}
-						<button class="btn-secondary text-red-600 dark:text-red-400" on:click={remove}>{$i18n.t('Delete')}</button>
+						<button class="btn-secondary text-red-600 dark:text-red-400" onclick={remove}>{$i18n.t('Delete')}</button>
 					{/if}
 					<button
 						class="btn-primary"
-						on:click={runNow}
+						onclick={runNow}
 					>
 						{$i18n.t('Run now')}
 					</button>
@@ -164,7 +164,7 @@
 									)}
 						</span>
 						{#if task.image_updated_at && canManage}
-							<button class="text-muted hover:text-red-500" on:click={removeImage}>
+							<button class="text-muted hover:text-red-500" onclick={removeImage}>
 								{$i18n.t('Remove picture')}
 							</button>
 						{/if}
@@ -192,7 +192,7 @@
 						<button
 							class="text-left text-sm px-2 py-1.5 rounded-xl hover:bg-tint flex justify-between gap-3 disabled:cursor-default"
 							disabled={!run.chat_id}
-							on:click={() => goto(`/c/${run.chat_id}`)}
+							onclick={() => goto(`/c/${run.chat_id}`)}
 						>
 							<span class="min-w-0">
 								<span class={statusClass(run.status)}>{run.status}</span>

@@ -157,7 +157,7 @@
 			<button
 				class="self-center"
 					aria-label={$i18n.t('Close')}
-				on:click={() => {
+				onclick={() => {
 					show = false;
 				}}
 			>
@@ -169,7 +169,7 @@
 			<div class=" flex flex-col w-full sm:flex-row sm:justify-center sm:space-x-6">
 				<form
 					class="flex flex-col w-full"
-					on:submit={(e) => {
+					onsubmit={(e) => {
 						e.preventDefault();
 						submitHandler();
 					}}
@@ -194,7 +194,7 @@
 							<Tooltip content={$i18n.t('Verify Connection')} className="self-end -mb-1">
 								<button
 									class="btn-ghost p-1"
-									on:click={() => {
+									onclick={() => {
 										verifyHandler();
 									}}
 									type="button"
@@ -336,7 +336,7 @@
 											<div class="shrink-0">
 												<button
 													type="button"
-													on:click={() => {
+													onclick={() => {
 														modelIds = modelIds.filter((_, idx) => idx !== modelIdx);
 													}}
 												>
@@ -375,7 +375,7 @@
 							<div>
 								<button
 									type="button"
-									on:click={() => {
+									onclick={() => {
 										addModelHandler();
 									}}
 								>
@@ -390,7 +390,7 @@
 							<button
 								class="px-4 py-1.5 text-sm font-medium dark:bg-black dark:hover:bg-gray-900 bg-white text-strong hover:bg-gray-100 transition rounded-full flex flex-row space-x-1 items-center"
 								type="button"
-								on:click={() => {
+								onclick={() => {
 									onDelete();
 									show = false;
 								}}

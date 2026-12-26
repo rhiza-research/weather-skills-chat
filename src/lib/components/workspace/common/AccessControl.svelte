@@ -139,7 +139,7 @@
 					id="models"
 					class="outline-hidden bg-transparent text-sm font-medium rounded-lg block w-fit pr-10 max-w-full placeholder-gray-400"
 					value={accessControl !== null ? 'private' : 'public'}
-					on:change={(e) => {
+					onchange={(e) => {
 						if (e.target.value === 'public') {
 							accessControl = null;
 						} else {
@@ -201,7 +201,7 @@
 							<div class="flex items-center gap-0.5">
 								<button
 									type="button"
-									on:click={() => {
+									onclick={() => {
 										if (accessRoles.includes('write')) {
 											if (writeOrgIds.includes(org.id)) {
 												accessControl.write.organization_ids = writeOrgIds.filter(
@@ -223,7 +223,7 @@
 								<button
 									class=" rounded-full p-1 hover:bg-tint transition"
 									type="button"
-									on:click={() => {
+									onclick={() => {
 										accessControl.read.organization_ids = (
 											accessControl.read.organization_ids ?? []
 										).filter((id) => id !== org.id);

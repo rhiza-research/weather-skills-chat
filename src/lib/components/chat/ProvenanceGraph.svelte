@@ -293,7 +293,7 @@
 	};
 </script>
 
-<svelte:window on:scroll|capture={scrollWindow} on:pointerdown|capture={pressWindow} />
+<svelte:window onscrollcapture={scrollWindow} onpointerdowncapture={pressWindow} />
 
 <div class="flex flex-col min-w-0 {fill ? 'h-full min-h-0' : ''}">
 	<div class="flex items-center justify-between gap-2 mb-1 min-h-5">
@@ -303,7 +303,7 @@
 				<button
 					type="button"
 					class="flex items-center gap-1 text-xs muted hover:text-gray-700 dark:hover:text-gray-300 whitespace-nowrap transition"
-					on:click={toggleAll}
+					onclick={toggleAll}
 				>
 					<svg
 						viewBox="0 0 24 24"
@@ -331,7 +331,7 @@
 						type="button"
 						class="block px-0.5 text-black/30 hover:text-black/70 dark:text-white/30 dark:hover:text-white/70"
 						aria-label={$i18n.t('Reset view')}
-						on:click={() => select(svgEl).call(zoom.transform, home)}
+						onclick={() => select(svgEl).call(zoom.transform, home)}
 					>
 						<svg viewBox="0 0 928.6 1000" class="size-[15px] fill-current" aria-hidden="true">
 							<path
@@ -363,7 +363,7 @@
 			height={tooBig ? 0 : height}
 			role="img"
 			aria-label={$i18n.t('Provenance graph')}
-			on:click={() => {
+			onclick={() => {
 				pin = null;
 				hideNow();
 			}}
@@ -385,12 +385,15 @@
 							tabindex="0"
 							role="button"
 							aria-label={n.label}
-							on:mouseenter={(ev) => !ev.buttons && hoverIn(n.id)}
-							on:mouseleave={hoverOut}
-							on:focus={() => show(n.id)}
-							on:blur={hide}
-							on:click|stopPropagation={() => act(n.id)}
-							on:keydown={(ev) => {
+							onmouseenter={(ev) => !ev.buttons && hoverIn(n.id)}
+							onmouseleave={hoverOut}
+							onfocus={() => show(n.id)}
+							onblur={hide}
+							onclick={(event) => {
+								event.stopPropagation();
+								act(n.id);
+							}}
+							onkeydown={(ev) => {
 								if (ev.key === 'Enter' || ev.key === ' ') {
 									ev.preventDefault();
 									act(n.id);
@@ -423,8 +426,8 @@
 		bind:this={popEl}
 		class="menu-panel fixed z-[10000] w-72 overflow-y-auto px-2.5 py-2 text-xs leading-snug text-strong"
 		style={popStyle}
-		on:mouseenter={() => clearTimeout(hideTimer)}
-		on:mouseleave={hide}
+		onmouseenter={() => clearTimeout(hideTimer)}
+		onmouseleave={hide}
 	>
 		{#if popNode.handle}
 			<div class="font-medium">

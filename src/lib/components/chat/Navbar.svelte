@@ -104,7 +104,7 @@
 					<button
 						id="sidebar-toggle-button"
 						class="btn-ghost"
-						on:click={() => {
+						onclick={() => {
 							showSidebar.set(!$showSidebar);
 						}}
 						aria-label={$i18n.t('Toggle Sidebar')}
@@ -168,7 +168,7 @@
 								class="btn-ghost size-9 justify-center"
 								id="chat-share-button"
 								aria-label={$i18n.t('Share chat')}
-								on:click={() => {
+								onclick={() => {
 									showShareChatModal = true;
 								}}
 							>
@@ -180,7 +180,7 @@
 					<Tooltip content={artifactsPanelOpen ? $i18n.t('Hide artifacts') : $i18n.t('Show artifacts')}>
 						<button
 							class="btn-ghost {artifactsPanelOpen ? 'bg-tint' : ''}"
-							on:click={toggleArtifactsPanel}
+							onclick={toggleArtifactsPanel}
 							aria-label={$i18n.t('Artifacts')}
 							aria-pressed={artifactsPanelOpen}
 							id="artifacts-toggle-button"
@@ -196,7 +196,7 @@
 						<button
 							id="new-chat-button"
 							class="btn-ghost {$showSidebar ? 'md:hidden' : ''}"
-							on:click={() => {
+							onclick={() => {
 								initNewChat();
 							}}
 							aria-label={$i18n.t('New Chat')}

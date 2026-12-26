@@ -153,7 +153,7 @@
 					<button
 						class=" px-2 py-2 rounded-xl hover:bg-tint dark:text-gray-300 dark:hover:text-white transition font-medium text-sm flex items-center space-x-1"
 						aria-label={$i18n.t('Create Knowledge')}
-						on:click={() => {
+						onclick={() => {
 							goto(`${basePath}/knowledge/create`);
 						}}
 					>
@@ -179,7 +179,7 @@
 					)
 						? 'cursor-pointer'
 						: 'opacity-60 cursor-default'}"
-					on:click={() => {
+					onclick={() => {
 						if (item?.meta?.document) {
 							toast.error(
 								$i18n.t(
@@ -203,8 +203,8 @@
 							<!-- svelte-ignore a11y-no-static-element-interactions -->
 							<div
 								class="flex items-center gap-1"
-								on:click|stopPropagation
-								on:mousedown|stopPropagation
+								onclick={(event) => event.stopPropagation()}
+								onmousedown={(event) => event.stopPropagation()}
 							>
 								<Tooltip content={item.enabled ? $i18n.t('Enabled') : $i18n.t('Disabled')}>
 									{#if orgAdmin}
@@ -252,7 +252,7 @@
 		{#each sectionItems as item}
 			<button
 				class=" flex space-x-4 cursor-pointer text-left w-full px-3 py-2 hover:bg-tint transition rounded-xl"
-				on:click={() => {
+				onclick={() => {
 					if (item?.meta?.document) {
 						toast.error(
 							$i18n.t(

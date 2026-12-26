@@ -48,7 +48,7 @@
 		? 'rounded-xl'
 		: 'rounded-2xl'} text-left"
 	type="button"
-	on:click={async () => {
+	onclick={async () => {
 		if (item?.file?.data?.content) {
 			showModal = !showModal;
 		} else {
@@ -127,7 +127,8 @@
 			<button
 				class=" bg-white text-black border border-gray-50 rounded-full group-hover:visible invisible transition"
 				type="button"
-				on:click|stopPropagation={() => {
+				onclick={(event) => {
+					event.stopPropagation();
 					dispatch('dismiss');
 				}}
 			>

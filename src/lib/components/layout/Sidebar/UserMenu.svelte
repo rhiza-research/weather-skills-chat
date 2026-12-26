@@ -144,7 +144,7 @@
 		>
 			<button
 				class="flex items-center rounded-xl py-2 px-3 w-full hover:bg-tint transition"
-				on:click={(e) => {
+				onclick={(e) => {
 					e.preventDefault();
 					e.stopPropagation();
 					showOrgPicker = !showOrgPicker;
@@ -189,7 +189,7 @@
 									? 'bg-gray-50 dark:bg-gray-800 font-medium'
 									: 'text-gray-600 dark:text-gray-300'}"
 								data-active={org.id === $activeOrganizationId}
-								on:click={() => selectOrg(org.id)}
+								onclick={() => selectOrg(org.id)}
 							>
 								{#if org.logo}
 									<img src={org.logo} alt="" class="size-5 rounded-full object-cover shrink-0" />
@@ -203,7 +203,7 @@
 					</div>
 					<button
 						class="flex items-center gap-2 rounded-xl py-1.5 px-3 w-full text-left hover:bg-tint transition text-body"
-						on:click={(e) => {
+						onclick={(e) => {
 							e.preventDefault();
 							e.stopPropagation();
 							showRequestForm = !showRequestForm;
@@ -215,8 +215,11 @@
 					{#if showRequestForm}
 						<form
 							class="px-3 pb-2 pt-1 flex flex-col gap-2"
-							on:submit|preventDefault={submitRequest}
-							on:click|stopPropagation
+							onsubmit={(event) => {
+								event.preventDefault();
+								submitRequest();
+							}}
+							onclick={(event) => event.stopPropagation()}
 						>
 							<input
 								class="field"
@@ -285,7 +288,7 @@
 
 			<button
 				class="flex rounded-xl py-2 px-3 w-full hover:bg-tint transition"
-				on:click={async () => {
+				onclick={async () => {
 					closeMenu();
 					await tick();
 					await showSettings.set(true);
@@ -319,7 +322,7 @@
 				<a
 					class="flex rounded-xl py-2 px-3 w-full hover:bg-tint transition"
 					href="/organization"
-					on:click={closeMenu}
+					onclick={closeMenu}
 				>
 					<div class=" self-center mr-3">
 						<UsersSolid className="w-5 h-5" />
@@ -330,7 +333,7 @@
 
 			<button
 				class="flex rounded-xl py-2 px-3 w-full hover:bg-tint transition"
-				on:click={() => {
+				onclick={() => {
 					dispatch('show', 'archived-chat');
 					closeMenu();
 				}}
@@ -344,7 +347,7 @@
 			<!-- Small screens hide the ? button, where Contact support otherwise is. -->
 			<button
 				class="lg:hidden flex rounded-xl py-2 px-3 w-full hover:bg-tint transition"
-				on:click={() => {
+				onclick={() => {
 					feedbackDraft.set({});
 					closeMenu();
 				}}
@@ -359,7 +362,7 @@
 				<a
 					class="flex rounded-xl py-2 px-3 w-full hover:bg-tint transition"
 					href="/admin"
-					on:click={closeMenu}
+					onclick={closeMenu}
 				>
 					<div class=" self-center mr-3">
 						<svg
@@ -385,7 +388,7 @@
 
 			<button
 				class="flex rounded-xl py-2 px-3 w-full hover:bg-tint transition"
-				on:click={async () => {
+				onclick={async () => {
 					try {
 						await userSignOut();
 					} catch (err) {

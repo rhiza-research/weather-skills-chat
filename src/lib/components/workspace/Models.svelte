@@ -496,7 +496,7 @@
 								<button
 									class="btn-ghost"
 									type="button"
-									on:click={() => {
+									onclick={() => {
 										deleteModelHandler(model);
 									}}
 								>
@@ -627,7 +627,7 @@
 					type="file"
 					accept=".json"
 					hidden
-					on:change={() => {
+					onchange={() => {
 						let reader = new FileReader();
 						reader.onload = async (event) => {
 							let savedModels = JSON.parse(event.target.result);
@@ -668,7 +668,7 @@
 
 				<button
 					class="btn-secondary"
-					on:click={() => {
+					onclick={() => {
 						modelsImportInputElement.click();
 					}}
 				>
@@ -678,7 +678,7 @@
 				{#if models.length}
 					<button
 						class="btn-secondary"
-						on:click={async () => {
+						onclick={async () => {
 							downloadModels(models);
 						}}
 					>

@@ -25,7 +25,7 @@
 		<button
 			class="self-center dark:text-white"
 			type="button"
-			on:click={() => {
+			onclick={() => {
 				show = false;
 			}}
 		>
@@ -35,7 +35,8 @@
 	<div class="flex flex-col md:flex-row w-full h-full md:space-x-4 dark:text-gray-200">
 		<form
 			class="flex flex-col w-full h-full"
-			on:submit|preventDefault={() => {
+			onsubmit={(event) => {
+				event.preventDefault();
 				if (name.trim() === '' || content.trim() === '') {
 					toast.error($i18n.t('Please fill in all fields.'));
 					name = name.trim();
@@ -101,7 +102,7 @@
 							<button
 								class=" p-2 bg-gray-50 text-gray-700 dark:bg-gray-700 dark:text-white transition rounded-full"
 								type="button"
-								on:click={async () => {
+								onclick={async () => {
 									try {
 										let stream = await navigator.mediaDevices
 											.getUserMedia({ audio: true })

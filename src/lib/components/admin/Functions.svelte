@@ -247,7 +247,7 @@
 						<button
 							class="btn-ghost"
 							type="button"
-							on:click={() => {
+							onclick={() => {
 								deleteHandler(func);
 							}}
 						>
@@ -260,7 +260,7 @@
 							<button
 								class="btn-ghost"
 								type="button"
-								on:click={() => {
+								onclick={() => {
 									selectedFunction = func;
 									showManifestModal = true;
 								}}
@@ -274,7 +274,7 @@
 						<button
 							class="btn-ghost"
 							type="button"
-							on:click={() => {
+							onclick={() => {
 								selectedFunction = func;
 								showValvesModal = true;
 							}}
@@ -369,7 +369,7 @@
 			type="file"
 			accept=".json"
 			hidden
-			on:change={() => {
+			onchange={() => {
 				console.log(importFiles);
 				showConfirm = true;
 			}}
@@ -377,7 +377,7 @@
 
 		<button
 			class="btn-secondary"
-			on:click={() => {
+			onclick={() => {
 				functionsImportInputElement.click();
 			}}
 		>
@@ -402,7 +402,7 @@
 		{#if $functions.length}
 			<button
 				class="btn-secondary"
-				on:click={async () => {
+				onclick={async () => {
 					const _functions = await exportFunctions(localStorage.token).catch((error) => {
 						toast.error(`${error}`);
 						return null;

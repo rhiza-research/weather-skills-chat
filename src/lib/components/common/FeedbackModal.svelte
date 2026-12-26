@@ -81,7 +81,7 @@
       <button
         class="self-center"
         aria-label={$i18n.t("Close")}
-        on:click={() => {
+        onclick={() => {
           show = false;
         }}
       >
@@ -99,7 +99,7 @@
           <button
             class="btn-primary"
             type="button"
-            on:click={() => {
+            onclick={() => {
               show = false;
             }}
           >
@@ -109,7 +109,10 @@
       {:else}
         <form
           class="flex flex-col w-full"
-          on:submit|preventDefault={submitHandler}
+          onsubmit={(event) => {
+            event.preventDefault();
+            submitHandler();
+          }}
         >
           <div
             class="text-xs text-muted mb-3 flex flex-col gap-0.5 break-all"

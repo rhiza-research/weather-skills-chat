@@ -104,7 +104,7 @@
 	} else if (modalElement) {
 		window.removeEventListener('keydown', handleKeyDown);
 		window.removeEventListener('focusin', keepFocus, true);
-		document.body.removeChild(modalElement);
+		modalElement.remove();
 		document.body.style.overflow = 'unset';
 		if (opener?.isConnected) opener.focus();
 		opener = null;
@@ -112,11 +112,9 @@
 	}
 
 	onDestroy(() => {
-		show = false;
+		window.removeEventListener('keydown', handleKeyDown);
 		window.removeEventListener('focusin', keepFocus, true);
-		if (modalElement) {
-			document.body.removeChild(modalElement);
-		}
+		modalElement?.remove();
 	});
 </script>
 
@@ -127,7 +125,7 @@
 		bind:this={modalElement}
 		class="modal fixed top-0 right-0 left-0 bottom-0 bg-black/60 w-full h-screen max-h-[100dvh] {containerClassName} flex justify-center z-9999 overflow-y-auto overscroll-contain"
 		in:fade={{ duration: 10 }}
-		on:mousedown={() => {
+		onmousedown={() => {
 			show = false;
 		}}
 	>
@@ -140,7 +138,7 @@
 				? 'mx-2'
 				: ''} shadow-3xl min-h-fit scrollbar-hidden {className}"
 			in:flyAndScale
-			on:mousedown={(e) => {
+			onmousedown={(e) => {
 				e.stopPropagation();
 			}}
 		>

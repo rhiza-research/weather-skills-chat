@@ -95,7 +95,8 @@
 
 <form
 	class="flex flex-col h-full justify-between text-sm"
-	on:submit|preventDefault={() => {
+	onsubmit={(event) => {
+		event.preventDefault();
 		submitHandler();
 		dispatch('save');
 	}}
@@ -129,7 +130,7 @@
 									<button
 										class="p-1"
 										type="button"
-										on:click={() => {
+										onclick={() => {
 											showAddModel = true;
 										}}
 									>

@@ -52,7 +52,7 @@
 <div class="w-full max-h-full">
 	<button
 		class="flex space-x-1"
-		on:click={() => {
+		onclick={() => {
 			goto(basePath + '/knowledge');
 		}}
 	>
@@ -75,7 +75,8 @@
 
 	<form
 		class="flex flex-col max-w-lg mx-auto mt-10 mb-10"
-		on:submit|preventDefault={() => {
+		onsubmit={(event) => {
+			event.preventDefault();
 			submitHandler();
 		}}
 	>

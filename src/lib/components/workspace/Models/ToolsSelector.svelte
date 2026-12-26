@@ -78,7 +78,7 @@
 					<button
 						type="button"
 						class="py-0.5 text-sm font-medium text-left"
-						on:click={() => setAllSelected(!allSelected)}
+						onclick={() => setAllSelected(!allSelected)}
 					>
 						{allSelected ? $i18n.t('Deselect All') : $i18n.t('Select All')}
 					</button>

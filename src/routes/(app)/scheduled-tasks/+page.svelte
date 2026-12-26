@@ -119,7 +119,7 @@
 					<button
 						class="btn-ghost"
 						aria-label="Toggle Sidebar"
-						on:click={() => showSidebar.set(!$showSidebar)}
+						onclick={() => showSidebar.set(!$showSidebar)}
 					>
 						<MenuLines />
 					</button>
@@ -231,14 +231,14 @@
 							<div class="flex items-center gap-3 text-xs shrink-0">
 								<button
 									class="text-muted"
-									on:click={() => setTaskPinned(localStorage.token, task.id, !task.pinned)}
+									onclick={() => setTaskPinned(localStorage.token, task.id, !task.pinned)}
 								>
 									{task.pinned ? $i18n.t('Remove from sidebar') : $i18n.t('Add to sidebar')}
 								</button>
 								{#if canManageTask(task, $user?.id, currentOrg?.role)}
 									<Switch state={task.enabled} on:change={(e) => setEnabled(task, e.detail)} />
 								{/if}
-								<button class="text-gray-900 dark:text-white" on:click={() => runNow(task)}>
+								<button class="text-gray-900 dark:text-white" onclick={() => runNow(task)}>
 									{$i18n.t('Run now')}
 								</button>
 							</div>

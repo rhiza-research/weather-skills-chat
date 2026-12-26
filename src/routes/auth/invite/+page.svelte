@@ -126,7 +126,7 @@
 			<button
 				class="mt-6 px-4 py-2 rounded-full bg-inverse text-on-inverse text-sm font-medium"
 				type="button"
-				on:click={signOut}
+				onclick={signOut}
 			>
 				{$i18n.t('Sign out')}
 			</button>
@@ -157,12 +157,18 @@
 					class="mt-6 px-4 py-2 rounded-full bg-inverse text-on-inverse text-sm font-medium disabled:opacity-50"
 					type="button"
 					disabled={submitting}
-					on:click={accept}
+					onclick={accept}
 				>
 					{$i18n.t('Accept invitation')}
 				</button>
 			{:else}
-				<form class="mt-6 flex flex-col gap-3" on:submit|preventDefault={accept}>
+				<form
+					class="mt-6 flex flex-col gap-3"
+					onsubmit={(event) => {
+						event.preventDefault();
+						accept();
+					}}
+				>
 					<label class="text-sm">
 						<span class="text-body">{$i18n.t('Name')}</span>
 						<input

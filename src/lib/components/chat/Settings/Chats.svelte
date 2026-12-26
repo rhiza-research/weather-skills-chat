@@ -115,7 +115,7 @@
 			/>
 			<button
 				class="menu-item w-full"
-				on:click={() => {
+				onclick={() => {
 					chatImportInputElement.click();
 				}}
 			>
@@ -137,7 +137,7 @@
 			</button>
 			<button
 				class="menu-item w-full"
-				on:click={() => {
+				onclick={() => {
 					exportChats();
 				}}
 			>
@@ -164,7 +164,7 @@
 		<div class="flex flex-col">
 			<button
 				class="menu-item w-full"
-				on:click={() => {
+				onclick={() => {
 					showArchivedChatsModal = true;
 				}}
 			>
@@ -198,7 +198,7 @@
 					<div class="flex space-x-1.5 items-center">
 						<button
 							class="hover:text-white transition"
-							on:click={() => {
+							onclick={() => {
 								archiveAllChatsHandler();
 								showArchiveConfirm = false;
 							}}
@@ -207,7 +207,7 @@
 						</button>
 						<button
 							class="hover:text-white transition"
-							on:click={() => {
+							onclick={() => {
 								showArchiveConfirm = false;
 							}}
 						>
@@ -218,7 +218,7 @@
 			{:else}
 				<button
 					class="menu-item w-full"
-					on:click={() => {
+					onclick={() => {
 						showArchiveConfirm = true;
 					}}
 				>
@@ -253,7 +253,7 @@
 					<div class="flex space-x-1.5 items-center">
 						<button
 							class="hover:text-white transition"
-							on:click={() => {
+							onclick={() => {
 								deleteAllChatsHandler();
 								showDeleteConfirm = false;
 							}}
@@ -262,7 +262,7 @@
 						</button>
 						<button
 							class="hover:text-white transition"
-							on:click={() => {
+							onclick={() => {
 								showDeleteConfirm = false;
 							}}
 						>
@@ -273,7 +273,7 @@
 			{:else}
 				<button
 					class="menu-item w-full text-red-600 dark:text-red-400"
-					on:click={() => {
+					onclick={() => {
 						showDeleteConfirm = true;
 					}}
 				>

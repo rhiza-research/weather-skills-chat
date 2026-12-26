@@ -52,7 +52,7 @@
 			<button
 				class="self-center"
 				aria-label={$i18n.t('Close')}
-				on:click={() => {
+				onclick={() => {
 					show = false;
 				}}
 			>
@@ -62,7 +62,13 @@
 		<hr class="border-line my-2" />
 
 		<div class="flex flex-col w-full p-5 dark:text-gray-200">
-			<form class="flex flex-col w-full" on:submit|preventDefault={submitHandler}>
+			<form
+				class="flex flex-col w-full"
+				onsubmit={(event) => {
+					event.preventDefault();
+					submitHandler();
+				}}
+			>
 				<div class="text-sm text-muted mb-3">
 					{$i18n.t('Your request is emailed to the admins who can raise this limit.')}
 				</div>

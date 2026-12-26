@@ -66,7 +66,7 @@
 			<button
 				class="self-center"
 					aria-label={$i18n.t('Close')}
-				on:click={() => {
+				onclick={() => {
 					show = false;
 				}}
 			>
@@ -159,9 +159,7 @@
 						<div class=" text-sm font-medium dark:text-gray-300 mt-2">
 							{$i18n.t('Content')}
 						</div>
-						<pre class="text-sm dark:text-gray-400 whitespace-pre-line">
-                {document.document}
-              </pre>
+						<pre class="text-sm dark:text-gray-400 whitespace-pre-line">{document.document}</pre>
 					</div>
 
 					{#if documentIdx !== mergedDocuments.length - 1}

@@ -31,7 +31,7 @@
 			<div class="flex gap-1 text-xs font-semibold">
 				<button
 					class="flex dark:text-gray-300 py-1 px-1 bg-surface hover:bg-gray-100 dark:hover:bg-gray-800 transition rounded-xl max-w-96"
-					on:click={() => {
+					onclick={() => {
 						selectedCodeExecution = execution;
 						showCodeExecutionModal = true;
 					}}

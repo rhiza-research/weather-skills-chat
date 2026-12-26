@@ -101,7 +101,7 @@
 			<div class="modal-title">{$i18n.t('Valves')}</div>
 			<button
 				class="self-center"
-				on:click={() => {
+				onclick={() => {
 					show = false;
 				}}
 			>
@@ -122,7 +122,8 @@
 			<div class=" flex flex-col w-full sm:flex-row sm:justify-center sm:space-x-6">
 				<form
 					class="flex flex-col w-full"
-					on:submit|preventDefault={() => {
+					onsubmit={(event) => {
+						event.preventDefault();
 						submitHandler();
 					}}
 				>

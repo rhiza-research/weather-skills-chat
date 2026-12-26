@@ -179,7 +179,7 @@
 			<button
 				class="self-center"
 				aria-label={$i18n.t('Close')}
-				on:click={() => {
+				onclick={() => {
 					show = false;
 				}}
 			>
@@ -194,7 +194,13 @@
 							{$i18n.t('People with read access')}
 						</h3>
 
-						<form class="flex items-center gap-2" on:submit|preventDefault={addPicked}>
+						<form
+							class="flex items-center gap-2"
+							onsubmit={(event) => {
+								event.preventDefault();
+								addPicked();
+							}}
+						>
 							<!-- The matches show while the search has focus or text in it. -->
 							<div class="group relative flex-1">
 								<!-- The picked entry keeps its picture, as in the matches. -->
@@ -233,10 +239,10 @@
 										NAME: sharing.organization_name
 									})}
 									bind:value={search}
-									on:input={() => {
+									oninput={() => {
 										picked = null;
 									}}
-									on:keydown={(e) => {
+									onkeydown={(e) => {
 										if (e.key === 'Enter' && !picked && (matchEveryone || matches.length)) {
 											e.preventDefault();
 											pick(matchEveryone ? EVERYONE : matches[0]);
@@ -254,7 +260,7 @@
 												<button
 													type="button"
 													class="menu-item w-full text-left"
-													on:click={() => pick(EVERYONE)}
+													onclick={() => pick(EVERYONE)}
 												>
 													<!-- The organization's logo, or the team icon when it has none. -->
 													{#if sharing.organization_logo}
@@ -277,7 +283,7 @@
 												<button
 													type="button"
 													class="menu-item w-full text-left"
-													on:click={() => pick(member)}
+													onclick={() => pick(member)}
 												>
 													<img
 														src={avatarSrc(member.profile_image_url)}
@@ -333,7 +339,7 @@
 											class="btn-ghost p-1.5"
 											aria-label={$i18n.t('Remove')}
 											title={$i18n.t('Remove')}
-											on:click={() => change({ visibility: 'private' })}
+											onclick={() => change({ visibility: 'private' })}
 										>
 											<XMark className="size-4" />
 										</button>
@@ -361,7 +367,7 @@
 											class="btn-ghost p-1.5"
 											aria-label={$i18n.t('Remove')}
 											title={$i18n.t('Remove')}
-											on:click={() => removePerson(member.user_id)}
+											onclick={() => removePerson(member.user_id)}
 										>
 											<XMark className="size-4" />
 										</button>
@@ -387,7 +393,13 @@
 					</div>
 
 					{#if adding}
-						<form class="mt-2" on:submit|preventDefault={addLink}>
+						<form
+							class="mt-2"
+							onsubmit={(event) => {
+								event.preventDefault();
+								addLink();
+							}}
+						>
 							<div class="flex items-center gap-2">
 								<label class="flex flex-1 items-center gap-2 text-sm">
 									{$i18n.t('Expires after')}
@@ -457,7 +469,7 @@
 											<button
 												type="button"
 												class="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-line-strong px-3 py-1.5 text-sm font-medium text-strong transition hover:bg-tint"
-												on:click={() => copyLink(link.id)}
+												onclick={() => copyLink(link.id)}
 											>
 												<!-- The same pill as the add buttons, so it reads as a button. -->
 												<Clipboard className="size-3.5" />
@@ -468,7 +480,7 @@
 												class="btn-ghost p-1.5"
 												aria-label={$i18n.t('Delete link')}
 												title={$i18n.t('Delete link')}
-												on:click={() => {
+												onclick={() => {
 													deleteId = link.id;
 													showDeleteConfirm = true;
 												}}

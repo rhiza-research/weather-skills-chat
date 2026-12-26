@@ -36,7 +36,7 @@
 <button
 	class="{className} rounded-lg transition-[background-color] delay-200"
 	class:bg-surface={boxWidth && !loaded}
-	on:click={(e) => {
+	onclick={(e) => {
 		// A pointer click keeps no focus, so closing the viewer with Escape shows no ring.
 		if (e.detail) e.currentTarget.blur();
 		showImagePreview = true;
@@ -52,7 +52,7 @@
 		loading={lazy ? 'lazy' : undefined}
 		class="{imageClassName} transition-opacity duration-200"
 		class:opacity-0={boxWidth && !loaded}
-		on:load={() => (loaded = true)}
+		onload={() => (loaded = true)}
 		draggable="false"
 		data-cy="image"
 	/>

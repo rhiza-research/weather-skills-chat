@@ -41,7 +41,8 @@
 
 <form
 	class="flex flex-col text-sm"
-	on:submit|preventDefault={() => {
+	onsubmit={(event) => {
+		event.preventDefault();
 		updatePasswordHandler();
 	}}
 >
@@ -50,7 +51,7 @@
 		<button
 			class="btn-secondary"
 			type="button"
-			on:click={() => {
+			onclick={() => {
 				show = !show;
 			}}>{show ? $i18n.t('Hide') : $i18n.t('Show')}</button
 		>

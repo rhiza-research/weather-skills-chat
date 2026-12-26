@@ -49,7 +49,7 @@
 			<button
 				class="self-center"
 				aria-label={$i18n.t('Close')}
-				on:click={() => {
+				onclick={() => {
 					show = false;
 				}}
 			>
@@ -67,7 +67,7 @@
 					<button
 						class="flex items-center gap-2 rounded-xl py-1.5 px-3 w-full text-left text-sm hover:bg-tint transition disabled:opacity-50"
 						disabled={cloning}
-						on:click={() => cloneTo(org.id)}
+						onclick={() => cloneTo(org.id)}
 					>
 						{#if org.logo}
 							<img src={org.logo} alt="" class="size-5 rounded-full object-cover shrink-0" />

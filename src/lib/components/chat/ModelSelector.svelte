@@ -61,7 +61,7 @@
 							<button
 								class=" "
 								{disabled}
-								on:click={() => {
+								onclick={() => {
 									selectedModels = [...selectedModels, ''];
 								}}
 								aria-label={$i18n.t('Add Model')}
@@ -86,7 +86,7 @@
 						<Tooltip content={$i18n.t('Remove Model')}>
 							<button
 								{disabled}
-								on:click={() => {
+								onclick={() => {
 									selectedModels.splice(selectedModelIdx, 1);
 									selectedModels = selectedModels;
 								}}
@@ -113,6 +113,6 @@
 
 {#if showSetDefault}
 	<div class="absolute text-left mt-px ml-1 text-xs text-muted font-primary">
-		<button on:click={saveDefaultModel}> {$i18n.t('Set as default')}</button>
+		<button onclick={saveDefaultModel}> {$i18n.t('Set as default')}</button>
 	</div>
 {/if}

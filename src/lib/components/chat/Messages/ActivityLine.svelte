@@ -164,7 +164,7 @@
 		<!-- svelte-ignore a11y-click-events-have-key-events -->
 		<div
 			class="w-fit text-muted hover:text-gray-700 dark:hover:text-gray-300 transition cursor-pointer"
-			on:pointerup={toggleOpen}
+			onpointerup={toggleOpen}
 		>
 			<div class="w-full font-medium flex items-center gap-2 {live ? 'shimmer' : ''}">
 				{#if live}
@@ -188,7 +188,7 @@
 			<div
 				class="mt-1.5 ml-1 border-l border-gray-200 pl-3 dark:border-gray-700 space-y-1"
 				transition:slide={{ duration: 300, easing: quintOut, axis: 'y' }}
-				on:pointerup={(e) => e.stopPropagation()}
+				onpointerup={(e) => e.stopPropagation()}
 			>
 				<slot />
 			</div>

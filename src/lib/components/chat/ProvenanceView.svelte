@@ -39,7 +39,7 @@
 	};
 </script>
 
-<svelte:window on:keydown={onKey} />
+<svelte:window onkeydown={onKey} />
 
 <div class="flex flex-col min-w-0 {fill ? 'h-full min-h-0' : ''}">
 	{#if mode === 'graph'}
@@ -52,7 +52,7 @@
 							? 'bg-white dark:bg-gray-700 strong shadow-lg'
 							: 'muted hover:text-gray-700 dark:hover:text-gray-300'}"
 						aria-pressed={mode === value}
-						on:click={() => (mode = value)}>{$i18n.t(label)}</button
+						onclick={() => (mode = value)}>{$i18n.t(label)}</button
 					>
 				{/each}
 			</div>
@@ -63,7 +63,7 @@
 							type="button"
 							class={iconButton}
 							aria-label={$i18n.t('Open in full screen')}
-							on:click={() => (fullscreen = true)}
+							onclick={() => (fullscreen = true)}
 						>
 							<ArrowsPointingOut className="size-3.5" />
 						</button>
@@ -81,7 +81,7 @@
 							? 'bg-white dark:bg-gray-700 strong shadow-lg'
 							: 'muted hover:text-gray-700 dark:hover:text-gray-300'}"
 						aria-pressed={mode === value}
-						on:click={() => (mode = value)}>{$i18n.t(label)}</button
+						onclick={() => (mode = value)}>{$i18n.t(label)}</button
 					>
 				{/each}
 			</div>
@@ -91,7 +91,7 @@
 						type="button"
 						class={iconButton}
 						aria-label={$i18n.t('Open in full screen')}
-						on:click={() => (fullscreen = true)}
+						onclick={() => (fullscreen = true)}
 					>
 						<ArrowsPointingOut className="size-3.5" />
 					</button>
@@ -124,7 +124,7 @@
 				type="button"
 				class={iconButton}
 				aria-label={$i18n.t('Close')}
-				on:click={() => (fullscreen = false)}
+				onclick={() => (fullscreen = false)}
 			>
 				<XMark className="size-4" />
 			</button>

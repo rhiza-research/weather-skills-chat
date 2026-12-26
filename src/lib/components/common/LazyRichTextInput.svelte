@@ -122,23 +122,23 @@
 		aria-label={placeholder}
 		style="outline: none"
 		class="{className} block w-full bg-transparent resize-none overflow-hidden p-0 m-0 border-0 placeholder:text-[#767676] dark:placeholder:text-[#adb5bd]"
-		on:pointerdown={load}
-		on:input={load}
-		on:keydown={(event) => {
+		onpointerdown={load}
+		oninput={load}
+		onkeydown={(event) => {
 			load();
 			dispatch('keydown', { event });
 		}}
-		on:keyup={(event) => dispatch('keyup', { event })}
-		on:paste={(event) => {
+		onkeyup={(event) => dispatch('keyup', { event })}
+		onpaste={(event) => {
 			load();
 			dispatch('paste', { event });
 		}}
-		on:focus={(event) => dispatch('focus', { event })}
-		on:compositionstart={(event) => {
+		onfocus={(event) => dispatch('focus', { event })}
+		oncompositionstart={(event) => {
 			composing = true;
 			oncompositionstart(event);
 		}}
-		on:compositionend={(event) => {
+		oncompositionend={(event) => {
 			composing = false;
 			oncompositionend(event);
 		}}

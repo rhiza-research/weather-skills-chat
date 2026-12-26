@@ -85,7 +85,8 @@
 <div class="w-full max-h-full flex justify-center">
 	<form
 		class="flex flex-col w-full mb-10"
-		on:submit|preventDefault={() => {
+		onsubmit={(event) => {
+			event.preventDefault();
 			submitHandler();
 		}}
 	>
@@ -112,7 +113,7 @@
 							<button
 								class="bg-gray-50 hover:bg-gray-100 text-black dark:bg-gray-850 dark:hover:bg-gray-800 dark:text-white transition px-2 py-1 rounded-full flex gap-1 items-center"
 								type="button"
-								on:click={() => {
+								onclick={() => {
 									showAccessControlModal = true;
 								}}
 							>
