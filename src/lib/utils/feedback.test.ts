@@ -1,4 +1,5 @@
 import { marked } from "marked";
+import { render as renderComponent } from "svelte/server";
 import { get, writable } from "svelte/store";
 import { describe, expect, it, vi } from "vitest";
 
@@ -11,10 +12,7 @@ import {
 
 // Server-render the form without the modal shell, which only renders after mount.
 vi.mock("$lib/components/common/Modal.svelte", () => ({
-  default: {
-    $$render: (_r: unknown, _p: unknown, _b: unknown, slots: any) =>
-      slots.default({}),
-  },
+  default: (renderer: any, props: any) => props.children?.(renderer),
 }));
 
 const tricky =
@@ -80,10 +78,10 @@ describe("FeedbackModal pre-fill", () => {
     );
     feedbackDraft.set(draft);
     const i18n = writable({ t: (s: string) => s });
-    const { html } = (FeedbackModal as any).render(
-      {},
-      { context: new Map([["i18n", i18n]]) },
-    );
+    const { body: html } = renderComponent(FeedbackModal as any, {
+      props: {},
+      context: new Map([["i18n", i18n]]),
+    });
     return {
       subject: html.match(/<input[^>]*value="([^"]*)"/)?.[1],
       box: html.match(/<textarea[^>]*>([\s\S]*?)<\/textarea>/)?.[1],
@@ -133,10 +131,10 @@ describe("feedback link in a model reply", () => {
       )[0] as any
     ).tokens;
     const i18n = writable({ t: (s: string) => s });
-    const { html } = (MarkdownInlineTokens as any).render(
-      { id: "m", tokens },
-      { context: new Map([["i18n", i18n]]) },
-    );
+    const { body: html } = renderComponent(MarkdownInlineTokens as any, {
+      props: { id: "m", tokens },
+      context: new Map([["i18n", i18n]]),
+    });
     expect(html).toContain("<button");
     expect(html).not.toContain("href=");
     expect(html).toContain("feedback form");
